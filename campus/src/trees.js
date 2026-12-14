@@ -12,7 +12,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, solidMaterial } from './look.js';
 import { toPts, inside, rng } from './geom.js';
 
-const CELL = 250, FAR = 1600;
+const CELL = 250;
+const FAR = palette.treeFar ?? 1600; // UoH: shorter on the 5 km campus map (docs/style-guide.md); fog hides the rest
 
 // color = per-vertex shade; aTint = how much the per-tree colour applies (crown 1, trunk 0)
 function part(geo, color, tint, smoothFrom = null) {
@@ -38,8 +39,10 @@ function prototypes() {
   const stem = h => part(new THREE.CylinderGeometry(0.14, 0.22, h, 6).translate(0, h / 2, 0), trunk, 0);
   const blob = (r, x, y, z) => part(new THREE.IcosahedronGeometry(r, 1).scale(1, 0.85, 1).translate(x, y, z), white, 1, new THREE.Vector3(0, 4.0, 0));
   const broad = mergeGeometries([stem(3.2), blob(2.5, 0, 4.4, 0), blob(1.7, 1.3, 3.6, 0.6), blob(1.6, -1.1, 3.8, -0.7)]);
-  const cone = (r, h, y) => part(new THREE.ConeGeometry(r, h, 7).translate(0, y, 0), white, 1);
-  const conifer = mergeGeometries([stem(2), cone(2.2, 3.6, 3.2), cone(1.7, 3.0, 5.0), cone(1.1, 2.4, 6.7)]);
+  // UoH: no conifers grow on campus. The second type is a tall, narrow broadleaf (ashoka and the like): a slim
+  // stack of crowns, low-detail so the many scattered trees stay cheap
+  const slim = (r, y) => part(new THREE.IcosahedronGeometry(r, 0).scale(0.8, 1.25, 0.8).translate(0, y, 0), white, 1, new THREE.Vector3(0, 5.5, 0));
+  const conifer = mergeGeometries([stem(2.4), slim(1.3, 3.4), slim(1.1, 5.2), slim(0.8, 6.8)]);
   return [broad, conifer];
 }
 
@@ -64,6 +67,9 @@ export function buildTrees(data, heightAt, buildings, ground) {
   for (const a of data.areas) {
     if (a.k === 'wood') scatter(a.rings.map(toPts), 6, -0.35, 0.35);
     else if (a.k === 'park' || (a.k === 'grass' && data.trees.length === 0)) scatter(a.rings.map(toPts), 13, 0.25, 0.1);
+    // UoH: OSM maps almost none of the campus's vegetation, yet trees stand nearly everywhere (docs/style-guide.md).
+    // A sparse clustered scatter over the whole campus outline; free() keeps it off roads, water and buildings.
+    else if (a.k === 'campus') scatter(a.rings.map(toPts), palette.campusTreeStep || 22, palette.campusTreeKeep ?? 0.05, 0.12);
   }
 
   // one InstancedMesh per prototype per cell

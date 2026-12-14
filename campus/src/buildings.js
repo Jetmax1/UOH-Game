@@ -118,8 +118,10 @@ function pitchedRoof(B, box, shape, eave, rise, wallCol, roofCol, base) {
 export function buildBuildings(data, heightAt, skip = new Set()) {
   const chunks = new Map(), grid = new Grid(16), records = [];
   let extruded = 0;
-  const wallBase = new THREE.Color(palette.wall), hsl = {};
-  wallBase.getHSL(hsl);
+  // UoH: each building picks one wall family (palette.walls: [hex, weight]) by a stable hash of its id
+  const families = (palette.walls || [[palette.wall, 1]]).map(([hex, w]) => { const hsl = {}; new THREE.Color(hex).getHSL(hsl); return [hsl, w]; });
+  const totalW = families.reduce((s, f) => s + f[1], 0);
+  const familyOf = id => { let t = hash(id + 'family') * totalW; for (const [hsl, w] of families) { if ((t -= w) <= 0) return hsl; } return families[0][0]; };
   for (const b of data.buildings) {
     const rings = b.rings.map(toPts), outer = rings[0];
     // level pad: median ground along the outline (sampled every ~4 m)
@@ -141,6 +143,7 @@ export function buildBuildings(data, heightAt, skip = new Set()) {
     const key = `${Math.floor((x0 + x1) / 2 / CHUNK)},${Math.floor((z0 + z1) / 2 / CHUNK)}`;
     if (!chunks.has(key)) chunks.set(key, new Batch());
     const B = chunks.get(key), j = hash(b.id);
+    const hsl = familyOf(b.id);
     const wall = new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l + (j - 0.5) * 2 * palette.wallJitter).toArray();
     // facade grammar: floor height from levels, window size and rhythm varied per building
     const small = SMALL.has(b.kind), fh = b.lv ? Math.min(5, Math.max(2.8, (b.h - 1.5) / b.lv)) : small ? 2.9 : 3.6;

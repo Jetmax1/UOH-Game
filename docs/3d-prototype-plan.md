@@ -38,7 +38,7 @@ npm run campus:build   # production build into dist-campus/
 
 | # | Step | Done when |
 |---|---|---|
-| 1 | **A UoH look** | `docs/style-guide.md` written from UoH photos and from people who know the campus: laterite red soil, dry-season and monsoon grass, Deccan granite, the sandstone-and-concrete buildings. `campus/src/look.js` set from it. Default clay look gone. |
+| 1 | **A UoH look** — _first pass done 2026-12-14_ | [docs/style-guide.md](style-guide.md) written from Wikimedia Commons photos and the research notes; `campus/src/look.js` set from it: a clear winter morning, olive-tan scrub ground with laterite patches, cream/white/khaki/granite buildings, olive neem-like trees (no pines) scattered over the whole campus. Still open: check it with people who know the campus (the guide's last section), a monsoon palette, golden hour and night. |
 | 2 | **Rocks and scrub** | OSM has no woods or rocks mapped here, yet boulders and scrub define the campus. Instanced granite boulder clusters and scrub, placed from our own notes and surveys, never from Google imagery. |
 | 3 | **Landmarks** | 4–6 hand-built, one file each in `campus/src/landmarks/`, within the toolkit's budget (≤ 20k triangles, ≤ 3 draw calls): Main Gate, Cup and Saucer, IGM Library, Administration building, Buffalo Lake's edge. Modelled from real ground photos; nothing imported. |
 | 4 | **Phones** | The toolkit only has mouse and keyboard controls. Most players will be on phones, so add an on-screen stick and drag-to-look, and measure on a low-end Android phone. |

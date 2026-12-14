@@ -38,9 +38,19 @@ export function paintGround(data, field, renderer) {
   canvas.width = Math.ceil(field.W * s); canvas.height = Math.ceil(field.D * s);
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = palette.ground; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // UoH: very large soft patches in the palette's ground colours (laterite showing through, dry grass) painted on the
+  // bare ground only, before lawns, water and roads cover it
+  const rp = rng(7);
+  const patches = palette.groundPatches || [];
+  if (patches.length) for (let i = 0; i < canvas.width * canvas.height / 40000; i++) {
+    const x = rp() * canvas.width, y = rp() * canvas.height, rad = (25 + rp() * 90) * s;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, patches[Math.floor(rp() * patches.length)]); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
   paint(ctx, data, field, s, false);
-  // variation: big soft patches, then small dabs, both faint so the palette still reads
   const r = rng(1);
+  // variation: big soft patches, then small dabs, both faint so the palette still reads
   for (let i = 0; i < canvas.width * canvas.height / 9000; i++) {
     const x = r() * canvas.width, y = r() * canvas.height, rad = (8 + r() * 30) * s;
     const g = ctx.createRadialGradient(x, y, 0, x, y, rad);

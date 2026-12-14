@@ -1,39 +1,45 @@
 // look.js: THE place to make the campus yours.
 //
 // Everything visual comes from the one `palette` object below and the two shader chunks after it (two-tone light,
-// fog). The defaults are a deliberately neutral "clay model": warm white walls, pale grey roofs, soft green ground,
-// light blue sky. They exist so the starter renders; they are not a style. Before you ship, replace them with the
-// look your campus's own people describe (see README "Make it yours"): wall and roof colours researched from photos,
-// a sky and light that match the mood, maybe a different shade model entirely.
+// fog). UoH: the toolkit's neutral "clay model" defaults are replaced by the UoH look in docs/style-guide.md.
 //
 // Colours are sRGB hex here; THREE.Color converts them to linear for the shaders, and every material ends with the
 // same fog() call so nothing pops out at distance.
 import * as THREE from 'three';
 
 export const palette = {
-  // buildings (extruded OSM footprints)
-  wall: '#ece6dc',        // walls; each building jitters its value a little around this
-  wallJitter: 0.05,
-  roof: '#c8cbcf',        // flat roofs
-  roofPitched: '#b7bac0', // hipped and gabled roofs
-  trim: '#f7f4ee',        // parapet / cornice band
-  base: '#d6cfc3',        // base course along the ground
-  glass: '#7d8a96',       // window glass
+  // UoH: a clear Deccan winter morning on a red-earth campus. Every value comes from docs/style-guide.md; change the
+  // guide first, then this.
+  // buildings (extruded OSM footprints): each building picks ONE wall family by its id (cream, white, khaki infill,
+  // granite cladding), weighted, then jitters its lightness a little
+  walls: [['#e6dcc4', 0.45], ['#e9ebe8', 0.20], ['#c8b78c', 0.20], ['#9a9790', 0.15]],
+  wall: '#e6dcc4',        // fallback and landmark default: cream plaster
+  wallJitter: 0.04,
+  roof: '#b3ada2',        // flat roofs: weathered concrete
+  roofPitched: '#9c6b55', // the few pitched roofs: clay tile
+  trim: '#f0eadb',        // painted parapet / cornice band
+  base: '#a49480',        // base course: red dust splashed on the lower wall
+  glass: '#4e555c',       // deep window recesses behind grilles, not reflective
+  accentBand: '#8e3d36',  // the occasional maroon band (DCIS); for landmarks
   // ground paint
-  ground: '#b8c6a0', grass: '#a7c487', park: '#a0c083', wood: '#86a56f', pitch: '#9cc47e',
-  water: '#8fb7cc', path: '#e6e2da', road: '#c2c2c0', steps: '#dcd8cf', paving: '#d9d5cd',
-  // trees: crowns pick one of these, then jitter hue and value per tree
-  crowns: ['#8aac6c', '#7ca266', '#97b477'], conifer: '#6f9463', trunk: '#8c7d6b',
-  // the player
-  body: '#f0ebe2', accent: '#5b7fa8',
-  // sky and light
-  skyTop: '#86b6e8', skyMid: '#b2d3f0', horizon: '#e2ebf2', horizonSun: '#f4efe4', sun: '#fff7e2',
-  sunElevation: 48, sunAzimuth: 215,     // degrees; azimuth from north, clockwise
-  sunTint: [1.0, 0.97, 0.92],             // lit = albedo * sunTint
-  shadeMul: [0.62, 0.68, 0.80],           // shade = albedo * shadeMul (cool, borrowed from the sky)
-  bounce: [0.08, 0.06, 0.04],             // warm light bounced off the ground onto walls
-  fog: [0.00022, 0.00008, 1 / 35, 0.9],   // distance density, height density, height falloff (1/m), max fog
-  fogDesat: 0.15,
+  ground: '#a89d6e', grass: '#8f9c5a', park: '#839654', wood: '#6f7c48', pitch: '#97a35e',
+  water: '#5f8784', path: '#b07a58', road: '#76736e', steps: '#c5bba9', paving: '#c6bba8',
+  // big soft patches painted over the ground: laterite showing through, dry grass
+  groundPatches: ['rgba(152, 80, 48, 0.20)', 'rgba(150, 82, 52, 0.14)', 'rgba(104, 118, 58, 0.14)', 'rgba(196, 176, 130, 0.10)'],
+  // trees: neem, rain tree, cluster fig. Crowns pick one of these, then jitter hue and value per tree
+  crowns: ['#5f7b3e', '#6f8946', '#7b9350'], conifer: '#4f6a3a', trunk: '#5c3b2b',
+  campusTreeStep: 24, campusTreeKeep: 0.08, // sparse trees over the whole campus (OSM maps hardly any): grid step (m), threshold
+  treeFar: 1000,                           // draw trees out to this distance (m); the toolkit's 1600 suits a 1-2 km map
+  // the player (identity is step 5 of the plan)
+  body: '#f0ebe2', accent: '#2f5d8a',
+  // sky and light: winter mid-morning, sun in the south-east
+  skyTop: '#6ea2d6', skyMid: '#a9c7e2', horizon: '#e4dfd2', horizonSun: '#f2e4c8', sun: '#fff2d8',
+  sunElevation: 40, sunAzimuth: 140,      // degrees; azimuth from north, clockwise
+  sunTint: [1.0, 0.96, 0.89],             // lit = albedo * sunTint
+  shadeMul: [0.63, 0.66, 0.76],           // shade = albedo * shadeMul (cool sky, a little warmer than the default)
+  bounce: [0.10, 0.06, 0.03],             // warm light bounced off the red earth onto walls
+  fog: [0.00012, 0.00005, 1 / 40, 0.85],  // lighter than the toolkit default: the map is ~5 km across
+  fogDesat: 0.12,
 };
 
 const v3 = a => new THREE.Vector3(...a);
