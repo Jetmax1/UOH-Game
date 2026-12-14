@@ -36,7 +36,8 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
   addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space' && st.ground) { st.vy = 5; st.ground = false; } });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
-  dom.addEventListener('click', () => dom.requestPointerLock?.());
+  // pointer lock can be refused (embedded frames, some phones): keep playing with the keys instead of throwing
+  dom.addEventListener('click', () => { try { dom.requestPointerLock?.()?.catch?.(() => {}); } catch { /* refused */ } });
   addEventListener('mousemove', e => {
     if (document.pointerLockElement !== dom) return;
     st.camYaw -= e.movementX * 0.0025;

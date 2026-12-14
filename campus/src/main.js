@@ -36,7 +36,7 @@ async function load(name) { // streamed, so the bar moves while the file downloa
 async function main() {
   const canvas = $('view');
   if (!canvas.getContext('webgl2')) fail('This needs WebGL 2. Try a recent Chrome, Firefox or Safari.');
-  const name = new URLSearchParams(location.search).get('data') || 'uoh_north';
+  const name = new URLSearchParams(location.search).get('data') || 'uoh_campus';
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
   const credits = data.credits || [];
@@ -64,11 +64,14 @@ async function main() {
 
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings });
   scene.add(player.rig);
-  // spawn at the origin, or the nearest point outside every building (spiral search)
+  // spawn at data.spawn (UoH: just inside the Main Gate) or the origin, at the nearest point outside every
+  // building (spiral search)
+  const sp = data.spawn || { x: 0, z: 0 };
   for (let k = 0, a = 0; k < 400; k++, a += 0.7) {
-    const r = k * 0.8, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const r = k * 0.8, x = sp.x + Math.cos(a) * r, z = sp.z + Math.sin(a) * r;
     if (!buildings.grid.at(x, z).some(b => inside(b.rings, x, z))) { player.go(x, z); break; }
   }
+  if (sp.yaw != null) player.look(sp.yaw);
 
   // place names: the smallest named area under the player, at most 4 times a second
   const named = data.areas.filter(a => a.name).map(a => ({ name: a.name, rings: a.rings.map(toPts) })).map(a => ({ ...a, size: Math.abs(area(a.rings[0])) })).sort((a, b) => a.size - b.size);

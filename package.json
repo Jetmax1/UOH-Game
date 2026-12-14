@@ -12,7 +12,7 @@
     "test:e2e": "playwright test",
     "campus": "vite --config campus/vite.config.js",
     "campus:build": "vite build --config campus/vite.config.js",
-    "campus:data": "node tools/map3d/bake-kit.mjs"
+    "campus:data": "node tools/map3d/bake-kit.mjs --area campus && node tools/map3d/bake-kit.mjs --area north_core"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

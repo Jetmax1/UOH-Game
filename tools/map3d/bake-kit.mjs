@@ -1,6 +1,10 @@
 /**
- * Bakes the North core into the campus toolkit's data format:
- * campus/public/data/uoh_north.json, loaded by campus/src/main.js (?data=uoh_north, the default).
+ * Bakes a map area (tools/map3d/areas.mjs) into the campus toolkit's data format:
+ * campus/public/data/<area.kitName>.json, loaded by campus/src/main.js.
+ *   --area campus      the whole university as ONE continuous map (default): uoh_campus.json
+ *   --area north_core  the first test area: uoh_north.json
+ * For the campus, only what lies inside the campus boundary (plus EDGE_M) is kept, so the
+ * surrounding city is left out; the terrain still runs on to the horizon.
  *
  * Same inputs as build.mjs (OSM roads, OSM outlines and land cover, Copernicus GLO-30
  * heights), same projection (src/render3d/geo.js), but shaped the way the toolkit expects:
@@ -13,18 +17,22 @@
  * The classification rules (road widths, building heights, land-cover kinds) follow the
  * toolkit's tools/fetch_campus.py (MIT), so its shaders and facade grammar behave as designed.
  *
- * Offline. Usage: npm run campus:data
+ * Also writes `spawn`: the Main Gate end of HCU Main Road, facing into the campus.
+ *
+ * Offline. Usage: npm run campus:data  (or node tools/map3d/bake-kit.mjs --area north_core)
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { project, unproject } from '../../src/render3d/geo.js';
-import { AREA, median3x3 } from './build.mjs';
+import { median3x3 } from './build.mjs';
+import { AREAS, areaFromArgs } from './areas.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OSM_DIR = join(ROOT, 'research_notes', 'UoH campus game design research', 'data', 'osm');
-const SOURCES = join(ROOT, 'tools', 'map3d', 'sources');
-const OUT = join(ROOT, 'campus', 'public', 'data', 'uoh_north.json');
+const DATA_DIR = join(ROOT, 'campus', 'public', 'data');
+const EDGE_M = 40; // keep features this close outside the boundary (perimeter road, gates, walls)
+const MAIN_ROAD = 354537957; // HCU Main Road; its first node is at the Main Gate
 
 // ---- classification (after the toolkit's fetch_campus.py) ---------------------------------------
 const SMALL = new Set(['shed', 'kiosk', 'carport', 'garage', 'hut', 'toilets', 'cabin', 'bunker', 'service', 'transformer_tower']);
@@ -66,7 +74,7 @@ export function areaKind(t) {
 /** Positive for the orientation the toolkit expects of outer rings. */
 export const signedArea = (r) => r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
 const perimeter = (r) => r.reduce((s, p, i) => s + Math.hypot(r[(i + 1) % r.length][0] - p[0], r[(i + 1) % r.length][1] - p[1]), 0);
-const r1 = (v) => Math.round(v * 10) / 10;
+const r1 = (v) => Math.round(v * 10) / 10 || 0; // "|| 0": never -0, which JSON would save as 0
 const flat = (r) => r.flatMap(([x, z]) => [r1(x), r1(z)]);
 
 /** Orient outer ring positive and holes negative; drop tiny rings and slivers (as fetch_campus.py's clean()). */
@@ -114,7 +122,28 @@ function stitch(segments) {
 // ---- bake -------------------------------------------------------------------------------------------
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 
-export function bake() {
+/** Even-odd point in polygon. */
+function inPoly(poly, [x, z]) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+
+/** Distance from a point to a polygon's edges. */
+function distToPoly(poly, [x, z]) {
+  let best = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, az] = poly[j], [bx, bz] = poly[i], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz;
+    const t = L ? Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / L)) : 0;
+    best = Math.min(best, Math.hypot(x - (ax + dx * t), z - (az + dz * t)));
+  }
+  return best;
+}
+
+export function bake(AREA = AREAS.campus) {
   const { south, north, west, east } = AREA.bbox;
   const centreLat = (south + north) / 2;
   const centreLon = (west + east) / 2;
@@ -124,11 +153,15 @@ export function bake() {
   const se = local(south, east);
   const halfW = (se[0] - nw[0]) / 2;
   const halfD = (se[1] - nw[1]) / 2;
-  const inside = (p) => Math.abs(p[0]) <= halfW && Math.abs(p[1]) <= halfD;
   const geomPts = (g) => g.map((q) => local(q.lat, q.lon));
+  const boundary = readJson(join(OSM_DIR, 'poly.json')).map(([lat, lon]) => local(lat, lon));
+  const inRect = (p) => Math.abs(p[0]) <= halfW && Math.abs(p[1]) <= halfD;
+  const inside = AREA.clipToBoundary
+    ? (p) => inRect(p) && (inPoly(boundary, p) || distToPoly(boundary, p) <= EDGE_M)
+    : inRect;
 
   // terrain: our Copernicus grid, already median-filtered, re-zeroed so the centre is y = 0
-  const dem = readJson(join(SOURCES, 'dem.json'));
+  const dem = readJson(AREA.sources.dem);
   const h0 = median3x3(dem.heights, dem.cols, dem.rows);
   const p00 = local(dem.lat0, dem.lon0);
   const p11 = local(dem.lat0 + dem.dLat, dem.lon0 + dem.dLon);
@@ -143,7 +176,7 @@ export function bake() {
   const addFeature = (id, tags, rings) => {
     if (tags.building && !SKIP_BUILDING.has(tags.building)) {
       const rs = cleanRings(rings, 12);
-      if (!rs.length || !inside(rs[0][0])) return;
+      if (!rs.length || !rs[0].some(inside)) return;
       const b = { id, h: r1(buildingHeight(tags, signedArea(rs[0]))), rings: rs.map(flat) };
       if (ROOFS[tags['roof:shape']]) b.roof = ROOFS[tags['roof:shape']];
       const lv = num(tags['building:levels']);
@@ -156,13 +189,13 @@ export function bake() {
     const k = areaKind(tags);
     if (!k) return;
     const rs = cleanRings(rings, 20);
-    if (!rs.length) return;
+    if (!rs.length || !rs[0].some(inside)) return;
     const a = { k, rings: rs.map(flat) };
     if (tags.name) a.name = tags.name;
     areas.push(a);
   };
 
-  for (const el of readJson(join(SOURCES, 'footprints.json')).elements) {
+  for (const el of readJson(AREA.sources.footprints).elements) {
     const t = el.tags || {};
     if (el.type === 'node') {
       if (t.natural === 'tree') { const p = local(el.lat, el.lon); if (inside(p)) trees.push(p); }
@@ -189,30 +222,56 @@ export function bake() {
   }
 
   // the campus outline (OSM way 277804473): a named area for the place label, not painted
-  const boundary = readJson(join(OSM_DIR, 'poly.json')).map(([lat, lon]) => local(lat, lon));
   areas.push({ k: 'campus', name: 'University of Hyderabad (unofficial fan map)', rings: [flat(signedArea(boundary) > 0 ? boundary : [...boundary].reverse())] });
 
   // roads and paths, kept when any point is inside the area
   const paths = [];
-  for (const w of readJson(join(OSM_DIR, 'roads.json')).elements) {
+  const roads = readJson(join(OSM_DIR, 'roads.json')).elements;
+  for (const w of roads) {
     const hw = w.tags?.highway;
     if (!hw || !(hw in ROAD_W) || !w.geometry) continue;
-    const p = geomPts(w.geometry);
-    if (p.length < 2 || !p.some(inside)) continue;
     const width = num(w.tags.width) || ROAD_W[hw];
-    paths.push({ k: hw === 'steps' ? 'steps' : width >= 4.5 && hw !== 'pedestrian' ? 'road' : 'path', w: r1(width), p: flat(p) });
+    const k = hw === 'steps' ? 'steps' : width >= 4.5 && hw !== 'pedestrian' ? 'road' : 'path';
+    // keep only the stretches inside the area, with one point beyond each end so roads don't stop short
+    const pts = geomPts(w.geometry);
+    let run = null;
+    const flush = () => { if (run && run.length >= 2) paths.push({ k, w: r1(width), p: flat(run) }); run = null; };
+    pts.forEach((q, i) => {
+      if (inside(q)) {
+        if (!run) run = i > 0 ? [pts[i - 1]] : [];
+        run.push(q);
+      } else if (run) {
+        run.push(q);
+        flush();
+      }
+    });
+    flush();
   }
+
+  // spawn: 30 m in from the Main Gate along HCU Main Road, looking down the road into the campus
+  const main = geomPts(roads.find((w) => w.id === MAIN_ROAD).geometry);
+  let spawn = main[0];
+  let walked = 0;
+  for (let i = 1; i < main.length && walked < 30; i++) {
+    const seg = Math.hypot(main[i][0] - main[i - 1][0], main[i][1] - main[i - 1][1]);
+    const t = Math.min(1, (30 - walked) / seg);
+    spawn = [main[i - 1][0] + (main[i][0] - main[i - 1][0]) * t, main[i - 1][1] + (main[i][1] - main[i - 1][1]) * t];
+    walked += seg;
+  }
+  const ahead = main[Math.min(main.length - 1, 3)];
+  const yaw = Math.atan2(-(ahead[0] - spawn[0]), -(ahead[1] - spawn[1])); // toolkit: view direction = (-sin yaw, -cos yaw)
 
   const centre = unproject(c.x, c.z);
   return {
     v: 1,
-    name: 'uoh_north',
+    name: AREA.kitName,
     center: [+centre.lat.toFixed(6), +centre.lon.toFixed(6)],
     bbox: [south, west, north, east],
     credits: [
       '© OpenStreetMap contributors (ODbL)',
       'Elevation: Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA'
     ],
+    spawn: { x: r1(spawn[0]), z: r1(spawn[1]), yaw: +yaw.toFixed(3), label: 'Main Gate' },
     terrain,
     buildings,
     paths,
@@ -229,7 +288,9 @@ function bilinear(t, x, z) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const data = bake();
+  const area = areaFromArgs();
+  const data = bake(area);
+  const OUT = join(DATA_DIR, `${area.kitName}.json`);
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, JSON.stringify(data));
   console.log(`Wrote ${OUT} (${(JSON.stringify(data).length / 1024).toFixed(0)} KB): ${data.buildings.length} buildings, ${data.paths.length} paths, ${data.areas.length} areas, ${data.trees.length / 2} trees, terrain ${data.terrain.nx}×${data.terrain.nz}`);

@@ -16,13 +16,13 @@ The old 2D game stays as it is on `main`. Nothing in the new game depends on it.
 |---|---|
 | `campus/` | The new game: the toolkit's engine (`src/`), page (`index.html`), Vite config, data (`public/data/`) |
 | `campus/TOOLKIT-README.md` | The toolkit's own README: budgets, restyling, landmarks, `window.toolkit` debug hooks |
-| `tools/map3d/` | Our map pipeline: fetch scripts, `build.mjs`, and `bake-kit.mjs`, which writes `campus/public/data/uoh_north.json` |
+| `tools/map3d/` | Our map pipeline: `areas.mjs` (map areas), fetch scripts, `build.mjs`, and `bake-kit.mjs`, which writes `campus/public/data/uoh_campus.json` (the game's map) and `uoh_north.json` (the first test area) |
 | `tools/map3d/sources/` | Downloaded OSM outlines, land cover and trees, and Copernicus GLO-30 heights |
 | `tests/campus-data.test.js`, `tests/map3d.test.js` | Data checks: real distances, ring orientation, terrain, credits, "committed data matches the bake" |
 
 ```
 npm run campus         # dev server, http://127.0.0.1:5390 (toolkit.snap() saves to campus/.snaps/)
-npm run campus:data    # rebake the map from tools/map3d/sources (offline)
+npm run campus:data    # rebake the maps from tools/map3d/sources (offline)
 npm run campus:build   # production build into dist-campus/
 ```
 
@@ -31,6 +31,7 @@ npm run campus:build   # production build into dist-campus/
 ## Done
 
 - **Data (old Milestone 1).** North core, 1.43 × 1.49 km: Main Gate → HCU Main Road → Cup and Saucer → Library Road → IGM Library → Buffalo Lake. 169 buildings, 138 roads and paths, Buffalo Lake, lawns, pitches and the track, 98 trees, 54 × 54 terrain.
+- **One continuous map of the whole campus** (decided 2026-12-14): no sections, gates or loading between areas. The bake covers the campus boundary (OSM way 277804473, about 4.5 × 4.3 km) plus a 40 m margin; the city around it is left out (the download itself asks only for what is inside the boundary), and the ground and fog carry on to the horizon. 358 buildings, 548 roads and paths, all 8 named lakes and tanks, 165 × 165 terrain (561–628 m), 275 KB. The player starts just inside the Main Gate, looking down HCU Main Road. Measured in the browser pane: ready in about 1 s, 2.3 ms per frame at the gate and 2.9 ms in a wide overview, 76 MB of JavaScript heap. Two toolkit changes for the bigger map: the tree mask is at most 2048 px a side (it would be ~100 MB at 1 px/m), and a refused pointer lock no longer throws.
 - **Toolkit running on UoH data.** Three.js comes from `node_modules` through Vite, not a CDN. The first measurement is 2.1 ms per frame, 16 draw calls, against the toolkit's 10 ms budget.
 
 ## Next steps
@@ -43,7 +44,7 @@ npm run campus:build   # production build into dist-campus/
 | 4 | **Phones** | The toolkit only has mouse and keyboard controls. Most players will be on phones, so add an on-screen stick and drag-to-look, and measure on a low-end Android phone. |
 | 5 | **Our own identity** | Name, title screen, font, UI, and an About page with the credits, the "unofficial fan game" disclaimer, and how to report a problem. |
 | 6 | **The UoH-only mechanic** | A discovery book of real places: walk to a place to find it, with its trivia (carried over from the old game's `locations.json` after the research report's fact-check). Uses `tools/map3d/links.json` for positions. |
-| 7 | **The whole campus** | The campus is about 4.5 × 4.3 km, beyond the toolkit's 1–2 km sweet spot. Bake more areas (south campus, the science hill, Peacock Lake and Mushroom Rock) and load them as the player walks, or join them into one larger bake if the budgets allow. |
+| 7 | **Big-map polish** | The whole campus is one map now (see Done). Still to do: the ground texture is capped at 4096 px, about 0.8 px per metre over 5 km, so road edges look soft up close: split the ground into tiles. Tune fog for a 5 km map. Check loading and memory on a low-end phone. Re-fetch outlines from the main Overpass server when it is reachable (the mirror's data is from June–July 2026). |
 | 8 | **Ship** | GitHub Pages workflow builds `campus/`; decide whether it replaces the 2D game at the main URL. Then optionally list it on the toolkit's campus world map. |
 
 Multiplayer and chat are out of scope for now. Stanford Simulator's open chat drew hate posts within 11 days and had to move behind sign-in; any chat here needs moderation and sign-in from the start.

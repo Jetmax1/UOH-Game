@@ -2,15 +2,17 @@
 
 Milestone 1 of [docs/3d-prototype-plan.md](../../docs/3d-prototype-plan.md). Turns OpenStreetMap data and Copernicus heights into two files:
 
-- `campus/public/data/uoh_north.json`: the map the new 3D game (`campus/`, built on the campus-toolkit) loads. Made by `bake-kit.mjs` (`npm run campus:data`).
+- `campus/public/data/uoh_campus.json`: the **whole campus as one continuous map**, which the new 3D game (`campus/`, built on the campus-toolkit) loads. `uoh_north.json` is the smaller first test area (`?data=uoh_north`). Both are made by `bake-kit.mjs` (`npm run campus:data`).
 - `src/data/map3d/north_core.json`: the same area in campus-origin metres, with the game-location links. Made by `build.mjs`.
 
 ```
 npm run campus:data                   # offline; rebakes campus/public/data/uoh_north.json
 node tools/map3d/build.mjs            # offline; rebuilds src/data/map3d/north_core.json
-node tools/map3d/fetch-footprints.mjs # online; refreshes building/water outlines (occasional)
-node tools/map3d/fetch-dem.mjs        # online; refreshes ground heights (rarely needed)
+node tools/map3d/fetch-footprints.mjs [--area campus|north_core] # online; outlines, land cover, trees (occasional)
+node tools/map3d/fetch-dem.mjs        [--area campus|north_core] # online; ground heights (rarely needed)
 ```
+
+Map areas are defined in `areas.mjs`. `campus` (the default) is clipped to the campus boundary: its Overpass query asks only for what lies inside OSM way 277804473, and the bake keeps only features within 40 m of it, so the city around the campus is never part of the map.
 
 ## Inputs
 
@@ -20,7 +22,8 @@ node tools/map3d/fetch-dem.mjs        # online; refreshes ground heights (rarely
 | `research_notes/.../data/osm/features.json` | Centres of named features | Same extract (centres only, no outlines) |
 | `research_notes/.../data/osm/poly.json` | Campus boundary, OSM way 277804473 | Same extract |
 | `links.json` | Which OSM object each game location is | Hand-made; positions still come only from OSM |
-| `sources/footprints.json` | Building, lake and land-cover outlines, and tree points | `fetch-footprints.mjs`, fetched 2026-12-14 from the private.coffee Overpass mirror (OSM data as of 2026-07-24; the main instance was unreachable). Optional: without it the map has no buildings. |
+| `sources/campus-footprints.json`, `sources/campus-dem.json` | Outlines and heights for the whole campus, fetched 2026-12-14 (mirror's OSM data as of 2026-06-01; 165 × 165 height samples) |
+| `sources/footprints.json` | North core: building, lake and land-cover outlines, and tree points | `fetch-footprints.mjs`, fetched 2026-12-14 from the private.coffee Overpass mirror (OSM data as of 2026-07-24; the main instance was unreachable). Optional: without it the map has no buildings. |
 | `sources/dem.json` | Ground heights, 54 × 54 samples at ~30 m | `fetch-dem.mjs`: Copernicus DEM GLO-30 tile N17 E078 from the AWS Open Data registry. Optional: without it the ground is flat. |
 
 ## Output: `src/data/map3d/north_core.json`

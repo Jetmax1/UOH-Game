@@ -1,6 +1,6 @@
 /**
- * Reads ground heights for the North core from the Copernicus GLO-30 elevation
- * model (30 m grid) and saves them to tools/map3d/sources/dem.json. Run it by
+ * Reads ground heights for one map area (areas.mjs) from the Copernicus GLO-30 elevation
+ * model (30 m grid) and saves them to the area's sources file (areas.mjs). Run it by
  * hand; the build itself never touches the network.
  *
  * The 1°×1° tile is a Cloud-Optimised GeoTIFF on the AWS Open Data registry
@@ -11,15 +11,17 @@
  * Note: GLO-30 is a surface model. Where trees or buildings are dense it reads
  * their tops, not the ground, so it is smoothed and clamped in build.mjs.
  *
- * Usage: node tools/map3d/fetch-dem.mjs
+ * Usage: node tools/map3d/fetch-dem.mjs [--area campus|north_core]   (default: campus)
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fromUrl } from 'geotiff';
-import { AREA } from './build.mjs';
+import { areaFromArgs } from './areas.mjs';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), 'sources', 'dem.json');
+const AREA = areaFromArgs();
+
+const OUT = AREA.sources.dem;
 const TILE = 'Copernicus_DSM_COG_10_N17_00_E078_00_DEM';
 const URL_ = `https://copernicus-dem-30m.s3.amazonaws.com/${TILE}/${TILE}.tif`;
 

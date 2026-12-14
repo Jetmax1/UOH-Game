@@ -55,14 +55,16 @@ export function paintGround(data, field, renderer) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-  // tree mask, 1 px per metre
+  // tree mask: 1 px per metre on small maps, coarser on big ones (UoH: one continuous ~5 km map) so it stays
+  // at most 2048 px a side (16 MB of pixels, not the ~100 MB a 1 px/m mask of 5 km would take on a phone)
+  const ms = Math.min(1, 2048 / Math.max(field.W, field.D));
   const m = document.createElement('canvas');
-  m.width = Math.ceil(field.W); m.height = Math.ceil(field.D);
+  m.width = Math.ceil(field.W * ms); m.height = Math.ceil(field.D * ms);
   const mc = m.getContext('2d', { willReadFrequently: true });
-  paint(mc, data, field, 1, true);
+  paint(mc, data, field, ms, true);
   const px = mc.getImageData(0, 0, m.width, m.height).data;
   const blocked = (x, z) => {
-    const i = Math.floor(x - field.x0), j = Math.floor(z - field.z0);
+    const i = Math.floor((x - field.x0) * ms), j = Math.floor((z - field.z0) * ms);
     return i < 0 || j < 0 || i >= m.width || j >= m.height || px[(j * m.width + i) * 4] > 127;
   };
   return { texture: tex, blocked };

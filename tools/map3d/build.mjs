@@ -19,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { project, GEO_ORIGIN } from '../../src/render3d/geo.js';
 import { sampleHeight } from '../../src/render3d/heightmap.js';
+import { AREAS } from './areas.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OSM_DIR = join(ROOT, 'research_notes', 'UoH campus game design research', 'data', 'osm');
@@ -26,12 +27,8 @@ const FOOTPRINTS = join(ROOT, 'tools', 'map3d', 'sources', 'footprints.json');
 const DEM = join(ROOT, 'tools', 'map3d', 'sources', 'dem.json');
 const OUT = join(ROOT, 'src', 'data', 'map3d', 'north_core.json');
 
-/** The North core: Main Gate → HCU Main Road → Cup and Saucer → Library Road → IGM Library → Buffalo Lake. */
-export const AREA = Object.freeze({
-  id: 'north_core',
-  name: 'North core',
-  bbox: { south: 17.45, north: 17.4635, west: 78.3235, east: 78.337 }
-});
+/** The North core (see areas.mjs). This script and north_core.json stay on the first test area. */
+export const AREA = AREAS.north_core;
 
 /** Carriageway width in metres by OSM highway type (typical Indian campus roads, not measured). */
 const ROAD_WIDTH = {

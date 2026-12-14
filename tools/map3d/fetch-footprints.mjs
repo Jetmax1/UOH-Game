@@ -1,19 +1,21 @@
 /**
- * Downloads building, water and land-cover outlines plus tree points for the North core from the public
- * Overpass API into tools/map3d/sources/footprints.json. Run it by hand when
+ * Downloads building, water and land-cover outlines plus tree points for one map area (areas.mjs) from the public
+ * Overpass API into that area's sources file (areas.mjs). Run it by hand when
  * the map needs refreshing; the build itself never touches the network.
  *
- * One request of roughly 1–2 MB. Please keep it occasional: Overpass is a
+ * One request of a few MB at most. Please keep it occasional: Overpass is a
  * free, shared service (https://wiki.openstreetmap.org/wiki/Overpass_API).
  *
- * Usage: node tools/map3d/fetch-footprints.mjs
+ * Usage: node tools/map3d/fetch-footprints.mjs [--area campus|north_core]   (default: campus)
  */
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AREA } from './build.mjs';
+import { areaFromArgs } from './areas.mjs';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), 'sources', 'footprints.json');
+const AREA = areaFromArgs();
+
+const OUT = AREA.sources.footprints;
 // The main instance first, then public mirrors listed on the OSM wiki. Override with OVERPASS_URL.
 const ENDPOINTS = process.env.OVERPASS_URL
   ? [process.env.OVERPASS_URL]
@@ -23,8 +25,13 @@ const ENDPOINTS = process.env.OVERPASS_URL
       'https://overpass.private.coffee/api/interpreter'
     ];
 
+// For the whole campus, ask only for what lies inside the campus boundary (OSM way 277804473), so the
+// surrounding city is never downloaded. Anything with a node inside the polygon comes back whole.
+const POLY = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'research_notes', 'UoH campus game design research', 'data', 'osm', 'poly.json');
 const { south, west, north, east } = AREA.bbox;
-const bbox = `${south},${west},${north},${east}`;
+const bbox = AREA.clipToBoundary
+  ? `poly:"${JSON.parse(readFileSync(POLY, 'utf8')).map(([lat, lon]) => `${lat} ${lon}`).join(' ')}"`
+  : `${south},${west},${north},${east}`;
 const query = `[out:json][timeout:90];
 (
   way["building"](${bbox});
@@ -50,8 +57,16 @@ for (const endpoint of ENDPOINTS) {
       body: new URLSearchParams({ data: query }),
       signal: AbortSignal.timeout(120_000)
     });
-    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-    json = await res.json();
+    const text = await res.text();
+    // Overpass reports errors (timeouts, rate limits, bad queries) as an HTML/XML page: show its message.
+    const reason = () => text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}: ${reason()}`);
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new Error(`not JSON: ${reason()}`);
+    }
+    if (json.remark) throw Object.assign(new Error(`Overpass remark: ${json.remark}`), { partial: json });
     console.log(`Fetched from ${endpoint}`);
     break;
   } catch (err) {
