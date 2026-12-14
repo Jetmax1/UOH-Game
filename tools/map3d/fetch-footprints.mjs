@@ -1,5 +1,5 @@
 /**
- * Downloads building and water outlines for the North core from the public
+ * Downloads building, water and land-cover outlines plus tree points for the North core from the public
  * Overpass API into tools/map3d/sources/footprints.json. Run it by hand when
  * the map needs refreshing; the build itself never touches the network.
  *
@@ -29,8 +29,15 @@ const query = `[out:json][timeout:90];
 (
   way["building"](${bbox});
   relation["building"](${bbox});
-  way["natural"="water"](${bbox});
-  relation["natural"="water"](${bbox});
+  way["natural"~"^(water|wood|scrub|grassland|tree_row|bare_rock)$"](${bbox});
+  relation["natural"~"^(water|wood|scrub|bare_rock)$"](${bbox});
+  way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|reservoir|basin|cemetery)$"](${bbox});
+  relation["landuse"~"^(grass|meadow|forest|reservoir)$"](${bbox});
+  way["leisure"~"^(park|garden|pitch|track|stadium|common|playground)$"](${bbox});
+  relation["leisure"~"^(park|garden|pitch|stadium)$"](${bbox});
+  way["amenity"="parking"](${bbox});
+  way["place"="square"](${bbox});
+  node["natural"~"^(tree|stone|rock)$"](${bbox});
 );
 out geom;`;
 

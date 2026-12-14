@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "campus": "vite --config campus/vite.config.js",
+    "campus:build": "vite build --config campus/vite.config.js",
+    "campus:data": "node tools/map3d/bake-kit.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

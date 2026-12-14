@@ -12,7 +12,6 @@ import { ParticleSystem } from './ParticleSystem.js';
 import { soundManager } from './AudioSynth.js';
 import { setLabelFocus } from './LabelFocus.js';
 import { isEnabled } from '../config/features.js';
-import { FrameStatsOverlay } from './FrameStats.js';
 
 // Multiplayer & University RPG Subsystems
 import { UniversityProgression } from '../multiplayer/UniversityProgression.js';
@@ -272,25 +271,6 @@ export class Game {
     this.uiManager.updateHUD();
     this.reportLoadStatus();
 
-    // Experimental 3D view (feature flag renderer3d). Three.js is fetched only
-    // when the flag is on; until it arrives the 2D view keeps drawing.
-    this.renderer3d = null;
-    if (isEnabled('renderer3d')) {
-      import('../render3d/Renderer3D.js')
-        .then(({ Renderer3D }) => { this.renderer3d = new Renderer3D(this, this.canvas); })
-        .catch((err) => {
-          console.error('3D view failed to start; staying in 2D.', err);
-          this.uiManager.showToast?.('⚠️ The 3D view could not start on this device. Showing the 2D view.', 'warning');
-        });
-    }
-
-    // Frame-time overlay for performance checks (?debug=1)
-    const params = new URLSearchParams(window.location.search);
-    this.frameStats = (import.meta.env?.DEV || params.get('debug') === '1')
-      ? new FrameStatsOverlay(() => (this.renderer3d?.active ? '3D' : '2D'))
-      : null;
-    if (this.frameStats) this.frameStats.extra = () => (this.renderer3d?.active ? this.renderer3d.stats() : []);
-
     // Start Game Loop
     requestAnimationFrame((t) => this.gameLoop(t));
   }
@@ -310,10 +290,8 @@ export class Game {
   }
 
   gameLoop(currentTime) {
-    const frameMs = currentTime - this.lastTime;
-    const delta = Math.min(frameMs / 1000, 0.1);
+    const delta = Math.min((currentTime - this.lastTime) / 1000, 0.1);
     this.lastTime = currentTime;
-    this.frameStats?.frame(frameMs, currentTime);
 
     if (this.isWorldRunning()) {
       this.update(delta);
@@ -991,16 +969,6 @@ export class Game {
   }
 
   render() {
-    // Outdoors with the 3D view on: draw in 3D and skip the 2D canvas entirely.
-    if (this.renderer3d) {
-      const use3d = !this.currentInterior;
-      this.renderer3d.setActive(use3d);
-      if (use3d) {
-        this.renderer3d.render();
-        return;
-      }
-    }
-
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
     this.ctx.save();

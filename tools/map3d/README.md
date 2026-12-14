@@ -1,9 +1,13 @@
 # 3D map data pipeline
 
-Milestone 1 of [docs/3d-prototype-plan.md](../../docs/3d-prototype-plan.md). Turns OpenStreetMap data into `src/data/map3d/north_core.json`, which the 3D view will load.
+Milestone 1 of [docs/3d-prototype-plan.md](../../docs/3d-prototype-plan.md). Turns OpenStreetMap data and Copernicus heights into two files:
+
+- `campus/public/data/uoh_north.json`: the map the new 3D game (`campus/`, built on the campus-toolkit) loads. Made by `bake-kit.mjs` (`npm run campus:data`).
+- `src/data/map3d/north_core.json`: the same area in campus-origin metres, with the game-location links. Made by `build.mjs`.
 
 ```
-node tools/map3d/build.mjs            # offline; rebuilds the map file
+npm run campus:data                   # offline; rebakes campus/public/data/uoh_north.json
+node tools/map3d/build.mjs            # offline; rebuilds src/data/map3d/north_core.json
 node tools/map3d/fetch-footprints.mjs # online; refreshes building/water outlines (occasional)
 node tools/map3d/fetch-dem.mjs        # online; refreshes ground heights (rarely needed)
 ```
@@ -16,7 +20,7 @@ node tools/map3d/fetch-dem.mjs        # online; refreshes ground heights (rarely
 | `research_notes/.../data/osm/features.json` | Centres of named features | Same extract (centres only, no outlines) |
 | `research_notes/.../data/osm/poly.json` | Campus boundary, OSM way 277804473 | Same extract |
 | `links.json` | Which OSM object each game location is | Hand-made; positions still come only from OSM |
-| `sources/footprints.json` | Building and lake outlines | `fetch-footprints.mjs`, fetched 2026-12-14 from the private.coffee Overpass mirror (OSM data as of 2026-07-24; the main instance was unreachable). Optional: without it the map has no buildings. |
+| `sources/footprints.json` | Building, lake and land-cover outlines, and tree points | `fetch-footprints.mjs`, fetched 2026-12-14 from the private.coffee Overpass mirror (OSM data as of 2026-07-24; the main instance was unreachable). Optional: without it the map has no buildings. |
 | `sources/dem.json` | Ground heights, 54 × 54 samples at ~30 m | `fetch-dem.mjs`: Copernicus DEM GLO-30 tile N17 E078 from the AWS Open Data registry. Optional: without it the ground is flat. |
 
 ## Output: `src/data/map3d/north_core.json`

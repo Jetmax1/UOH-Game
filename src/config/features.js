@@ -45,14 +45,7 @@ const DEFAULT_FEATURES = {
    * Fast travel to places the player has not discovered yet. Off: teleporting
    * would let the player fill the Discovery Book without exploring.
    */
-  fastTravelToUndiscovered: false,
-
-  /**
-   * Experimental 3D view of the outdoor world (docs/3d-prototype-plan.md,
-   * Milestone 0). The simulation stays 2D; only the drawing changes. Three.js
-   * is loaded only when this is on. Interiors still draw in 2D.
-   */
-  renderer3d: false
+  fastTravelToUndiscovered: false
 };
 
 function readOverrides() {
