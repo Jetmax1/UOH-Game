@@ -45,7 +45,7 @@ The switch is a new renderer flag in `src/config/features.js` (`renderer3d`, off
 ## Units and scale
 
 - **1 world unit = 1 metre**, north-up, from the origin the research report already fixed (17.4700 N, 78.3080 E):
-  `x = (lon − 78.3080) × 106,190`, `z = (17.4700 − lat) × 110,574`. (These are the report's metre factors; its px/m factors are for the 2D remap.)
+  `x = (lon − 78.3080) × 106,226`, `z = (17.4700 − lat) × 110,674`: WGS84 metres per degree at the campus's middle latitude, computed in `src/render3d/geo.js`. (The research report's 110,574 is the equator value and makes north–south distances about 0.1% short.)
 - Real distances are kept (1:1). Walking pace is a single tunable value; we start at a brisk 6 m/s and sprint at 10 m/s, which makes Main Gate → Cup and Saucer (about 1 km) roughly 2½ minutes. Whether 1:1 feels too big is one of the things the playtest decides. If it does, scaling the whole world down is one constant.
 - The game clock's 120× speed is unchanged.
 
