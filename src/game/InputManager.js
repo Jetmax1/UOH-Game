@@ -38,15 +38,17 @@ export class InputManager {
       if (e.key === 'e' || e.key === 'E') {
         this.interactPressed = true;
       }
+      // Enter also interacts (and advances dialogue), unless a button or link has
+      // keyboard focus, in which case Enter belongs to that control.
+      if (e.key === 'Enter' && !isInteractiveElement(document.activeElement)) {
+        this.interactPressed = true;
+      }
       if (e.code === 'Space') {
         this.jumpPressed = true;
         this.interactPressed = true;
       }
-      if (e.key === 'h' || e.key === 'H') {
-        this.phonePressed = true;
-      }
-      if (e.key === 'p' || e.key === 'P') {
-        this.profilePressed = true;
+      // H and P both open the phone. The ID card has its own HUD button.
+      if (e.key === 'h' || e.key === 'H' || e.key === 'p' || e.key === 'P') {
         this.phonePressed = true;
       }
       if (e.key === 'c' || e.key === 'C') {
@@ -78,6 +80,10 @@ export class InputManager {
       }
     });
 
+    // A key released while the window is in the background never sends keyup,
+    // which would leave the player walking forever.
+    window.addEventListener('blur', () => this.releaseAllKeys());
+
     window.addEventListener('keyup', (e) => {
       this.keys[e.key.toLowerCase()] = false;
       this.keys[e.code] = false;
@@ -93,6 +99,7 @@ export class InputManager {
     let touchId = null;
 
     const handleTouchStart = (e) => {
+      if (touchId !== null) return;
       e.preventDefault();
       const touch = e.changedTouches[0];
       touchId = touch.identifier;
@@ -106,9 +113,12 @@ export class InputManager {
     };
 
     const handleTouchMove = (e) => {
-      e.preventDefault();
+      // Only block the browser's scrolling while the joystick is being dragged,
+      // so lists inside menus can still be scrolled by touch.
+      if (touchId === null) return;
       for (let i = 0; i < e.changedTouches.length; i++) {
         if (e.changedTouches[i].identifier === touchId) {
+          if (e.cancelable) e.preventDefault();
           this.updateJoystickPosition(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
           break;
         }
@@ -336,4 +346,35 @@ export class InputManager {
     this.unstuckPressed = false;
     return res;
   }
+
+  /**
+   * Forget every one-shot key press. Called each frame while the game is paused,
+   * so keys pressed inside a menu don't fire when the menu closes.
+   */
+  clearPresses() {
+    this.interactPressed = false;
+    this.jumpPressed = false;
+    this.mapPressed = false;
+    this.bookPressed = false;
+    this.questPressed = false;
+    this.phonePressed = false;
+    this.pausePressed = false;
+    this.profilePressed = false;
+    this.clubsPressed = false;
+    this.socialPressed = false;
+    this.emotePressed = false;
+    this.unstuckPressed = false;
+  }
+
+  /** Release held movement keys (e.g. when a menu opens mid-walk). */
+  releaseAllKeys() {
+    this.keys = {};
+    this.sprint = false;
+  }
+}
+
+function isInteractiveElement(el) {
+  if (!el || el === document.body) return false;
+  const tag = el.tagName ? el.tagName.toLowerCase() : '';
+  return ['button', 'a', 'input', 'select', 'textarea', 'summary'].includes(tag) || el.isContentEditable;
 }

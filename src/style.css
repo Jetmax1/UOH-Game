@@ -1,7 +1,17 @@
 /* ==========================================================================
-   University of Hyderabad Campus Adventure — Retro NES Pixel Edition
-   Inspired by peteroravec.com retro 8-bit / NES styling and interactive world
+   UoH Campus Adventure: styles
    ========================================================================== */
+
+/* Press Start 2P, unmodified, under the SIL Open Font License 1.1
+   (licence text: public/licenses/OFL-PressStart2P.txt). The file is not
+   subset: the licence reserves the font's name for unmodified copies. */
+@font-face {
+  font-family: 'Press Start 2P';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/PressStart2P-Regular.ttf') format('truetype');
+}
 
 :root {
   --nes-font: 'Press Start 2P', monospace;
@@ -19,13 +29,6 @@
   --nes-yellow: #f7d51d;
   --nes-yellow-dark: #e59b00;
   --nes-purple: #9b5de5;
-}
-
-/* --------------------------------------------------------------------------
-   Custom Pixel Glove Pointer Cursor (peteroravec.com style)
-   -------------------------------------------------------------------------- */
-html, body, button, a, input, select {
-  cursor: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAzElEQVRYR+2X0Q6AIAhF5f8/2jYXZkwEjNSVvVUjDpcrGgT7FUkI2D9xRfQETwNIiWO85wfINfQUEyxBG2ArsLwC0jioGt5zFcwF4OYDPi/mBYKm4t0U8ATgRm3ThFoAqkhNgWkA0jJLvaOVSs7j3qMnSgXWBMiWPXe94QqMBMBc1VZIvaTu5u5pQewq0EqNZvIEMCmxAawK0DNkay9QmfFNAJUXfgGgUkLaE7j/h8fnASkxHTz0DGIBMCnBeeM7AArpUd3mz2x3C7wADglA8BcWMZhZAAAAAElFTkSuQmCC") 14 0, auto !important;
 }
 
 *, *::before, *::after {
@@ -46,7 +49,6 @@ html, body {
   background-color: #000000;
   font-family: var(--nes-font);
   color: #ffffff;
-  touch-action: none;
   -webkit-touch-callout: none;
 }
 
@@ -98,49 +100,19 @@ html, body {
 }
 
 /* --------------------------------------------------------------------------
-   1. Preloader Overlay (peteroravec.com style)
+   1. Preloader Overlay
    -------------------------------------------------------------------------- */
-.progress-percentage-cover {
+.loading-screen {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: #000000;
-  z-index: 99998;
-  opacity: 1;
-  transition: opacity 0.4s ease-out;
-}
-
-.progress-percentage {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 320px;
-  max-width: 90%;
-  text-align: center;
+  inset: 0;
   z-index: 99999;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  place-content: center;
+  justify-items: center;
   gap: 16px;
-  opacity: 1;
-  transition: opacity 0.4s ease-out;
-}
-
-.preloader-text {
-  color: #ffffff;
-  font-family: var(--nes-font);
-  font-size: 16px;
-  line-height: 1.4;
-  text-shadow: 2px 2px #000;
-}
-
-.preloader-subtext {
-  font-size: 8px;
-  color: #94a3b8;
-  letter-spacing: 1px;
+  background: #0c1616;
+  color: #e4f3ec;
+  font: 1rem var(--body-font);
 }
 
 .preloader-image {
@@ -149,51 +121,22 @@ html, body {
   image-rendering: pixelated;
 }
 
-.preloader {
-  width: 100%;
-  height: 20px;
-  background: #1e293b;
-  border: 4px solid #000000;
-  box-shadow: 0 -3px 0 0 #fff, 0 3px 0 0 #fff, -3px 0 0 0 #fff, 3px 0 0 0 #fff;
-  padding: 2px;
-  position: relative;
-}
-
-.preloader .bar {
-  height: 100%;
-  background: repeating-linear-gradient(
-    -45deg,
-    #209cee,
-    #209cee 10px,
-    #108de0 10px,
-    #108de0 20px
-  );
-  width: 0%;
-  transition: width 0.15s ease-out;
-}
-
 /* --------------------------------------------------------------------------
-   2. Play Screen Overlay ("Play Box" from peteroravec.com)
+   2. Start Screen Overlay
    -------------------------------------------------------------------------- */
 .play-box {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
-  height: 100vh;
-  background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+  height: 100dvh;
+  background: #0c1616;
   z-index: 99990;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 20px;
-  transition: opacity 0.5s ease, transform 0.5s ease;
-}
-
-.play-box.fade-out {
-  opacity: 0;
-  transform: scale(1.05);
-  pointer-events: none;
+  overflow: auto;
 }
 
 .play-box .top-text {
@@ -218,15 +161,14 @@ html, body {
 }
 
 .hero-brand-card {
-  background: #0f172a;
-  border: 4px solid #000000;
+  background: #172828;
+  border: 1px solid #74968b;
+  border-radius: 16px;
   padding: 32px 40px;
   text-align: center;
   max-width: 620px;
   width: 100%;
-  box-shadow: 
-    0 -4px 0 0 #3b82f6, 0 4px 0 0 #3b82f6, 
-    -4px 0 0 0 #3b82f6, 4px 0 0 0 #3b82f6;
+  box-shadow: 0 16px 48px #050c0ccc;
 }
 
 .hero-crest {
@@ -340,7 +282,7 @@ html, body {
   color: #212529;
   border: 3px solid #000000;
   box-shadow: inset -2px -2px #94a3b8, inset 2px 2px #ffffff;
-  outline: none !important;
+  cursor: pointer;
   transition: transform 0.05s ease;
 }
 
@@ -355,29 +297,31 @@ html, body {
 
 .nes-btn.is-primary {
   background-color: var(--nes-blue);
-  color: #ffffff;
+  color: var(--nes-black);
   box-shadow: inset -2px -2px #1d4ed8, inset 2px 2px #93c5fd;
 }
 .nes-btn.is-primary:hover {
   background-color: #1d4ed8;
+  color: var(--nes-white);
 }
 
 .nes-btn.is-error {
   background-color: var(--nes-red);
-  color: #ffffff;
+  color: var(--nes-black);
   box-shadow: inset -2px -2px #991b1b, inset 2px 2px #fca5a5;
 }
 .nes-btn.is-error:hover {
   background-color: #b91c1c;
+  color: var(--nes-white);
 }
 
 .nes-btn.is-success {
   background-color: var(--nes-green);
-  color: #ffffff;
+  color: var(--nes-black);
   box-shadow: inset -2px -2px #15803d, inset 2px 2px #bbf7d0;
 }
 .nes-btn.is-success:hover {
-  background-color: #16a34a;
+  background-color: #4ade80;
 }
 
 .nes-btn.is-warning {
@@ -402,12 +346,20 @@ html, body {
   background: #080c14;
 }
 
+/* Experimental 3D view (feature flag renderer3d). Same box as the 2D canvas; only one is shown. */
+#game-canvas-3d {
+  width: 100%;
+  height: 100%;
+  touch-action: pinch-zoom;
+}
+
 #game-canvas {
   display: block;
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  touch-action: pinch-zoom;
 }
 
 .nes-hud-bar {
@@ -549,8 +501,8 @@ html, body {
   gap: 8px;
 }
 
-/* Desktop: keep room for the objective; let the button row wrap instead of squeezing it */
-@media (min-width: 769px) {
+/* Keep room for the objective with a fine pointer. */
+@media (min-width: 769px) and (pointer: fine) {
   .hud-center {
     min-width: 280px;
   }
@@ -659,7 +611,7 @@ html, body {
   touch-action: none;
 }
 
-@media (pointer: coarse), (max-width: 900px) {
+@media (pointer: coarse) {
   #mobile-controls-overlay {
     display: block;
   }
@@ -784,7 +736,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  z-index: 100;
+  z-index: 500;
   pointer-events: none;
   width: 90%;
   max-width: 500px;
@@ -814,25 +766,176 @@ html, body {
   color: #fef08a;
 }
 
+.toast.toast-warning,
+.toast.toast-error {
+  border-color: #b91c1c;
+  color: #fecaca;
+}
+
+.toast.toast-leaving {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Card shown when a new place is discovered */
+.toast.discovery-card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 16px;
+}
+
+.discovery-card-kicker {
+  font-size: 8px;
+  color: #fbbf24;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.discovery-card-name {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #ffffff;
+}
+
+.discovery-card-meta {
+  font-size: 8px;
+  color: #fde68a;
+}
+
+/* Small "Saved" chip after autosave */
+#save-indicator {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 150;
+  background: #0f172a;
+  border: 2px solid #15803d;
+  color: #bbf7d0;
+  font-size: 8px;
+  padding: 6px 10px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#save-indicator.show {
+  animation: saveFlash 1.6s ease-out;
+}
+
+@keyframes saveFlash {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Title screen: Continue / New Game */
+.title-save-summary {
+  font-size: 9px;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+}
+
+.btn-new-game {
+  margin-left: 12px;
+  font-size: 10px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toast.toast-leaving {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}
+
 @keyframes toastPop {
   from { transform: translateY(-10px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 
 /* --------------------------------------------------------------------------
-   7. NES Modal Framework (peteroravec.com style frames)
+   7. Modal Frames
    -------------------------------------------------------------------------- */
 .modal-root {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
   z-index: 200;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
+}
+
+.modal-root:not([open]) {
+  display: none;
+}
+
+.modal-root::backdrop {
+  background: transparent;
+}
+
+.modal-root #toast-container {
+  top: max(16px, env(safe-area-inset-top));
+}
+
+/* The window itself takes focus when it opens (so Tab starts inside it); it is
+   not a control, so it gets no focus ring. Controls inside keep theirs. */
+.modal-root:focus {
+  outline: none;
+}
+
+/* Hostel chooser (new game) */
+.hostel-chooser-intro,
+.hostel-chooser-note {
+  font-size: 9px;
+  line-height: 1.7;
+  color: #cbd5e1;
+  margin: 8px 0 12px;
+}
+
+.hostel-chooser-note {
+  color: #94a3b8;
+  margin: 12px 0 0;
+}
+
+.hostel-chooser-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hostel-choice {
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  font-size: 9px !important;
+}
+
+.hostel-choice span {
+  font-size: 7px;
+  color: #475569;
+}
+
+.nes-btn[disabled],
+.nes-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
 }
 
 .modal-backdrop {
@@ -844,6 +947,31 @@ html, body {
   background: rgba(0, 0, 0, 0.75);
   backdrop-filter: blur(4px);
   z-index: -1;
+}
+
+/* The shared window (#generic-modal) wraps its content INSIDE the backdrop
+   (other windows put the backdrop beside the content), so here the backdrop
+   itself has to centre the content. Without this every Settings, phone,
+   ID card, etc. window sat in the top-left corner. */
+#generic-modal > .modal-backdrop {
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+#generic-modal-content {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+/* While a window is open, the minimap and touch controls would cover it. */
+body.modal-open #minimap-container,
+body.modal-open #mobile-controls-overlay {
+  visibility: hidden;
 }
 
 .frame-wrp {
@@ -862,14 +990,13 @@ html, body {
 
 .frame.pixel-corners {
   background: #0f172a;
-  border: 4px solid #000000;
+  border: 1px solid #64748b;
+  border-radius: 12px;
   padding: 24px 28px;
   color: #f8fafc;
   overflow-y: auto;
   max-height: 82vh;
-  box-shadow: 
-    0 -4px 0 0 #3b82f6, 0 4px 0 0 #3b82f6, 
-    -4px 0 0 0 #3b82f6, 4px 0 0 0 #3b82f6;
+  box-shadow: 0 12px 36px #0009;
 }
 
 .close-btn-position {
@@ -894,7 +1021,7 @@ html, body {
 }
 
 /* --------------------------------------------------------------------------
-   8. Tech & Academic Schools Modal (peteroravec.com style)
+   8. Tech & Academic Schools Modal
    -------------------------------------------------------------------------- */
 .tech-stack {
   display: flex;
@@ -966,7 +1093,7 @@ html, body {
 }
 
 /* --------------------------------------------------------------------------
-   9. About UoH Heritage Modal (peteroravec.com style)
+   9. About Modal
    -------------------------------------------------------------------------- */
 .heritage-profile-box {
   background: #1e293b;
@@ -1159,7 +1286,7 @@ html, body {
 /* --------------------------------------------------------------------------
    13. Comprehensive Mobile & Responsive Media Queries
    -------------------------------------------------------------------------- */
-@media (max-width: 768px) {
+@media (max-width: 768px), (pointer: coarse) {
   /* 1. HUD Header Compaction */
   .nes-hud-bar {
     padding: 4px 6px;
@@ -1203,7 +1330,11 @@ html, body {
     display: none;
   }
 
-  .hud-actions-group .hud-action-btn:not(.btn-icon-only) {
+  .hud-game-title, .hud-val, .hud-actions-group {
+    white-space: nowrap;
+  }
+
+  .hud-actions-group .hud-action-btn:not(.btn-icon-only, #btn-phone, #btn-profile) {
     display: none;
   }
 
@@ -1321,6 +1452,72 @@ html, body {
   .toast {
     font-size: 7px;
     padding: 8px 10px;
+  }
+}
+
+@media (max-width: 440px) {
+  .hud-brand {
+    display: none;
+  }
+
+  .hud-button-label {
+    display: none;
+  }
+
+  .hud-left, .hud-right {
+    gap: 4px;
+  }
+
+  .hud-actions-group .hud-action-btn {
+    padding: 3px 5px !important;
+    min-width: 30px;
+    min-height: 30px;
+  }
+}
+
+.fan-game-notice {
+  margin: 12px auto 0;
+  color: #cbd5e1;
+  text-align: center;
+  font: 0.875rem/1.4 var(--body-font);
+}
+
+.project-credits {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.project-credits a {
+  color: #a5ddff;
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #111827;
+}
+
+.nes-btn:focus-visible,
+.project-credits a:focus-visible,
+#chat-input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.modal-root .close-btn-position:focus-visible {
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #campus-event-banner,
+  #nes-dialog-arrow {
+    animation: none !important;
+  }
+
+  .nes-btn,
+  .stamina-bar,
+  #sleep-overlay {
+    transition: none !important;
   }
 }
 

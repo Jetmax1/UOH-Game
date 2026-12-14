@@ -22,7 +22,7 @@
     "height": 65,
     "points": 50,
     "description": "Scenic stone check dam in the south-western campus basin channeling seasonal rainwater into lush natural aquifers.",
-    "trivia": "A tranquil sanctuary frequented by migrating herons and kingfishers after monsoon showers.",
+    "trivia": "Herons and kingfishers may be seen here after the monsoon.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -58,12 +58,11 @@
   {
     "id": 3,
     "canonicalId": "school_of_life_sciences",
-    "name": "Prof. Manjula Sridharan Lab / School of Life Sciences",
+    "name": "School of Life Sciences",
     "shortName": "School of Life Sciences",
     "aliases": [
       "SLS",
       "School of Life Sciences",
-      "Manjula Lab",
       "Biology Complex"
     ],
     "section": "south",
@@ -78,8 +77,8 @@
     "width": 105,
     "height": 95,
     "points": 60,
-    "description": "Iconic concentric multi-wing complex housing Biochemistry, Plant Sciences, Animal Biology, and Biotechnology departments.",
-    "trivia": "Renowned for pioneering research in molecular biology, plant genetics, and neurobiology.",
+    "description": "Five departments: Biochemistry; Plant Sciences; Animal Biology; Biotechnology & Bioinformatics; and Systems & Computational Biology.",
+    "trivia": "Its departments span everything from plant genetics to computational biology.",
     "interactive": true,
     "discoverable": true,
     "hasInterior": true,
@@ -121,7 +120,7 @@
   {
     "id": 5,
     "canonicalId": "cis_building",
-    "name": "Centre for Integrated Studies",
+    "name": "College for Integrated Studies (CIS)",
     "shortName": "CIS Building",
     "aliases": [
       "CIS",
@@ -140,8 +139,8 @@
     "width": 95,
     "height": 70,
     "points": 50,
-    "description": "Flagship academic building for integrated 5-year Master's programs across Sciences, Humanities, and Social Sciences.",
-    "trivia": "The vibrant home of UoH's energetic integrated batch students with buzzing common corridors.",
+    "description": "Home of the integrated five-year Master's programmes in the sciences, humanities, social sciences and economics.",
+    "trivia": "It was called the Centre for Integrated Studies until 2014.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -352,12 +351,12 @@
   {
     "id": 13,
     "canonicalId": "mhk_hostel",
-    "name": "MHK Hostel",
-    "shortName": "MHK Hostel",
+    "name": "Men's Hostel K (MH-K)",
+    "shortName": "Hostel K (MH-K)",
     "aliases": [
-      "MHK",
-      "MHK Dorm",
-      "Moulana Abul Kalam Azad Hostel"
+      "MH-K",
+      "K Hostel",
+      "MHK"
     ],
     "section": "south",
     "zone": "south",
@@ -371,7 +370,7 @@
     "width": 95,
     "height": 75,
     "points": 40,
-    "description": "Maulana Hasrat Mohani Hostel (MHK), one of the most prominent residential dormitories on South Campus.",
+    "description": "A men's hostel in the I to L cluster on South Campus. It houses research scholars.",
     "trivia": "Features an active recreation room with table tennis, study cubicles, and a cozy dining mess.",
     "interactive": true,
     "discoverable": true,
@@ -488,8 +487,8 @@
     "width": 70,
     "height": 60,
     "points": 80,
-    "description": "A magnificent 2.5-billion-year-old spherical granite boulder perched naturally on the central granite plateau.",
-    "trivia": "One of Hyderabad's finest natural geological marvels, protected under campus heritage heritage.",
+    "description": "A rounded granite boulder perched on the central plateau.",
+    "trivia": "Granite boulders like this one are typical of the Deccan Plateau.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false,
@@ -498,16 +497,14 @@
   {
     "id": 18,
     "canonicalId": "chinna_gudi_temple",
-    "name": "Chinna Gudi Heritage Temple",
-    "shortName": "Chinna Gudi Temple",
+    "name": "Check Dam Overlook",
+    "shortName": "Check Dam Overlook",
     "aliases": [
-      "Chinna Gudi",
-      "Checkdam Temple",
-      "Hillock Temple"
+      "Rocky Overlook"
     ],
     "section": "checkdam_buffer",
     "zone": "buffer",
-    "category": "heritage",
+    "category": "nature-rocks",
     "x": 940,
     "y": 520,
     "worldPosition": {
@@ -517,12 +514,12 @@
     "width": 70,
     "height": 60,
     "points": 50,
-    "description": "Historic hillock temple (Chinna Gudi) tucked into the rocky woods, offering peace and panoramic sunrise views.",
-    "trivia": "Students often visit before crucial examinations to ring the brass bell for good luck.",
+    "description": "A fictional lookout on the rocky plateau above the Check Dam.",
+    "trivia": "Watch for birds from the trail and leave the rocks undisturbed.",
     "interactive": true,
     "discoverable": true,
     "hasInterior": false,
-    "isTemple": true
+    "isRock": true
   },
   {
     "id": 19,
@@ -530,8 +527,7 @@
     "name": "Tamarind Tree",
     "shortName": "Tamarind Tree",
     "aliases": [
-      "Old Tamarind Tree",
-      "Heritage Tree",
+      "Big Tamarind Tree",
       "Checkdam Tamarind"
     ],
     "section": "checkdam_buffer",
@@ -546,7 +542,7 @@
     "width": 60,
     "height": 60,
     "points": 40,
-    "description": "Century-old majestic tamarind tree marking the historic crossroad between central campus and the Amphitheatre trail.",
+    "description": "A big tamarind tree at the crossroads between central campus and the Amphitheatre trail.",
     "trivia": "A beloved natural canopy providing cool shade for reading and birdwatching.",
     "interactive": false,
     "discoverable": true,
@@ -575,7 +571,7 @@
     "height": 70,
     "points": 70,
     "description": "Serene natural water body cradled alongside the open-air Amphitheatre.",
-    "trivia": "Home to resident freshwater turtles, white egrets, and blooming water lilies.",
+    "trivia": "Like the other seasonal lakes on campus, it rises and falls with the monsoon.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -603,10 +599,11 @@
     "height": 90,
     "points": 60,
     "description": "Magnificent stepped open-air stone amphitheater hosting university drama plays, music fests, and cultural gatherings.",
-    "trivia": "Under moonlit skies, students gather here for acoustic guitar jam sessions and poetry recitals.",
-    "interactive": false,
+    "trivia": "The in-game open mic runs daily from 7:00 to 9:00 PM.",
+    "interactive": true,
     "discoverable": true,
-    "hasInterior": false
+    "hasInterior": false,
+    "isAmphitheatre": true
   },
   {
     "id": 22,
@@ -615,7 +612,7 @@
     "shortName": "Secret Lake",
     "aliases": [
       "Hidden Lake",
-      "Sanctuary Lake",
+      "Hidden Pond",
       "Valley Lake"
     ],
     "section": "amphi_valley",
@@ -729,8 +726,7 @@
     "shortName": "Buffalo Lake",
     "aliases": [
       "Buffalo Pond",
-      "Main Campus Lake",
-      "North Lake"
+      "Main Campus Lake"
     ],
     "section": "main",
     "zone": "central",
@@ -744,8 +740,8 @@
     "width": 85,
     "height": 65,
     "points": 70,
-    "description": "Placid campus lake where gentle herds of spotted deer and indigenous buffalo drink during twilight.",
-    "trivia": "A premier birdwatching haven where migratory pintails and teals visit during winter.",
+    "description": "A seasonal lake on the main campus, edged by granite rocks.",
+    "trivia": "The rocky cliff on its edge is a favourite spot to watch the sunset.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -753,13 +749,11 @@
   {
     "id": 27,
     "canonicalId": "the_masoom_s_rock",
-    "name": "The Masoom's Rock",
-    "shortName": "The Masoom's Rock",
+    "name": "Mushroom Rock",
+    "shortName": "Mushroom Rock",
     "aliases": [
-      "Masoom's Rock",
-      "Balancing Rock",
-      "Protected Monolith",
-      "Mushroom Cap Rock"
+      "Mushroom Rocks",
+      "Balancing Rock"
     ],
     "section": "main",
     "zone": "central",
@@ -773,8 +767,8 @@
     "width": 70,
     "height": 60,
     "points": 100,
-    "description": "Breathtaking natural balancing monolith rock, affectionately celebrated in campus folklore as Masoom's Rock.",
-    "trivia": "Perched precariously for millions of years defying gravity, it is one of UoH's most iconic natural landmarks.",
+    "description": "A heritage granite rock whose wide cap balances on a narrow stem. One of the best-known natural landmarks on campus.",
+    "trivia": "The university's own campus directory lists it as \"Mushroom Rocks\".",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false,
@@ -787,7 +781,6 @@
     "shortName": "Peacock Lake",
     "aliases": [
       "Peacock Lake",
-      "Mor Sarovar",
       "East Campus Lake"
     ],
     "section": "east",
@@ -802,7 +795,7 @@
     "width": 480,
     "height": 180,
     "points": 90,
-    "description": "Expansive shimmering lake nestled in the protected southern wildlife sanctuary.",
+    "description": "A lake on East Campus, named for the peafowl that live around it.",
     "trivia": "Indian peafowl roam freely along its banks at dawn, displaying vibrant iridescent feathers.",
     "interactive": false,
     "discoverable": true,
@@ -860,7 +853,7 @@
     "height": 80,
     "points": 50,
     "description": "Comprehensive indoor sports complex featuring badminton courts, table tennis arenas, and modern gymnasium.",
-    "trivia": "Produced multiple national-level university athletes and inter-university championship teams.",
+    "trivia": "Used for badminton, table tennis and fitness training.",
     "interactive": true,
     "discoverable": true,
     "hasInterior": true,
@@ -1049,12 +1042,12 @@
   {
     "id": 37,
     "canonicalId": "admission_office",
-    "name": "Admission Office",
-    "shortName": "Admission Office",
+    "name": "Academic & Examinations Section",
+    "shortName": "Academic Section",
     "aliases": [
       "Admissions",
       "Academic Section",
-      "Counseling Cell"
+      "Admission Office"
     ],
     "section": "main",
     "zone": "north",
@@ -1068,8 +1061,8 @@
     "width": 70,
     "height": 50,
     "points": 40,
-    "description": "Central admissions counter handling national entrance verification, certificates, and scholar enrollment.",
-    "trivia": "The very first official stepping stone where students collect their university registration badges.",
+    "description": "Handles admissions, registration, certificates and examinations.",
+    "trivia": "Where a newly admitted student's paperwork, and student ID, begin.",
     "interactive": true,
     "discoverable": true,
     "hasInterior": true,
@@ -1202,10 +1195,10 @@
   {
     "id": 42,
     "canonicalId": "karthik_xerox_sim",
-    "name": "Karthik Sim Cards and Xerox",
-    "shortName": "Karthik Xerox & Sim",
+    "name": "Print and SIM Shop",
+    "shortName": "Print & SIM Shop",
     "aliases": [
-      "Karthik Xerox",
+      "Copy Shop",
       "Sim & Print Shop",
       "Telecom Store"
     ],
@@ -1225,7 +1218,8 @@
     "trivia": "The go-to shop for scholars submitting hardbound PhD and MTech final theses.",
     "interactive": false,
     "discoverable": true,
-    "hasInterior": false
+    "hasInterior": false,
+    "isPrintShop": true
   },
   {
     "id": 43,
@@ -1277,8 +1271,8 @@
     "width": 75,
     "height": 60,
     "points": 40,
-    "description": "Prominent auditorium named in honor of Nobel Laureate Sir C. V. Raman, hosting international science conferences.",
-    "trivia": "Regularly hosts Nobel laureate public lectures and prestigious national science conclaves.",
+    "description": "An auditorium of about 200 seats named after Nobel laureate Sir C. V. Raman.",
+    "trivia": "Used for lectures, memorial talks and Campus Concert Series recitals.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -1306,8 +1300,8 @@
     "width": 130,
     "height": 95,
     "points": 60,
-    "description": "Premier department for AI, machine learning, systems, cyber security, and high-performance computing.",
-    "trivia": "Features high-end GPU computing clusters and 24/7 labs where legendary hackathons take place.",
+    "description": "The school for AI, machine learning, systems, cyber security and high-performance computing.",
+    "trivia": "Students simply call it SCIS.",
     "interactive": true,
     "discoverable": true,
     "hasInterior": true,
@@ -1321,12 +1315,12 @@
   {
     "id": 46,
     "canonicalId": "srk_lecture_halls",
-    "name": "Dr. S. Radhakrishnan Lecture Hall Complex (SRK LHC)",
-    "shortName": "SRK Lecture Halls",
+    "name": "Dr. Zakir Husain Lecture Hall Complex",
+    "shortName": "Zakir Husain LHC",
     "aliases": [
-      "SRK Lecture Halls",
-      "Silver Jubilee LHC",
-      "Radhakrishnan Halls"
+      "Zakir Husain LHC",
+      "Lecture Hall Complex",
+      "LHC"
     ],
     "section": "main",
     "zone": "central",
@@ -1340,8 +1334,8 @@
     "width": 85,
     "height": 60,
     "points": 45,
-    "description": "Major interdisciplinary lecture theater complex with smart audiovisual tiered halls.",
-    "trivia": "Named to commemorate both UoH's 25th Silver Jubilee and philosopher-statesman Dr. S. Radhakrishnan.",
+    "description": "A large lecture hall complex with tiered, audio-visual equipped halls.",
+    "trivia": "Inaugurated on 20 December 2017.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -1369,7 +1363,7 @@
     "height": 60,
     "points": 45,
     "description": "Modern auditorium dedicated to pioneer social reformer and educator Savitribai Phule.",
-    "trivia": "Acoustically tuned for university symposiums, theatre festivals, and academic convocations.",
+    "trivia": "The largest on-campus auditorium, with about 700 seats.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -1483,8 +1477,8 @@
     "width": 140,
     "height": 105,
     "points": 70,
-    "description": "Indira Gandhi Memorial Library, one of India's largest university repositories with over 400,000 volumes.",
-    "trivia": "Features 24/7 air-conditioned reading halls, rare manuscript archives, and quiet study carrels.",
+    "description": "The Indira Gandhi Memorial Library, holding around 4 lakh volumes.",
+    "trivia": "The main library is open round the clock from Monday to Saturday, and the Annex Reading Hall is open 24/7.",
     "interactive": true,
     "discoverable": true,
     "hasInterior": true,
@@ -1554,11 +1548,11 @@
   {
     "id": 54,
     "canonicalId": "theatre_arts_wing",
-    "name": "SN School Theatre & Performing Arts Wing",
-    "shortName": "Theatre & Arts Wing",
+    "name": "Department of Theatre Arts (S.N. School)",
+    "shortName": "Theatre Arts",
     "aliases": [
+      "Theatre Arts",
       "Theatre Studio",
-      "Performing Arts Wing",
       "SN School Theatre"
     ],
     "section": "east",
@@ -1573,8 +1567,8 @@
     "width": 100,
     "height": 75,
     "points": 50,
-    "description": "Dedicated performing arts studio for theatrical rehearsals, dramatics, stagecraft, and visual arts exhibitions.",
-    "trivia": "Features expansive wooden stage floors where legendary student productions are staged.",
+    "description": "Rehearsal and performance space of the Department of Theatre Arts, Sarojini Naidu School of Arts and Communication.",
+    "trivia": "Student productions are rehearsed and staged here.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -1582,13 +1576,12 @@
   {
     "id": 55,
     "canonicalId": "media_broadcast_studio",
-    "name": "SN School Media & Broadcast Studio",
-    "shortName": "Media & Broadcast Studio",
+    "name": "Department of Communication (S.N. School)",
+    "shortName": "Dept of Communication",
     "aliases": [
-      "Media Lab",
-      "Broadcast Studio",
-      "Bol Hyderabad Radio",
-      "Communication Dept"
+      "Communication Dept",
+      "Bol Hyderabad 90.4 FM",
+      "Media Lab"
     ],
     "section": "east",
     "zone": "east",
@@ -1602,8 +1595,8 @@
     "width": 90,
     "height": 70,
     "points": 40,
-    "description": "State-of-the-art journalism, television broadcasting, sound mixing, and Bol Hyderabad radio recording studio.",
-    "trivia": "Equipped with professional TV broadcast cameras and acoustic audio mixing suites.",
+    "description": "Teaching studios for journalism, media and communication in the Sarojini Naidu School of Arts and Communication.",
+    "trivia": "Runs Bol Hyderabad 90.4 FM, a community radio station broadcasting in English, Hindi, Telugu and Urdu.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -1685,8 +1678,8 @@
     "width": 80,
     "height": 60,
     "points": 40,
-    "description": "The official colonial-style heritage residence of the Vice Chancellor of the University of Hyderabad.",
-    "trivia": "Surrounded by ancient banyan groves where peacocks and deer wander peacefully.",
+    "description": "The official residence of the Vice-Chancellor of the University of Hyderabad.",
+    "trivia": "Peacocks are often seen in the grounds.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -1698,7 +1691,8 @@
     "shortName": "Sukoon Canteen",
     "aliases": [
       "Sukoon",
-      "Sukoon Tea & Maggi",
+      "Gops",
+      "GOPS",
       "East Student Canteen"
     ],
     "section": "east",
@@ -1944,7 +1938,7 @@
     "width": 80,
     "height": 60,
     "points": 30,
-    "description": "Modern residential dormitory situated near the southern peacock nature sanctuary.",
+    "description": "Ladies' hostel in the south hostel cluster.",
     "trivia": "Enjoys soothing fresh breezes coming off Peacock Lake during summer evenings.",
     "interactive": false,
     "discoverable": true,
@@ -2065,12 +2059,11 @@
   {
     "id": 72,
     "canonicalId": "silver_jubilee_guest_house",
-    "name": "Silver Jubilee Guest House",
-    "shortName": "Silver Jubilee Guest House",
+    "name": "University Guest House (Silver Jubilee Block)",
+    "shortName": "Guest House (Silver Jubilee)",
     "aliases": [
       "Guest House",
-      "Silver Jubilee Guest House",
-      "VIP Transit House"
+      "Silver Jubilee Block"
     ],
     "section": "main",
     "zone": "central",
@@ -2085,7 +2078,7 @@
     "height": 55,
     "points": 40,
     "description": "University guest house offering hospitality, suites, and dining for visiting professors, examiners, and delegates.",
-    "trivia": "Overlooks a peaceful landscaped rock garden with fountains and palm trees.",
+    "trivia": "One of several university guest houses for visiting academics and examiners.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -2206,11 +2199,11 @@
   {
     "id": 77,
     "canonicalId": "uoh_campus_school",
-    "name": "UoH Campus School Revolver / Security",
-    "shortName": "UoH Campus School",
+    "name": "University of Hyderabad Campus School (UHCS)",
+    "shortName": "Campus School (UHCS)",
     "aliases": [
       "Campus School",
-      "Kendriya Vidyalaya / UoH Model School"
+      "UHCS"
     ],
     "section": "west",
     "zone": "west",
@@ -2225,7 +2218,7 @@
     "height": 70,
     "points": 35,
     "description": "Campus primary and high school providing quality education for the children of university staff and faculty.",
-    "trivia": "Features lively green playgrounds where annual campus sports days and children's fairs are held.",
+    "trivia": "Started in 1983-84 for the children of employees living on campus.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false
@@ -2233,10 +2226,9 @@
   {
     "id": 78,
     "canonicalId": "sajon_ray_kirana",
-    "name": "Sajon Ray Kirana",
-    "shortName": "Sajon Ray Kirana",
+    "name": "West Campus Grocery",
+    "shortName": "West Grocery",
     "aliases": [
-      "Sajon Ray",
       "West Kirana",
       "West Campus Groceries"
     ],
@@ -2463,7 +2455,6 @@
     "shortName": "UoH Monument",
     "aliases": [
       "Main Entrance Monument",
-      "UoH Stone Memorial",
       "Campus Pillar Monument"
     ],
     "section": "east",
@@ -2478,7 +2469,7 @@
     "width": 90,
     "height": 90,
     "points": 50,
-    "description": "Grand circular stone monolith memorial with concentric ring pillars commemorating the university founding.",
+    "description": "A circular entrance landmark with concentric stone pillars.",
     "trivia": "Pinnacle landmark symbol of excellence in higher learning.",
     "interactive": false,
     "discoverable": true,
@@ -2507,12 +2498,13 @@
     "width": 140,
     "height": 85,
     "points": 45,
-    "description": "Premier sports marksmanship and athletic training facility with dirt running track and target range.",
-    "trivia": "Site of university precision shooting championships and sports conditioning.",
+    "description": "Sports Authority of Telangana shooting ranges, beside the campus. Not part of the university.",
+    "trivia": "Part of the state sports complex next to the university.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false,
-    "isShootingRange": true
+    "isShootingRange": true,
+    "offCampus": true
   },
   {
     "id": 88,
@@ -2536,26 +2528,25 @@
     "width": 180,
     "height": 120,
     "points": 35,
-    "description": "Vibrant modern high-rise residential complex bordering the north-eastern university enclave.",
-    "trivia": "Home to many faculty members and scholars enjoying views of the tranquil campus ridge.",
+    "description": "A private apartment project in Kondapur, beyond the campus boundary. Not part of the university.",
+    "trivia": "Kondapur is one of the neighbourhoods that surround the campus.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false,
-    "isRVPanchajanya": true
+    "isRVPanchajanya": true,
+    "offCampus": true
   },
   {
     "id": 89,
     "canonicalId": "sai_baba_temple",
-    "name": "Sai Baba Temple",
-    "shortName": "Sai Baba Temple",
+    "name": "Woodland Overlook",
+    "shortName": "Woodland Overlook",
     "aliases": [
-      "Sai Temple",
-      "Campus Sai Baba Mandir",
-      "Sri Sai Baba Temple"
+      "Northern Ridge"
     ],
     "section": "east",
     "zone": "east",
-    "category": "heritage",
+    "category": "nature-rocks",
     "x": 2000,
     "y": 200,
     "worldPosition": {
@@ -2565,12 +2556,12 @@
     "width": 100,
     "height": 90,
     "points": 50,
-    "description": "Beautiful sacred temple with golden gopuram, peaceful stone courtyard, and sacred sanctum.",
-    "trivia": "Serene spiritual sanctuary nestled beside northern rocky woodlands.",
+    "description": "A fictional lookout on the wooded ridge.",
+    "trivia": "Pause on the trail to listen for birdsong.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false,
-    "isSaiBabaTemple": true
+    "isRock": true
   },
   {
     "id": 90,
@@ -2579,8 +2570,7 @@
     "shortName": "Indian Immunologicals",
     "aliases": [
       "IIL",
-      "Indian Immunologicals",
-      "Immunology Research Unit"
+      "Indian Immunologicals"
     ],
     "section": "east",
     "zone": "east",
@@ -2594,11 +2584,12 @@
     "width": 170,
     "height": 120,
     "points": 50,
-    "description": "Major biopharmaceutical enterprise and biotechnology manufacturing plant advancing global immunology research.",
-    "trivia": "Collaborates with UoH scholars on pioneering vaccine development and animal health immunology.",
+    "description": "A vaccine maker owned by the National Dairy Development Board, next door to the campus. Not part of the university.",
+    "trivia": "It makes vaccines for people and animals.",
     "interactive": false,
     "discoverable": true,
-    "hasInterior": false
+    "hasInterior": false,
+    "offCampus": true
   },
   {
     "id": 91,
@@ -2632,12 +2623,12 @@
   {
     "id": 92,
     "canonicalId": "balayogi_athletics",
-    "name": "GMC Balayogi Athletics Stadium",
+    "name": "GMC Balayogi Athletic Stadium",
     "shortName": "Balayogi Athletics",
     "aliases": [
       "Balayogi Stadium",
-      "GMC Balayogi Athletics",
-      "Athletic Track Colosseum"
+      "Gachibowli Stadium",
+      "GMC Balayogi Athletic Stadium"
     ],
     "section": "east",
     "zone": "east",
@@ -2651,12 +2642,13 @@
     "width": 120,
     "height": 120,
     "points": 60,
-    "description": "Monumental stadium colosseum arena with professional red synthetic running track hosting university athletics meets.",
-    "trivia": "Built to Olympic standards with massive spectator tiers and central green arena.",
+    "description": "A state stadium just outside the campus, run by the Sports Authority of Telangana. Not part of the university.",
+    "trivia": "Built for the 2003 Afro-Asian Games.",
     "interactive": true,
     "discoverable": true,
     "hasInterior": false,
-    "isBalayogi": true
+    "isBalayogi": true,
+    "offCampus": true
   },
   {
     "id": 93,
@@ -2680,12 +2672,13 @@
     "width": 170,
     "height": 120,
     "points": 60,
-    "description": "Premier Olympic-size indoor swimming stadium, diving pools, and indoor multi-sport arena.",
-    "trivia": "Premier aquatic sports complex in Southern India.",
+    "description": "Indoor arena and pools in the state sports complex beside the campus. Not part of the university.",
+    "trivia": "Part of the Gachibowli sports complex.",
     "interactive": true,
     "discoverable": true,
     "hasInterior": false,
-    "isGachibowliStadium": true
+    "isGachibowliStadium": true,
+    "offCampus": true
   },
   {
     "id": 94,
@@ -2709,12 +2702,13 @@
     "width": 95,
     "height": 75,
     "points": 30,
-    "description": "All-weather green turf practice field with goal posts and floodlighting.",
+    "description": "A practice turf in the state sports complex beside the campus. Not part of the university.",
     "trivia": "Packed with spirited student football matches every evening.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false,
-    "isFootballField": true
+    "isFootballField": true,
+    "offCampus": true
   },
   {
     "id": 95,
@@ -2738,11 +2732,12 @@
     "width": 65,
     "height": 55,
     "points": 20,
-    "description": "Spacious asphalt visitor parking ground marked by blue P signage.",
+    "description": "Visitor parking for the Gachibowli sports complex. Not part of the university.",
     "trivia": "Convenient transit hub for sports fans and campus shuttles.",
     "interactive": false,
     "discoverable": true,
     "hasInterior": false,
-    "isParkingArea": true
+    "isParkingArea": true,
+    "offCampus": true
   }
 ]

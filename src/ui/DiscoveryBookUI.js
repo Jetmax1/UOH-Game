@@ -1,7 +1,8 @@
 import { soundManager } from '../game/AudioSynth.js';
 
 /**
- * Pokémon FireRed Pokédex-Style Campus Discovery Book
+ * Campus Discovery Book: a list of places on the left, details on the right,
+ * plus a quests tab.
  */
 export class DiscoveryBookUI {
   constructor(uiManager) {
@@ -46,7 +47,7 @@ export class DiscoveryBookUI {
       <div class="modal-backdrop"></div>
       <div class="frame-wrp" style="max-width: 920px;">
         <div class="frame-wrp-inner">
-          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-pokedex">×</button>
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-book">×</button>
           <div class="frame pixel-corners">
             <!-- Header -->
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #334155; padding-bottom: 10px; margin-bottom: 12px;">
@@ -70,8 +71,8 @@ export class DiscoveryBookUI {
             </div>
 
             <!-- Screen Frame -->
-            <div class="pokedex-screen-frame">
-              ${this.currentTab === 'quests' ? this.renderQuestsView(quests) : this.renderPokedexDualPane(stats)}
+            <div class="book-screen-frame">
+              ${this.currentTab === 'quests' ? this.renderQuestsView(quests) : this.renderPlaceBook(stats)}
             </div>
           </div>
         </div>
@@ -81,7 +82,7 @@ export class DiscoveryBookUI {
     this.bindEvents(modal);
   }
 
-  renderPokedexDualPane(stats) {
+  renderPlaceBook(stats) {
     const allLocs = this.uiManager.game.discoverySystem.getAllLocationsWithStatus();
 
     // Filter
@@ -111,18 +112,18 @@ export class DiscoveryBookUI {
     const isSelDiscovered = selectedLoc.isDiscovered;
 
     return `
-      <div class="pokedex-dual-layout">
+      <div class="book-dual-layout">
         <!-- Left Pane: Location Index List -->
-        <div class="pokedex-list-pane">
-          <div class="pokedex-search-box">
-            <input type="text" id="pokedex-search" placeholder="🔍 Search Campusdex..." value="${this.searchQuery}">
+        <div class="book-list-pane">
+          <div class="book-search-box">
+            <input type="text" id="book-search" placeholder="🔍 Search places..." aria-label="Search places" value="${this.searchQuery}">
           </div>
-          <div class="pokedex-items-scroll">
+          <div class="book-items-scroll">
             ${filtered.map(loc => `
-              <div class="pokedex-entry-row ${loc.id === this.selectedLocationId ? 'selected' : ''} ${loc.isDiscovered ? 'entry-discovered' : 'entry-hidden'}" data-loc-id="${loc.id}">
-                <span class="entry-ball">${loc.isDiscovered ? '🔴' : '⚪'}</span>
-                <span class="entry-num">No. ${String(loc.id).padStart(3, '0')}</span>
-                <span class="entry-name">${loc.isDiscovered ? loc.shortName : '----------'}</span>
+              <div class="book-entry-row ${loc.id === this.selectedLocationId ? 'selected' : ''} ${loc.isDiscovered ? 'entry-discovered' : 'entry-hidden'}" data-loc-id="${loc.id}">
+                <span class="entry-marker">${loc.isDiscovered ? '📍' : '·'}</span>
+                <span class="entry-num">#${loc.id}</span>
+                <span class="entry-name">${loc.isDiscovered ? loc.shortName : 'Not found yet'}</span>
                 <span class="entry-check">${loc.isDiscovered ? '✓' : ''}</span>
               </div>
             `).join('')}
@@ -130,17 +131,17 @@ export class DiscoveryBookUI {
         </div>
 
         <!-- Right Pane: Detail Display Card -->
-        <div class="pokedex-detail-pane">
-          <div class="pokedex-detail-card">
+        <div class="book-detail-pane">
+          <div class="book-detail-card">
             <div class="detail-card-top">
-              <div class="detail-num-tag">No. ${String(selectedLoc.id).padStart(3, '0')}</div>
+              <div class="detail-num-tag">#${selectedLoc.id}</div>
               <div class="detail-category-badge">${selectedLoc.category.toUpperCase()}</div>
             </div>
 
             <h3 class="detail-title">${isSelDiscovered ? selectedLoc.name : 'Unknown Campus Landmark'}</h3>
 
             <div class="detail-photo-box">
-              <div class="detail-icon-display">${isSelDiscovered ? (selectedLoc.isLake ? '🌊' : (selectedLoc.id === 76 ? '🍄' : '🏛️')) : '❓'}</div>
+              <div class="detail-icon-display">${isSelDiscovered ? (selectedLoc.isLake ? '🌊' : (selectedLoc.id === 27 ? '🍄' : '🏛️')) : '❓'}</div>
               <div class="detail-zone-label">${selectedLoc.zone.toUpperCase()} ZONE</div>
             </div>
 
@@ -170,12 +171,12 @@ export class DiscoveryBookUI {
 
   renderQuestsView(quests) {
     return `
-      <div class="pokedex-quests-pane">
+      <div class="book-quests-pane">
         <h3 class="quests-pane-title">CAMPUS MISSION QUESTS</h3>
-        <div class="pokedex-quests-list">
+        <div class="book-quests-list">
           ${quests.map(quest => `
-            <div class="pokedex-quest-card ${quest.isComplete ? 'pokedex-quest-done' : ''}">
-              <div class="pokedex-quest-top">
+            <div class="book-quest-card ${quest.isComplete ? 'book-quest-done' : ''}">
+              <div class="book-quest-top">
                 <span class="pquest-icon">${quest.isComplete ? '🏆' : '🎯'}</span>
                 <span class="pquest-title">${quest.title}</span>
                 <span class="pquest-pts">+${quest.rewardPoints} PTS</span>
@@ -197,9 +198,9 @@ export class DiscoveryBookUI {
   }
 
   bindEvents(modal) {
-    document.getElementById('btn-close-pokedex')?.addEventListener('click', () => this.toggle());
+    document.getElementById('btn-close-book')?.addEventListener('click', () => this.toggle());
 
-    modal.querySelectorAll('.pokedex-tab').forEach(tab => {
+    modal.querySelectorAll('.book-tab').forEach(tab => {
       tab.addEventListener('click', (e) => {
         soundManager.playInteract();
         this.currentTab = e.currentTarget.dataset.tab;
@@ -207,14 +208,14 @@ export class DiscoveryBookUI {
       });
     });
 
-    const searchInput = document.getElementById('pokedex-search');
+    const searchInput = document.getElementById('book-search');
     if (searchInput) {
       searchInput.addEventListener('input', (e) => {
         this.searchQuery = e.target.value;
-        const screen = modal.querySelector('.pokedex-screen-frame');
+        const screen = modal.querySelector('.book-screen-frame');
         if (screen) {
           const stats = this.uiManager.game.discoverySystem.getDiscoveryStats();
-          screen.innerHTML = this.renderPokedexDualPane(stats);
+          screen.innerHTML = this.renderPlaceBook(stats);
           this.bindEntryClickEvents(modal);
         }
       });
@@ -224,14 +225,14 @@ export class DiscoveryBookUI {
   }
 
   bindEntryClickEvents(modal) {
-    modal.querySelectorAll('.pokedex-entry-row').forEach(row => {
+    modal.querySelectorAll('.book-entry-row').forEach(row => {
       row.addEventListener('click', (e) => {
         soundManager.playInteract();
         this.selectedLocationId = parseInt(e.currentTarget.dataset.locId, 10);
         const stats = this.uiManager.game.discoverySystem.getDiscoveryStats();
-        const screen = modal.querySelector('.pokedex-screen-frame');
+        const screen = modal.querySelector('.book-screen-frame');
         if (screen) {
-          screen.innerHTML = this.renderPokedexDualPane(stats);
+          screen.innerHTML = this.renderPlaceBook(stats);
           this.bindEntryClickEvents(modal);
         }
       });

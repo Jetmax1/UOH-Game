@@ -1,8 +1,7 @@
 import { soundManager } from '../game/AudioSynth.js';
 
 /**
- * NES Pixel Art Dialogue Box with typewriter text & retro speaker portrait
- * Matching peteroravec.com retro 8-bit styling
+ * Dialogue box with typewriter text and a speaker portrait.
  */
 export class DialogUI {
   constructor(uiManager) {
@@ -39,7 +38,7 @@ export class DialogUI {
     this.displayedLength = 0;
     this.isTyping = true;
 
-    modal.innerHTML = `
+    document.getElementById('npc-dialog-content').innerHTML = `
       <div class="modal-backdrop"></div>
       <div style="position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 720px; z-index: 300;">
         <div class="frame pixel-corners" style="background: #0f172a; border: 4px solid #000; padding: 18px 24px; box-shadow: 0 -4px 0 0 #3b82f6, 0 4px 0 0 #3b82f6, -4px 0 0 0 #3b82f6, 4px 0 0 0 #3b82f6; cursor: pointer;">
@@ -62,6 +61,12 @@ export class DialogUI {
     if (arrow) arrow.style.display = 'none';
 
     if (this.typewriterTimer) clearInterval(this.typewriterTimer);
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.advance();
+      modal.querySelector('.frame')?.addEventListener('click', () => this.advance());
+      return;
+    }
 
     // Typewriter animation loop
     this.typewriterTimer = setInterval(() => {

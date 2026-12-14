@@ -6,7 +6,8 @@ import { labelAlpha } from '../game/LabelFocus.js';
  * Floating Student Nameplates, 2.5D Jump Height, Speech Bubbles & Emotes.
  */
 export class RemotePlayer {
-  constructor(id, data = {}) {
+  constructor(id, data = {}, random = Math.random) {
+    this.random = random;
     this.id = id;
     this.name = data.name || 'Fellow Student';
     this.level = data.level || 1;
@@ -44,7 +45,7 @@ export class RemotePlayer {
     // AI Routine Waypoints (if simulated student)
     this.waypoints = data.waypoints || [];
     this.currentWpIndex = 0;
-    this.aiSpeed = data.aiSpeed || (70 + Math.random() * 40);
+    this.aiSpeed = data.aiSpeed || (this.isAi ? 70 + this.random() * 40 : 70);
     this.idleTimer = 0;
   }
 
@@ -97,7 +98,7 @@ export class RemotePlayer {
 
         if (dist < 8) {
           this.currentWpIndex = (this.currentWpIndex + 1) % this.waypoints.length;
-          this.idleTimer = 2 + Math.random() * 4;
+          this.idleTimer = 2 + this.random() * 4;
         } else {
           const move = Math.min(this.aiSpeed * delta, dist);
           this.x += (dx / dist) * move;
@@ -198,7 +199,8 @@ export class RemotePlayer {
     if (alpha <= 0) return;
     ctx.save();
     ctx.globalAlpha *= alpha;
-    const titleText = `Lvl ${this.level} · ${this.name}`;
+    // Scripted students are labelled as NPCs so nobody mistakes them for other players.
+    const titleText = this.isAi ? `${this.name} · NPC` : `Lvl ${this.level} · ${this.name}`;
     ctx.font = 'bold 7px sans-serif';
     const nameMetrics = ctx.measureText(titleText);
 

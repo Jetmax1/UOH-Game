@@ -7,9 +7,15 @@ export default defineConfig({
     open: false,
     host: true
   },
+  test: {
+    // Unit tests only; browser tests in e2e/ are run by Playwright.
+    include: ['tests/**/*.test.js']
+  },
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
-    sourcemap: true
+    // No source maps in the published build: they would publish the full
+    // source and its comments. Use `npm run dev` to debug.
+    sourcemap: false
   }
 });

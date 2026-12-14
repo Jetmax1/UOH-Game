@@ -1,6 +1,6 @@
 /**
- * PixelArtEngine: Procedural Pokémon FireRed GBA-Style Sprite, Tile & Architecture Generator
- * Generates authentic 16-bit GBA pixel-art tiles, characters, building facades, props, and wildlife.
+ * PixelArtEngine: draws all of the game's pixel art in code (tiles, characters,
+ * building facades, props, vehicles and wildlife). There are no image files.
  */
 
 export class PixelArtEngine {
@@ -18,7 +18,7 @@ export class PixelArtEngine {
   }
 
   // =========================================================================
-  // 1. GBA OVERWORLD TILES
+  // 1. OUTDOOR TILES
   // =========================================================================
 
   getGrassTile() {
@@ -383,61 +383,6 @@ export class PixelArtEngine {
     ctx.font = 'bold 8px monospace';
     ctx.textAlign = 'center';
     ctx.fillText('STAGE', sx, sy + 7);
-
-    ctx.restore();
-  }
-
-  // Heritage Campus Temple (Chinna Gudi)
-  drawCampusTemple(ctx, sx, sy) {
-    ctx.save();
-    // Base platform
-    ctx.fillStyle = '#585868';
-    ctx.fillRect(sx - 20, sy - 10, 40, 36);
-
-    // Stone Mandapam Sanctum
-    ctx.fillStyle = '#e8d8b8';
-    ctx.fillRect(sx - 16, sy - 6, 32, 28);
-
-    // Stone Pillars
-    ctx.fillStyle = '#c0a070';
-    ctx.fillRect(sx - 14, sy + 6, 4, 16);
-    ctx.fillRect(sx + 10, sy + 6, 4, 16);
-
-    // Temple Gopuram Pyramid Roof
-    ctx.fillStyle = '#b84028';
-    ctx.beginPath();
-    ctx.moveTo(sx - 18, sy - 6);
-    ctx.lineTo(sx, sy - 26);
-    ctx.lineTo(sx + 18, sy - 6);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#f89838';
-    ctx.beginPath();
-    ctx.moveTo(sx - 12, sy - 6);
-    ctx.lineTo(sx, sy - 24);
-    ctx.lineTo(sx + 12, sy - 6);
-    ctx.closePath();
-    ctx.fill();
-
-    // Gold Kalasam & Flag
-    ctx.fillStyle = '#f8d030';
-    ctx.fillRect(sx - 2, sy - 30, 4, 4);
-    ctx.fillStyle = '#e82828';
-    ctx.fillRect(sx + 2, sy - 32, 6, 4);
-
-    // Sanctum Idol / Lamp Glow
-    ctx.fillStyle = '#f8a820';
-    ctx.beginPath();
-    ctx.arc(sx, sy + 12, 3, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 8px monospace';
-    ctx.textAlign = 'center';
-    ctx.shadowColor = '#000000';
-    ctx.shadowBlur = 2;
-    ctx.fillText('Temple (Chinna Gudi)', sx, sy + 34);
 
     ctx.restore();
   }
@@ -992,90 +937,6 @@ export class PixelArtEngine {
     ctx.restore();
   }
 
-  // 6. Sai Baba Temple (Ornate Mandapam with Golden Gopuram & Flag)
-  drawSaiBabaTemple(ctx, sx, sy, width = 72, height = 62) {
-    ctx.save();
-    const cx = sx + width / 2;
-    const cy = sy + height / 2;
-
-    // Drop shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.fillRect(sx + 3, sy + 3, width, height);
-
-    // Stone Courtyard Base Platform
-    ctx.fillStyle = '#e2d4be';
-    ctx.fillRect(sx, sy, width, height);
-    ctx.strokeStyle = '#9c784e';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(sx, sy, width, height);
-
-    // Temple Walls
-    const mw = width - 18;
-    const mh = height - 18;
-    const mx = sx + 9;
-    const my = sy + 12;
-
-    ctx.fillStyle = '#fef3c7';
-    ctx.fillRect(mx, my, mw, mh);
-    ctx.strokeStyle = '#b45309';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(mx, my, mw, mh);
-
-    // Golden Tiered Gopuram (Pyramidal Temple Spire)
-    ctx.fillStyle = '#d97706';
-    ctx.beginPath();
-    ctx.moveTo(mx - 2, my);
-    ctx.lineTo(cx, sy - 14);
-    ctx.lineTo(mx + mw + 2, my);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.moveTo(mx + 4, my);
-    ctx.lineTo(cx, sy - 10);
-    ctx.lineTo(mx + mw - 4, my);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#fbbf24';
-    ctx.beginPath();
-    ctx.moveTo(mx + 10, my);
-    ctx.lineTo(cx, sy - 6);
-    ctx.lineTo(mx + mw - 10, my);
-    ctx.closePath();
-    ctx.fill();
-
-    // Gold Kalasam & Saffron Flag
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(cx - 3, sy - 18, 6, 5);
-    ctx.fillStyle = '#ea580c';
-    ctx.beginPath();
-    ctx.moveTo(cx, sy - 18);
-    ctx.lineTo(cx + 8, sy - 22);
-    ctx.lineTo(cx, sy - 26);
-    ctx.closePath();
-    ctx.fill();
-
-    // Sanctum Entry & Oil Lamp Glow
-    ctx.fillStyle = '#451a03';
-    ctx.fillRect(cx - 8, my + mh - 12, 16, 12);
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.arc(cx, my + mh - 4, 3, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Name Label
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 8px monospace';
-    ctx.textAlign = 'center';
-    ctx.shadowColor = '#000000';
-    ctx.shadowBlur = 3;
-    ctx.fillText('SAI BABA TEMPLE', cx, sy - 8);
-
-    ctx.restore();
-  }
-
   // 7. Indian Immunologicals Limited (Biotech/Pharma Industrial Campus)
   drawIndianImmunologicals(ctx, sx, sy, width = 100, height = 75) {
     ctx.save();
@@ -1424,8 +1285,8 @@ export class PixelArtEngine {
     ctx.restore();
   }
 
-  // 13. Karthik SIM Cards and Xerox Shop
-  drawKarthikXerox(ctx, sx, sy, width = 56, height = 44) {
+  // 13. Print and SIM Shop
+  drawPrintShop(ctx, sx, sy, width = 56, height = 44) {
     ctx.save();
     const cx = sx + width / 2;
 
@@ -1465,7 +1326,7 @@ export class PixelArtEngine {
     ctx.textAlign = 'center';
     ctx.shadowColor = '#000000';
     ctx.shadowBlur = 3;
-    ctx.fillText('KARTHIK XEROX', cx, sy - 4);
+    ctx.fillText('PRINT & SIM', cx, sy - 4);
 
     ctx.restore();
   }
@@ -1806,7 +1667,7 @@ export class PixelArtEngine {
     ctx.fill();
 
     if (type === 'masoom') {
-      // Mushroom-shaped iconic Masoom's Rock
+      // Mushroom-shaped Mushroom Rock
       ctx.fillStyle = '#484858';
       ctx.fillRect(sx + 20, sy + 18, 20, 22);
       ctx.fillStyle = '#787888';
@@ -1828,7 +1689,7 @@ export class PixelArtEngine {
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 7px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText("MASOOM'S ROCK", sx + 30, sy + 46);
+      ctx.fillText('MUSHROOM ROCK', sx + 30, sy + 46);
     } else if (type === 'globbo') {
       // Spherical Deccan granite sphere
       ctx.fillStyle = '#484858';
@@ -2036,7 +1897,7 @@ export class PixelArtEngine {
   }
 
   // =========================================================================
-  // 4. GBA TRAINER & NPC SPRITES
+  // 4. PLAYER & NPC SPRITES
   // =========================================================================
 
   getTrainerSprite(direction = 'down', frame = 0, isSprinting = false) {
@@ -2278,7 +2139,7 @@ export class PixelArtEngine {
   }
 
   // =========================================================================
-  // 5. CAMPUS VEHICLES & E-SHUTTLES (peteroravec.com style traffic system)
+  // 5. CAMPUS VEHICLES & E-SHUTTLES
   // =========================================================================
 
   getVehicleSprite(direction = 'right', color = 'emerald', isBlinking = false, blinkSide = 'right') {

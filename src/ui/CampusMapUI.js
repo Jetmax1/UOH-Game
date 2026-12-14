@@ -1,3 +1,6 @@
+import { soundManager } from '../game/AudioSynth.js';
+import { isEnabled } from '../config/features.js';
+
 /**
  * Full-screen Interactive Campus Map Modal
  * Fixed:
@@ -369,6 +372,7 @@ export class CampusMapUI {
             type="button"
             class="nes-btn ${btnClass}"
             data-travel="${loc.id}"
+            ${isDisc || isEnabled('fastTravelToUndiscovered') ? '' : `disabled aria-disabled="true" title="Find this place on foot to unlock fast travel"`}
             style="
               text-align:left;
               font-size:7px;
@@ -404,7 +408,7 @@ export class CampusMapUI {
                       margin-left:5px;
                     "
                   >
-                    🔒 Unknown
+                    🔒 Not found yet
                   </span>
                 `
           }
@@ -448,9 +452,10 @@ export class CampusMapUI {
         return;
       }
 
-      game.fastTravelTo(Number(locId));
-
-      this.close();
+      // fastTravelTo() refuses places not discovered yet (and says why).
+      if (game.fastTravelTo(Number(locId)) !== false) {
+        this.close();
+      }
     } catch (error) {
       console.error(
         '[CampusMapUI] Fast travel failed:',
@@ -1668,7 +1673,7 @@ export class CampusMapUI {
       '8px Inter, sans-serif';
 
     ctx.fillText(
-      'Check Dam · Globe Rock · Temple (West ↔ South)',
+      'Check Dam · Globe Rock · Overlook (West ↔ South)',
       cdX + cdW / 2,
       cdY + 32
     );

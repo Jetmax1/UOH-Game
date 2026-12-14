@@ -3,25 +3,25 @@
     "id": "freshman_induction",
     "title": "Freshman Induction Trail",
     "category": "main",
-    "description": "Begin your journey as a newly admitted UoH student! Visit the Administration Building, check the Admission Office, and settle into your dorm room at MHK Hostel.",
+    "description": "Begin your journey as a newly admitted UoH student! Collect your student ID at the Academic & Examinations Section, pick up a few essentials, and check in at the hostel you are allotted.",
     "rewardPoints": 250,
     "objectives": [
       {
-        "id": "visit_admin",
-        "description": "Visit the Administration Building (Building 36)",
-        "targetLocationId": 36,
-        "completed": false
-      },
-      {
         "id": "visit_admission",
-        "description": "Locate the Admission Office (Building 37)",
+        "description": "Collect your student ID at the Academic & Examinations Section (Building 37)",
         "targetLocationId": 37,
         "completed": false
       },
       {
-        "id": "checkin_mhk",
-        "description": "Check in to your dorm room at MHK Hostel (Building 13)",
-        "targetLocationId": 13,
+        "id": "visit_shops",
+        "description": "Pick up essentials at the North Shopping Complex (Building 33)",
+        "targetLocationId": 33,
+        "completed": false
+      },
+      {
+        "id": "checkin_hostel",
+        "description": "Check in at your hostel (the Academic Section will allot one)",
+        "targetLocationId": null,
         "completed": false
       }
     ]
@@ -30,7 +30,7 @@
     "id": "lakes_explorer",
     "title": "The Lakes & Dams of UoH",
     "category": "nature",
-    "description": "Discover all pristine lakes, reservoirs, and check dams across the campus sanctuary.",
+    "description": "Discover the lakes, ponds and check dams around the campus.",
     "rewardPoints": 450,
     "objectives": [
       {
@@ -75,12 +75,12 @@
     "id": "rock_explorer",
     "title": "Ancient Deccan Rock Explorer",
     "category": "nature",
-    "description": "Uncover the billion-year-old natural monolithic wonders and heritage rock formations of the campus.",
+    "description": "Find the granite rock formations the campus is famous for, starting with the heritage Mushroom Rock.",
     "rewardPoints": 500,
     "objectives": [
       {
         "id": "disc_masoom_rock",
-        "description": "Find the protected natural wonder The Masoom's Rock (Pin 27)",
+        "description": "Find the heritage Mushroom Rock (Pin 27)",
         "targetLocationId": 27,
         "completed": false
       },
@@ -119,19 +119,19 @@
       },
       {
         "id": "visit_cs",
-        "description": "Visit School of Computer & Info Sciences (Building 45)",
+        "description": "Visit the School of Computer and Information Sciences (Building 45)",
         "targetLocationId": 45,
         "completed": false
       },
       {
         "id": "visit_sls",
-        "description": "Visit School of Life Sciences Complex (Building 3)",
+        "description": "Visit the School of Life Sciences (Building 3)",
         "targetLocationId": 3,
         "completed": false
       },
       {
         "id": "visit_cis",
-        "description": "Visit Centre for Integrated Studies (Building 5)",
+        "description": "Visit the College for Integrated Studies (Building 5)",
         "targetLocationId": 5,
         "completed": false
       },
@@ -189,18 +189,18 @@
     "id": "night_owl_canteen",
     "title": "Night Owl's Chai & Beats",
     "category": "night",
-    "description": "Experience UoH nocturnal life after 10:00 PM: order hot chai at Sukoon or South Canteen and check out the Amphitheatre scene.",
+    "description": "Join the evening open mic at the Amphitheatre and grab chai at Sukoon or South Complex before closing.",
     "rewardPoints": 300,
     "objectives": [
       {
         "id": "visit_night_canteen",
-        "description": "Visit Sukoon Canteen (59) or South Complex (9) after 10:00 PM for late-night snacks",
+        "description": "Order a snack at Sukoon Canteen (59) or South Complex (9) between 10:00 and 11:00 PM",
         "type": "night_canteen_visited",
         "completed": false
       },
       {
         "id": "enjoy_south_party",
-        "description": "Participate in the Amphitheatre / South Complex night jam",
+        "description": "Join the Amphitheatre (21) open mic between 7:00 and 9:00 PM",
         "type": "south_party_attended",
         "completed": false
       }

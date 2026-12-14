@@ -1,4 +1,5 @@
 import { RemotePlayer } from './RemotePlayer.js';
+import { isEnabled } from '../config/features.js';
 
 /**
  * NetworkManager: Real-Time Cross-Tab Synchronization & Live Campus Student Population Engine
@@ -27,6 +28,8 @@ export class NetworkManager {
   }
 
   initBroadcastChannel() {
+    // Cross-tab "multiplayer" only ever connects the player's own tabs; off by default.
+    if (!isEnabled('crossTabPresence')) return;
     if (typeof BroadcastChannel !== 'undefined') {
       try {
         this.channel = new BroadcastChannel('uoh_campus_multiplayer');
@@ -164,7 +167,7 @@ export class NetworkManager {
     ];
 
     for (const data of simulatedStudents) {
-      const rp = new RemotePlayer(data.id, { ...data, isAi: true });
+      const rp = new RemotePlayer(data.id, { ...data, isAi: true }, this.game.random);
       this.remotePlayers.set(data.id, rp);
     }
   }

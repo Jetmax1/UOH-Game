@@ -1,0 +1,114 @@
+boundary nodes 116 tags {'amenity': 'university', 'education': 'university', 'name': 'University of Hyderabad', 'name:fa': 'دانشگاه حیدرآباد', 'name:hi': 'हैदराबाद विश्वविद्यालय', 'name:ml': 'ഹൈദ്രാബാദ് കേന്ദ്ര സർവകലാശാല', 'operator:type': 'public', 'website': 'https://uohyd.ac.in/', 'wikidata': 'Q1191166', 'wikimedia_commons': 'Category:University of Hyderabad', 'wikipedia': 'en:University of Hyderabad'}
+area m2 8953639  = 895.4 ha = 2212 acres
+named inside 110 named outside 1044
+=== NAMED INSIDE CAMPUS (sorted N->S) ===
+17.46983,78.32592|w243355830|Gachibowli Sub Station|
+17.46835,78.33095|n2166591629|HCU Bus Depot|highway=bus_stop
+17.46723,78.33047|w378344574|TGSRTC Hyderabad Central University Bus Depot Inner Road|highway=service
+17.46667,78.33002|w880917664|TGSRTC Bus Depot  , Hyderabad Central University ( HCU )|landuse=industrial
+17.46531,78.32753|r19710504|Prithvi Bhavan - Department of Earth Sciences|building=university
+17.46518,78.32639|w1442267219|School of Physics (Annexe)|building=university
+17.46502,78.33353|w378344578|Old Bombay Road|highway=primary
+17.46497,78.33344|w378344577|Old Bombay Road|highway=primary
+17.46483,78.32694|r19716198|School of Physics|building=university
+17.46467,78.33222|r19696225|Centre for Digital Learning, Training and Resources|building=university
+17.46444,78.33044|w1442070839|Cognitive Lake|natural=water,water=lake
+17.46396,78.32840|w1442521745|Golden Jubilee Guest House|building=yes,tourism=guest_house
+17.46312,78.31933|w989835969|Garloni Kunta|natural=water,water=lake
+17.46298,78.32670|r19716199|School of Engineering Sciences and Technology|building=university
+17.46253,78.32796|r19716200|Malaviya Mission Teacher Training Center|building=university
+17.46239,78.33515|n2166591698|HCU|highway=bus_stop
+17.46225,78.33420|n6377172957|Megalithic Burial Site|historic=archaeological_site
+17.46144,78.33148|r19714268|NX Hostel (Research Hostel)|building=yes
+17.46093,78.33029|r19741171|NRS Hostel (Research Hostel)|building=residential
+17.46086,78.33657|w378344586|Old Bombay Road|highway=primary
+17.46067,78.33352|w820868532|HCU main road (University of Hyderabad)|highway=tertiary
+17.46049,78.32691|w355996313|Sports Complex|building=yes
+17.46015,78.33115|w1444077866|Hostel C|building=residential
+17.46003,78.33434|w356004092|Adminsitrative Block|building=yes
+17.45956,78.33036|w1444077868|Hostel B|building=residential
+17.45911,78.32949|n3880434786|Men's Hostel D|
+17.45906,78.33218|w384659823|Shopping Complex North Campus (Shopcom)|building=commercial
+17.45887,78.33140|n6654362385|University of Hyderabad|amenity=college
+17.45878,78.33100|w354537957|HCU Main Road (University of Hyderabad)|highway=tertiary
+17.45869,78.32784|r5314383|H Hostel|building=residential
+17.45866,78.32785|n3880293986|Men's Hostel H|
+17.45860,78.32784|n3880438467|Men's Hostel H|
+17.45843,78.33323|r5314381|Health Centre|amenity=clinic,building=yes,healthcare=clinic
+17.45835,78.31469|w1191766132|CIS road|highway=residential
+17.45834,78.32548|w213135190|Sports Complex Road|highway=residential
+17.45813,78.33000|w1124057494|HCU Main Road (University of Hyderabad)|highway=tertiary
+17.45787,78.32568|w360243933|Kendriya Vidyalaya|building=yes
+17.45763,78.33088|n6654362285|University of Hyderabad|amenity=college
+17.45716,78.32465|w213135390|KV School Road|highway=residential
+17.45692,78.33958|n2166860257|HCU Small Gate|highway=bus_stop
+17.45640,78.33892|w441972337|Water Tank|natural=water,water=reservoir
+17.45625,78.31513|r11965602|School of Life Sciences|amenity=college,building=yes
+17.45621,78.32984|n3709574434|Science Complex|amenity=college
+17.45618,78.32730|n631489551|Cup and Saucer Junction|
+17.45612,78.32530|w360243965|Gurbaksh Singh Hall|building=yes
+17.45593,78.32449|w360243936|Workshop|building=garage
+17.45583,78.32501|w1191766133|HCU main road (University of Hyderabad)|highway=tertiary
+17.45541,78.33269|n14459732601|School of Computer & Information Sciences|amenity=school
+17.45540,78.32881|w49681003|Library Road|highway=residential
+17.45538,78.32286|n3897851156|DSW and Chief Warden Office|office=yes
+17.45537,78.32867|w355996030|Lecture Hall Complex|building=yes
+17.45528,78.33217|r5363521|Student Canteen|building=yes
+17.45515,78.33001|w354537462|Science Complex Road|highway=residential
+17.45509,78.32405|r5314104|F Hostel|building=residential
+17.45508,78.32682|n3887216188|Lake View Guest House|tourism=guest_house
+17.45495,78.31445|w47072475|CIS road|highway=service
+17.45495,78.31390|r5314103|Study India Program Office|building=yes
+17.45486,78.32463|w360243940|G Hostel|building=yes,tourism=hostel
+17.45447,78.33132|n3882846934|Ambedkar Auditorium|
+17.45435,78.32042|w366977198|HCU main road (University of Hyderabad)|highway=tertiary
+17.45410,78.32959|w355996008|DST Auditorium|building=yes
+17.45409,78.33022|w1124057496|Library Road|highway=residential
+17.45407,78.31518|w355996029|Center for Nanotechnology|building=yes
+17.45405,78.31383|w356005315|College for Integrated Studies|building=yes
+17.45400,78.33102|r6170913|School of Social Sciences and Economics|amenity=college,building=yes
+17.45387,78.33339|w384660112|Open Air Theater|building=yes
+17.45380,78.33469|w355996195|Food court|amenity=restaurant,building=yes
+17.45366,78.33287|w356004083|Central Instruments Laboratory|building=yes
+17.45362,78.33416|w355996186|Gops|building=yes,shop=yes
+17.45351,78.34182|w356021520|Centre for Modelling, Simulation and Design (CMSD)|building=yes
+17.45302,78.33049|r5363520|School of Management Studies|amenity=college,building=yes
+17.45300,78.32799|w277804473|University of Hyderabad|amenity=university
+17.45300,78.31537|w355996027|Acrhem|building=yes
+17.45284,78.33744|w475932864|NRC canteen|building=canteen
+17.45284,78.32953|r5314109|Indira Gandhi Memorial Library|amenity=library,building=yes
+17.45259,78.33739|r6997199|NRC hostel|building=yes
+17.45237,78.31590|w1188636614|HCU main road (University of Hyderabad)|highway=tertiary
+17.45236,78.33111|w318348329|Folklore Building|building=yes
+17.45232,78.31785|w355996123|Faculty quarters|building=residential
+17.45229,78.33905|w1428334513|School of Chemistry|amenity=college
+17.45229,78.33903|w1428337318|School of chemistry|amenity=college
+17.45228,78.31444|n3887216193|South ShopCom|shop=food
+17.45221,78.32699|w989815631|Buffalo Lake|natural=water,water=lake
+17.45211,78.34123|r5320517|C R Rao Advanced Institute of Mathematics, Statistics and Computer Science (AIMSCS)|building=yes
+17.45178,78.31502|w1191766131|CIS road|highway=service
+17.45174,78.31516|n3247468582|SBI Atm|amenity=atm
+17.45147,78.31489|n3247468583|I hostel|tourism=hostel
+17.45133,78.31552|n3247468581|Tagore International Hostel|tourism=hostel
+17.45116,78.33898|w356021381|Department of Communication (SN School)|building=yes
+17.45086,78.31466|n4631127992|Ladies Hostel-7(LH-7)|tourism=hostel
+17.45061,78.33918|w356021519|Sarojini Naidu school of Arts and Communication|building=university
+17.45051,78.34227|w356449157|Dr. Reddy's Institute of Life Sciences (DRILS)|building=yes
+17.45039,78.31620|n3247456264|J Hostel|tourism=hostel
+17.45017,78.31465|n4601534091|Men's Hostel- L(MH-L)|tourism=hostel
+17.45008,78.31449|w620504259|Men's Hostel - L (MN-L)|building=residential
+17.44944,78.31638|n3247468579|K Hostel|tourism=hostel
+17.44939,78.31547|w1191766129|CIS road|highway=service
+17.44939,78.31546|w1191766130|CIS road|highway=service
+17.44891,78.31505|n4601570690|Men's Hostel-I (MH-I)|tourism=hostel
+17.44891,78.31461|w620504304|I Hostel|building=residential
+17.44843,78.33391|w318348330|Peacock Lake|natural=water,water=lake
+17.44762,78.31667|w722933285|Ladies Hostel 9|building=yes,tourism=hostel
+17.44540,78.32093|w989835967|Chilakala Kunta|natural=water,water=lake
+17.44515,78.33335|r7848824|Ward 105 Gachibowli|
+17.44110,78.33899|n6377169106|Mushroom Rock|historic=monument
+17.43950,78.32210|w1324064004|Quarry Trek, University of Hyderabad|natural=water,water=lake
+17.43752,78.32320|w1324064006|Gnyankund|natural=water,water=lake
+17.43653,78.32202|n12685180124|National Institute of Animal Biotechnology (NIAB)|building=yes
+17.43584,78.32980|w823764357|Digital Adventure|highway=service
+17.43479,78.32951|w411640805|Digital Adventure|highway=service

@@ -8,7 +8,7 @@
     "perfectQuizBonus": 50,
     "sportsActivity": 40,
     "nightCanteenActivity": 35,
-    "nightPartyActivity": 60,
+    "openMicActivity": 60,
     "hostelSleepStamina": 100
   },
   "player": {
@@ -22,12 +22,17 @@
   },
   "time": {
     "minutesPerRealSecond": 2,
-    "startHour": 8,
-    "startMinute": 30,
+    "startHour": 9,
+    "startMinute": 0,
+    "inductionSpeedFactor": 0.25,
     "nightCanteenOpenHour": 22,
-    "nightPartyStartHour": 21,
+    "openMicStartHour": 19,
+    "openMicEndHour": 21,
     "wakeUpHour": 7,
     "wakeUpMinute": 0
+  },
+  "newGame": {
+    "hostelChoices": [11, 14, 13, 10]
   },
   "world": {
     "width": 2400,

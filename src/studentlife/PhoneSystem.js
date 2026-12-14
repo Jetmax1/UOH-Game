@@ -5,7 +5,7 @@ export class PhoneSystem {
   constructor(game) {
     this.game = game;
     this.activeApp = 'schedule'; // Default app on phone unlock
-    this.unreadNotifications = 2;
+    this.unreadNotifications = 0; // was a hard-coded 2; there is no message source yet
   }
 
   getAppsList() {

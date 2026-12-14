@@ -1,0 +1,530 @@
+== boundary extremes ==
+N [17.4733967, 78.3267842]
+S [17.4325977, 78.3281513]
+E [17.4387187, 78.3481119]
+W [17.4587349, 78.3078653]
+== boundary vertices (every 4th) ==
+17.4629,78.3350 17.4606,78.3369 17.4522,78.3439 17.4507,78.3462 17.4457,78.3398 17.4442,78.3407 17.4445,78.3416 17.4420,78.3434 17.4383,78.3465 17.4385,78.3362 17.4407,78.3348 17.4445,78.3243 17.4348,78.3312 17.4326,78.3282 17.4345,78.3229 17.4380,78.3207 17.4450,78.3182 17.4470,78.3158 17.4495,78.3130 17.4539,78.3105 17.4592,78.3080 17.4600,78.3105 17.4627,78.3150 17.4649,78.3159 17.4720,78.3224 17.4721,78.3285 17.4707,78.3300 17.4693,78.3304 17.4658,78.3331
+== gates/barriers/entrances within 250 m of boundary or inside ==
+17.45093,78.31187|n600370024||barrier=gate|inside=True|bdist=3m|{'access': 'private', 'barrier': 'gate'}
+17.44476,78.34141|n2231948673||barrier=gate|inside=False|bdist=0m|{'barrier': 'gate'}
+17.47271,78.33065|n2232093996||barrier=gate|inside=False|bdist=188m|{'access': 'private', 'barrier': 'gate'}
+17.45052,78.34623|n3602306703||barrier=gate|inside=False|bdist=8m|{'access': 'private', 'barrier': 'gate'}
+17.45545,78.32665|n4132393410||barrier=gate|inside=True|bdist=831m|{'access': 'private', 'barrier': 'gate'}
+17.45673,78.33962|n6664774220||barrier=gate|inside=True|bdist=11m|{'barrier': 'gate'}
+17.43283,78.33037|n7034775559||barrier=gate|inside=False|bdist=194m|{'access': 'private', 'barrier': 'gate'}
+17.43654,78.34746|n7672340211||barrier=gate|inside=False|bdist=199m|{'access': 'private', 'barrier': 'gate'}
+17.46536,78.33336|n9626377603||barrier=gate|inside=True|bdist=6m|{'access': 'private', 'barrier': 'gate'}
+17.46881,78.33288|n9729502049||barrier=gate|inside=False|bdist=191m|{'access': 'permissive', 'barrier': 'gate'}
+17.46871,78.33245|n9729502050||barrier=gate|inside=False|bdist=147m|{'access': 'permissive', 'barrier': 'gate'}
+17.46864,78.33205|n9729502051||barrier=gate|inside=False|bdist=110m|{'access': 'permissive', 'barrier': 'gate'}
+17.46878,78.33329|n9729502052||barrier=gate|inside=False|bdist=222m|{'barrier': 'gate'}
+17.43908,78.35042|n9961541819||barrier=gate|inside=False|bdist=247m|{'access': 'private', 'barrier': 'gate'}
+17.44063,78.34937|n10803613687||barrier=gate|inside=False|bdist=249m|{'barrier': 'gate'}
+17.43757,78.34807|n10803703413||barrier=gate|inside=False|bdist=87m|{'access': 'private', 'barrier': 'gate'}
+17.46597,78.33331|n10826177866||barrier=gate|inside=False|bdist=28m|{'access': 'private', 'barrier': 'gate'}
+17.46083,78.30780|n11037007921||barrier=gate|inside=False|bdist=128m|{'access': 'private', 'barrier': 'gate'}
+17.43246,78.33108|n11039362611||barrier=gate|inside=False|bdist=247m|{'access': 'private', 'barrier': 'gate'}
+17.43535,78.33349|n11039362613||barrier=gate|inside=False|bdist=202m|{'access': 'no', 'barrier': 'gate'}
+17.43562,78.33275|n11039362614||barrier=gate|inside=False|bdist=118m|{'access': 'no', 'barrier': 'gate'}
+17.43234,78.33047|n11039453931||barrier=gate|inside=False|bdist=246m|{'access': 'private', 'barrier': 'gate'}
+17.44032,78.34879|n11041722417||barrier=gate|inside=False|bdist=191m|{'access': 'private', 'barrier': 'gate'}
+17.44025,78.34875|n11041722419||barrier=gate|inside=False|bdist=182m|{'access': 'private', 'barrier': 'gate'}
+17.45069,78.34700|n11046116013||barrier=gate|inside=False|bdist=83m|{'access': 'private', 'barrier': 'gate'}
+17.43597,78.31906|n11052037195||barrier=gate|inside=True|bdist=12m|{'access': 'private', 'barrier': 'gate'}
+17.43589,78.31912|n11052037196||barrier=gate|inside=True|bdist=22m|{'access': 'private', 'barrier': 'gate'}
+17.43523,78.31917|n11052485960||barrier=gate|inside=False|bdist=18m|{'access': 'private', 'barrier': 'gate'}
+17.46150,78.33630|n11056106515||barrier=gate|inside=False|bdist=29m|{'access': 'private', 'barrier': 'gate'}
+17.43241,78.33044|n11064161941||barrier=gate|inside=False|bdist=241m|{'access': 'private', 'barrier': 'gate'}
+17.47412,78.32650|n11107023654||barrier=gate|inside=False|bdist=85m|{'access': 'private', 'barrier': 'gate'}
+17.47344,78.32712|n11118689226||barrier=gate|inside=False|bdist=28m|{'access': 'private', 'barrier': 'gate'}
+17.47249,78.32835|n11118689227||barrier=gate|inside=False|bdist=24m|{'access': 'private', 'barrier': 'gate'}
+17.45135,78.31521|n11124691087||barrier=gate|inside=True|bdist=309m|{'access': 'private', 'barrier': 'gate'}
+17.45121,78.31524|n11124691088||barrier=gate|inside=True|bdist=301m|{'access': 'private', 'barrier': 'gate'}
+17.46402,78.33467|n11135867955||barrier=gate|inside=False|bdist=32m|{'access': 'private', 'barrier': 'gate'}
+17.45782,78.30744|n11138344441||barrier=gate|inside=False|bdist=110m|{'access': 'private', 'barrier': 'gate'}
+17.43811,78.34829|n11140796393||barrier=gate|inside=False|bdist=46m|{'access': 'private', 'barrier': 'gate'}
+17.46118,78.33671|n11222066917||barrier=gate|inside=False|bdist=33m|{'access': 'private', 'barrier': 'gate'}
+17.46137,78.33833|n11222066918||barrier=gate|inside=False|bdist=172m|{'access': 'private', 'barrier': 'gate'}
+17.45716,78.30712|n11311291176||barrier=gate|inside=False|bdist=190m|{'access': 'private', 'barrier': 'gate'}
+17.45586,78.33617|n11311306786||barrier=gate|inside=True|bdist=364m|{'access': 'private', 'barrier': 'gate'}
+17.45710,78.33278|n11311341772||barrier=gate|inside=True|bdist=580m|{'access': 'private', 'barrier': 'gate'}
+17.45399,78.34167|n11311359318||barrier=gate|inside=True|bdist=64m|{'access': 'private', 'barrier': 'gate'}
+17.45393,78.34162|n11311359319||barrier=gate|inside=True|bdist=72m|{'access': 'private', 'barrier': 'gate'}
+17.45369,78.34229|n11311359350||barrier=gate|inside=True|bdist=34m|{'access': 'private', 'barrier': 'gate'}
+17.45400,78.34284|n11311382622||barrier=gate|inside=False|bdist=32m|{'access': 'private', 'barrier': 'gate'}
+17.47500,78.32555|n11502886594||barrier=gate|inside=False|bdist=209m|{'access': 'private', 'barrier': 'gate'}
+17.45168,78.31495|n11507437621||barrier=gate|inside=True|bdist=315m|{'access': 'private', 'barrier': 'gate'}
+17.45160,78.31497|n11507437623||barrier=gate|inside=True|bdist=310m|{'access': 'private', 'barrier': 'gate'}
+17.45114,78.31505|n11507543186||barrier=gate|inside=True|bdist=281m|{'access': 'private', 'barrier': 'gate'}
+17.46888,78.33047|n11508150210||barrier=gate|inside=True|bdist=15m|{'access': 'private', 'barrier': 'gate'}
+17.46233,78.33566|n11508163233||barrier=gate|inside=False|bdist=40m|{'access': 'private', 'barrier': 'gate'}
+17.46866,78.33069|n11508165220||barrier=gate|inside=True|bdist=6m|{'access': 'private', 'barrier': 'gate'}
+17.46212,78.33579|n11508180472||barrier=gate|inside=False|bdist=40m|{'access': 'private', 'barrier': 'gate'}
+17.46245,78.33743|n11508180474||barrier=gate|inside=False|bdist=188m|{'access': 'private', 'barrier': 'gate'}
+17.47289,78.33074|n11508196569||barrier=gate|inside=False|bdist=210m|{'access': 'private', 'barrier': 'gate'}
+17.46028,78.30637|n11521189481||barrier=gate|inside=False|bdist=194m|{'access': 'private', 'barrier': 'gate'}
+17.43279,78.32066|n11530033719||barrier=gate|inside=False|bdist=69m|{'access': 'private', 'barrier': 'gate'}
+17.45093,78.33307|n11539406051||barrier=gate|inside=True|bdist=590m|{'access': 'permissive', 'barrier': 'gate'}
+17.45119,78.33281|n11539406052||barrier=gate|inside=True|bdist=603m|{'access': 'permissive', 'barrier': 'gate'}
+17.45365,78.33559|n11539416231||barrier=gate|inside=True|bdist=558m|{'access': 'private', 'barrier': 'gate'}
+17.44990,78.34798|n11539454331||barrier=gate|inside=False|bdist=205m|{'access': 'private', 'barrier': 'gate'}
+17.46148,78.30789|n11810990740||barrier=gate|inside=False|bdist=197m|{'access': 'private', 'barrier': 'gate'}
+17.43908,78.35036|n11891264355||barrier=gate|inside=False|bdist=242m|{'access': 'private', 'barrier': 'gate'}
+17.47101,78.33164|n11892677325||barrier=gate|inside=False|bdist=180m|{'access': 'permissive', 'barrier': 'gate'}
+17.47123,78.33203|n11892811601||barrier=gate|inside=False|bdist=226m|{'access': 'permissive', 'barrier': 'gate'}
+17.47062,78.33098|n11892839280||barrier=gate|inside=False|bdist=100m|{'access': 'permissive', 'barrier': 'gate'}
+17.47059,78.33065|n12051053951||barrier=gate|inside=False|bdist=66m|{'access': 'private', 'barrier': 'gate'}
+17.43944,78.34933|n12064288365||barrier=gate|inside=False|bdist=151m|{'access': 'private', 'barrier': 'gate'}
+17.47206,78.32899|n12322978196||barrier=gate|inside=False|bdist=25m|{'access': 'private', 'barrier': 'gate'}
+17.43750,78.34801|n12704180993||barrier=gate|inside=False|bdist=95m|{'access': 'private', 'barrier': 'gate'}
+17.43485,78.31943|n13266699753||barrier=gate|inside=False|bdist=23m|{'access': 'private', 'barrier': 'gate'}
+17.43605,78.34654|n13266827614||barrier=lift_gate|inside=False|bdist=249m|{'access': 'private', 'barrier': 'lift_gate'}
+17.43950,78.34905|n13347811665||barrier=gate|inside=False|bdist=131m|{'access': 'private', 'barrier': 'gate'}
+17.43664,78.34752|n13347879154||barrier=gate|inside=False|bdist=188m|{'access': 'private', 'barrier': 'gate'}
+17.43907,78.35031|n13350784557||barrier=lift_gate|inside=False|bdist=236m|{'access': 'private', 'barrier': 'lift_gate'}
+17.47210,78.33158|n13394798475||barrier=gate|inside=False|bdist=220m|{'access': 'private', 'barrier': 'gate'}
+17.45569,78.30849|n13417970189||barrier=gate|inside=False|bdist=209m|{'access': 'private', 'barrier': 'gate'}
+17.45549,78.30871|n13417970199||barrier=gate|inside=False|bdist=185m|{'access': 'private', 'barrier': 'gate'}
+17.45561,78.30858|n13418026103||barrier=gate|inside=False|bdist=199m|{'access': 'private', 'barrier': 'gate'}
+17.46121,78.31218|n13420366440||barrier=gate|inside=False|bdist=23m|{'access': 'private', 'barrier': 'gate'}
+17.45958,78.30772|n13420445805||barrier=gate|inside=False|bdist=38m|{'access': 'private', 'barrier': 'gate'}
+17.46086,78.31180|n13435859132||barrier=gate|inside=False|bdist=34m|{'access': 'private', 'barrier': 'gate'}
+17.46117,78.33811|n13800931170||barrier=gate|inside=False|bdist=142m|{'access': 'private', 'barrier': 'gate'}
+17.43210,78.33017|n14087375691||entrance=yes|inside=False|bdist=221m|{'entrance': 'yes'}
+17.43203,78.33022|n14087375692||entrance=yes|inside=False|bdist=227m|{'entrance': 'yes'}
+17.43808,78.34824|n14100826375||barrier=gate|inside=False|bdist=44m|{'access': 'private', 'barrier': 'gate'}
+17.47316,78.33081|n14188962598||barrier=gate|inside=False|bdist=238m|{'access': 'private', 'barrier': 'gate'}
+== unnamed water/rock inside ==
+17.45404,78.31902|w933331997|natural=water
+17.44323,78.32322|w989835968|natural=wetland
+17.45697,78.31991|w989835970|natural=wetland
+17.45895,78.31425|w989835971|natural=wetland
+17.45819,78.31542|w989835972|natural=wetland
+17.46531,78.32936|w1443870141|natural=water,water=lake
+17.46556,78.33067|w1443870142|natural=water,water=lake
+17.45450,78.32172|w1511551514|natural=water,water=pond
+17.45245,78.32191|w1511551515|natural=water,water=pond
+== named OUTSIDE within 700 m of boundary (non-road) ==
+17.47828,78.32009|698m|n4674783589|DTDC|amenity=post_office
+17.47823,78.32109|690m|n11993624492|Bikshapathi Nagar|amenity=childcare
+17.47818,78.31970|689m|n4674783389|Telangana Grameena Bank|amenity=bank
+17.47814,78.31971|683m|n4674764891|Sri Sai Santhoshi Superspeciality Dental Clinic|amenity=clinic,healthcare=clinic
+17.47812,78.32018|680m|n4674771689|Vaidehi Medical Hall|amenity=pharmacy,healthcare=pharmacy
+17.47772,78.32015|636m|n4674771489|Gilbert Bakers|shop=bakery
+17.47765,78.32028|629m|n4674704695|Domino's|amenity=fast_food
+17.47731,78.32585|444m|n2923222382|Doyens Township|place=neighbourhood
+17.47611,78.31890|463m|n5800442289|Gulmohar Park Colony|place=neighbourhood
+17.47526,78.33184|489m|w263824383|Artifical Pond|natural=water,water=pond
+17.47495,78.32886|274m|w879138502|Vidyanjali High School|amenity=school
+17.47425,78.31344|670m|w625063144|N Block|building=apartments
+17.47422,78.33402|566m|w1409655505|Rishi Plaza Apartment|landuse=residential
+17.47422,78.31933|251m|n11938871662|Naddigadda Tanda, Serilingampally (Basthi Dawakhana)|amenity=health_post,healthcare=yes
+17.47418,78.31313|696m|w625063145|O Block|building=apartments
+17.47416,78.31378|635m|w625063143|M Block|building=apartments
+17.47412,78.31409|603m|w625063140|L Block|building=apartments
+17.47382,78.31302|687m|r21952330|Aparna CyberZon|landuse=residential
+17.47381,78.33048|275m|n13412699685|The Regent by Auro Realty|landuse=residential
+17.47377,78.33355|496m|n11986923944|Gopi nagar II|amenity=childcare
+17.47353,78.31889|181m|w362012562|Gulmohar Park|leisure=park
+17.47348,78.31480|504m|w1125338694|Practice Net|leisure=pitch,sport=cricket
+17.47344,78.31458|521m|w625063139|K Block|building=apartments
+17.47343,78.31311|658m|w625063136|G Block|building=apartments
+17.47342,78.31427|549m|w625063138|J Block|building=apartments
+17.47341,78.31362|609m|w625063142|H Block|building=apartments
+17.47334,78.32732|33m|n4667485989|HP|amenity=fuel
+17.47333,78.31395|574m|w625063137|I Block|building=apartments
+17.47332,78.31279|682m|w625063141|F Block|building=apartments
+17.47309,78.33241|354m|w879138798|CHIREC International School Gachibowli Campus|amenity=school
+17.47283,78.31287|648m|w625064455|Club house|building=yes
+17.47256,78.31253|664m|w625063754|D Block|building=apartments
+17.47255,78.31225|690m|w625063755|C Block|building=apartments
+17.47225,78.33308|370m|w1572465745|HIC Green Avenue-1|building=yes
+17.47224,78.33287|349m|w1572465744|Sanvee's Nest|building=yes
+17.47168,78.33477|520m|w1409736929|Silver Oaks Apartment|landuse=residential
+17.47100,78.33069|83m|w1462243745|Supreme Trampoline Park|building=yes
+17.47093,78.33242|256m|n7402256571|Wings Play School|amenity=university
+17.47077,78.31131|683m|n6536715097|Citizens Specialty Hospital|amenity=hospital,healthcare=hospital
+17.47060,78.31135|671m|n6560521304|Citizens Speciality Hospital's Blood Bank|healthcare=blood_bank
+17.47049,78.31229|576m|w1422235971|Block H|building=apartments
+17.47049,78.31190|613m|w1422235970|Block I|building=apartments
+17.47001,78.31228|556m|w1422235973|Block G|building=apartments
+17.47000,78.31172|611m|w1422235972|Block J|building=apartments
+17.46994,78.31173|608m|w1212194477|Aparna Cyberlife|landuse=residential
+17.46994,78.31267|514m|w1422235974|Block F|building=apartments
+17.46937,78.31269|491m|w1422235975|Block E|building=apartments
+17.46935,78.31147|611m|w1422235978|Block B|building=apartments
+17.46935,78.31231|527m|w1422235976|Block D|building=apartments
+17.46935,78.31185|573m|w1422235977|Block C|building=apartments
+17.46934,78.33257|199m|n2926093696|Sudarshan Nagar Colony|place=neighbourhood
+17.46926,78.33509|405m|w1413084804|SMR Vinay Iconia|landuse=residential
+17.46892,78.31591|154m|r13111438|Nallagandla Chervu|natural=water,water=lake
+17.46860,78.31126|603m|w1422235984|Block-G|building=apartments
+17.46860,78.31166|563m|w1422235983|Block-H|building=apartments
+17.46855,78.31206|522m|w1422235982|Block-I|building=apartments
+17.46796,78.31042|662m|w1422235997|Hima Sai Lake View Towers|landuse=residential
+17.46790,78.31125|577m|w1422235988|Block-F|building=apartments
+17.46784,78.33222|69m|w355868489|Hostel II|building=yes,tourism=hostel
+17.46773,78.33528|313m|w1590108029|SMR Plaza Iconia|landuse=commercial
+17.46772,78.33523|309m|n14455071691|Sam Studios Salon|shop=hairdresser
+17.46772,78.33532|316m|n14455071690|Creamy Delight|shop=bakery
+17.46771,78.33523|308m|n14455071692|Chaayos|amenity=cafe
+17.46770,78.33529|312m|n14455071693|Blue Tokai|amenity=cafe
+17.46753,78.33958|678m|n11983385643|Mazidbanda|amenity=childcare
+17.46751,78.30996|690m|n12318398611|Gate 01|barrier=gate
+17.46750,78.31009|677m|n12318398619|Pick up/Drop off|
+17.46737,78.31211|471m|w1212194478|Aparna Sarovar Zenith|landuse=residential
+17.46737,78.33320|117m|w396893559|Lecture Halls|building=college
+17.46735,78.33246|54m|w355868367|Hostel I|building=yes,tourism=hostel
+17.46726,78.31164|513m|w1422235989|Block-E|building=apartments
+17.46724,78.31246|431m|w1422235993|Block-K|building=apartments
+17.46720,78.31117|558m|w1422235985|Block-D|building=apartments
+17.46702,78.33346|114m|w396643439|State Bank Institute of Rural Development|amenity=research_institute,office=research
+17.46691,78.31038|625m|w1212194479|Aparna Neo Mall|building=commercial,shop=mall
+17.46667,78.33370|109m|n3997369742|SBIRD Library|amenity=library
+17.46656,78.33530|238m|w1590271448|D Block|building=yes
+17.46652,78.33580|278m|w1590271442|Aparna Luxor Park Club House|building=yes
+17.46651,78.31109|540m|w1422235986|Block-C|building=apartments
+17.46646,78.31148|499m|w1422235987|Block-B|building=apartments
+17.46644,78.31189|457m|w1422235990|Block-A|building=apartments
+17.46637,78.30985|638m|n12318398617|Gate 02|barrier=gate
+17.46635,78.31295|347m|w1422235991|Block-L|building=apartments
+17.46635,78.33734|405m|r7853544|Ward 106 Serilingampally|
+17.46633,78.31249|393m|w1422235992|Block-M|building=apartments
+17.46618,78.31064|575m|n12318398615|Gate 03|barrier=gate
+17.46608,78.33634|299m|w1590271446|A Block|building=yes
+17.46607,78.33583|252m|r22783537|Aparna Luxor Park|landuse=residential
+17.46603,78.33556|225m|w1590271447|C Block|building=yes
+17.46594,78.33949|581m|r9832843|Serilingampalle mandal|
+17.46566,78.31009|558m|w1422236000|Block-H|building=apartments
+17.46559,78.30789|645m|w1083199747|Aakruthy Castle Apartments|building=apartments
+17.46558,78.30911|606m|w1083199743|Podar Jumbo Kids Plus|building=school
+17.46558,78.31052|526m|w1422235999|Block-I|building=apartments
+17.46549,78.33743|367m|r22783538|Sumadhura Horizon|landuse=residential
+17.46548,78.30855|624m|w1083199744|Nestcon Zion Apartment|building=apartments
+17.46547,78.33585|220m|w1590271445|B Block|building=yes
+17.46541,78.30855|617m|n11015675861|Proventures Education & Consulting Services|office=it
+17.46541,78.30814|622m|w1083199745|Laxmi's Grandeur Apartments East Block|building=apartments
+17.46541,78.30791|625m|w1083199746|Laxmi's Grandeur Apartments West Block|building=apartments
+17.46534,78.31134|458m|w1422236007|Block-A|building=apartments
+17.46515,78.31008|510m|w1422236001|Block-G|building=apartments
+17.46501,78.31201|388m|w1422445934|Block-M|building=apartments
+17.46492,78.31067|455m|w1212194481|Aparna Sarovar Grande|
+17.46486,78.31246|350m|w1422445935|Block-N|building=apartments
+17.46481,78.33692|282m|w964281084|Aparna Serene Park H-Block|building=apartments
+17.46481,78.33657|250m|w778828694|Aparna Serene Park Gardens|leisure=park
+17.46476,78.33622|215m|w964281083|Aparna Serene Park G Block|building=apartments
+17.46474,78.31140|398m|w1422236006|Block-B|building=apartments
+17.46464,78.31008|463m|w1422236002|Block-F|building=apartments
+17.46451,78.31051|426m|w1422236003|Block-E|building=apartments
+17.46451,78.33737|308m|w778828701|Aparna Serene Park I-Block|building=apartments
+17.46436,78.31099|385m|w1422236004|Block-D|building=apartments
+17.46436,78.31504|82m|w1422445946|Block-C|building=construction
+17.46432,78.31409|180m|w1422445944|Block-A|building=construction
+17.46432,78.31458|129m|w1422445945|Block-B|building=construction
+17.46431,78.31546|37m|w1422445947|Block-D|building=construction
+17.46428,78.33649|214m|w964281082|Aparna Serene Park F-Block|building=apartments
+17.46423,78.31141|349m|w1422236005|Block-C|building=apartments
+17.46422,78.31201|315m|w1422445939|Block-L|building=apartments
+17.46418,78.31377|211m|w1212194480|Aparna Sarovar Zicon|landuse=construction
+17.46408,78.31240|280m|w1422445936|Block-K|building=apartments
+17.46393,78.31278|244m|w1422445937|Block-J|building=apartments
+17.46384,78.33764|303m|w778828696|Aparna Serene Park Club House|building=yes
+17.46381,78.31317|211m|w1422445938|Block-I|building=apartments
+17.46379,78.33685|225m|w964281081|Aparna Serene Park E-Block|building=apartments
+17.46376,78.33757|292m|r22783539|Aparna Serene Park|landuse=residential
+17.46368,78.33786|316m|w778828695|Aparna Serene Park Gardens|leisure=park
+17.46366,78.31095|321m|w1422236926|Block-I|building=apartments
+17.46353,78.31135|287m|w1422236927|Block-J|building=apartments
+17.46352,78.31524|39m|w1422445940|Block-E|building=construction
+17.46348,78.31405|131m|w1422445943|Block-H|building=construction
+17.46340,78.31175|252m|w1422236928|Block-K|building=apartments
+17.46334,78.33725|242m|w964281080|Aparna Serene Park D-Block|building=apartments
+17.46328,78.31214|219m|w1422236929|Block-L|building=apartments
+17.46326,78.31035|320m|w1422236939|Block-H|building=apartments
+17.46324,78.31443|87m|w1422445942|Block-G|building=construction
+17.46323,78.31482|63m|w1422445941|Block-F|building=construction
+17.46307,78.33770|258m|w964281079|Aparna Serene Park C-Block|building=apartments
+17.46304,78.31111|254m|w422917808|Aparna Sarovar|landuse=residential
+17.46299,78.33543|50m|n4674754089|State Bank of India|amenity=bank
+17.46283,78.31239|163m|w1422236930|Block-M|building=apartments
+17.46282,78.31019|294m|w1422236938|Block-G|building=apartments
+17.46238,78.31227|127m|w1422236931|Block-N|building=yes
+17.46236,78.31006|260m|w1422236937|Block-F|building=yes
+17.46228,78.31045|234m|w1422236936|Block-E|building=yes
+17.46220,78.31085|197m|w1422236935|Block-D|building=yes
+17.46209,78.31134|153m|w1422236934|Block-C|building=yes
+17.46201,78.31173|123m|w1422236933|Block-B|building=yes
+17.46196,78.34292|609m|w589208742|GutenBurg IT park|building=commercial
+17.46193,78.31212|93m|w1422236932|Block-A|building=yes
+17.46169,78.30453|439m|w626835204|Ramky One Kosmos|landuse=residential
+17.46168,78.33811|176m|w1409731825|SBI AO Cyberabad|landuse=commercial
+17.46080,78.30663|197m|w1408659805|Ramky One Galaxia|landuse=residential
+17.46037,78.34112|351m|w715753112|Pochamma Kunta|natural=water,water=pond
+17.45997,78.30439|392m|r21288272|Bellavista|landuse=residential
+17.45996,78.30617|208m|w1410030281|Trishala Saffron Elite|landuse=residential
+17.45962,78.34018|222m|w653925957|Chambal pond|natural=water,water=pond
+17.45849,78.30447|361m|r17576877|Aditya elegance|building=residential
+17.45837,78.30463|345m|w1408706685|Aditya Elegance|landuse=residential
+17.45821,78.30785|53m|w1083199708|Navodaya|building=school
+17.45727,78.34380|349m|w740702842|sigma lake|natural=water,water=lake
+17.45644,78.30312|564m|w355993603|Aliens Valley|building=yes
+17.45623,78.30300|586m|w786479000|RK Stores|building=yes,shop=supermarket
+17.45223,78.30959|148m|n11971532387|Rajeevnagar-Gopanpally|amenity=childcare
+17.44926,78.35197|630m|n6934788932|tata consultancy|office=company
+17.44898,78.35189|631m|w118535509|Tata Consultancy Services, Synergy Park|landuse=commercial
+17.44888,78.35002|449m|w356021376|indoor stadium|
+17.44833,78.34812|318m|w1460129004|Bakul Mess|amenity=fast_food,building=garage
+17.44821,78.34851|358m|w639403217|Bakul Nivas|building=dormitory
+17.44814,78.34515|87m|w211070668|GMC Balayogi SATS Indoor Stadium|building=stadium
+17.44812,78.34644|195m|w116087831|Aquatics Complex|leisure=stadium
+17.44799,78.34763|301m|w1460129001|Juice Canteen|amenity=fast_food,building=kiosk
+17.44797,78.34791|326m|w540025631|Amphitheater|amenity=theatre
+17.44783,78.34826|364m|w1460129003|Open Air Gym|leisure=fitness_station,sport=fitness
+17.44779,78.34779|328m|n14335421061|Dammam's Tea Stall|amenity=cafe
+17.44776,78.34782|333m|n14335421060|Mandrus|amenity=fast_food
+17.44770,78.34810|360m|w157047739|BB Ground|leisure=pitch,sport=basketball
+17.44765,78.34740|306m|w639403214|Parijaat Nivas (New Girls Hostel) B Block|amenity=student_accommodation,building=dormitory
+17.44743,78.34770|346m|r21817232|Parijat Nivas Main Block|amenity=student_accommodation,building=dormitory
+17.44737,78.34714|305m|w639403215|Parijaat Nivas (New Girls Hostel) B Block|amenity=student_accommodation,building=dormitory
+17.44723,78.34873|445m|r6163041|Nilgiri|building=university
+17.44706,78.34770|373m|n14208969543|Kadamba Mess|amenity=fast_food
+17.44705,78.34752|358m|n14330356741|Yoga Hall|leisure=fitness_centre,sport=yoga
+17.44704,78.34685|304m|w639403216|Parijaat Nivas (New Girls Hostel) A Block|amenity=student_accommodation,building=dormitory
+17.44702,78.34754|362m|n4736930768|Yuktahar Mess|amenity=fast_food
+17.44683,78.34714|343m|r21817230|Kadamba Nivas (New Boys Hostel)|amenity=student_accommodation,building=dormitory
+17.44677,78.34392|82m|w874004435|Sports Authority of Telangana|leisure=sports_centre
+17.44675,78.34845|456m|w240775647|Football Ground|leisure=pitch,sport=soccer
+17.44659,78.34720|364m|n1753603107|Kadamb Stationery Shop|shop=stationery
+17.44653,78.34681|336m|w1570430843|Parijat Mess|building=construction
+17.44634,78.34967|584m|n1905930616|Vindhya C6|entrance=yes
+17.44631,78.34968|587m|n349002533|SBI|amenity=atm
+17.44624,78.34413|137m|w665330878|GMC Balayogi Athletic Stadium|leisure=stadium
+17.44620,78.34910|548m|w1573887394|Chaat Canteen|amenity=fast_food,building=kiosk
+17.44619,78.34925|561m|n14335618063|Vindhya Juice Canteen|amenity=fast_food
+17.44619,78.34804|461m|w1578295757|New Academic Block|building=university
+17.44619,78.34653|337m|w216485568|Felicity Ground|landuse=recreation_ground
+17.44613,78.34921|562m|w1573887393|Vindhya Canteen|amenity=fast_food,building=kiosk
+17.44603,78.35009|641m|n1905930622|Vindhya C4|entrance=main
+17.44595,78.34715|405m|w540025634|Bolledupati Sitaram and Brothers (BSB) Canteen|amenity=fast_food,building=kiosk
+17.44586,78.34704|403m|w1459903876|Badugu David's Canteen|amenity=fast_food,building=kiosk
+17.44583,78.34878|547m|n14004355201|Human Sciences Research Centre|amenity=university
+17.44582,78.34931|591m|n349002531|IIIT-H Library|amenity=library
+17.44578,78.34885|556m|n13951297565|Precog|office=research
+17.44578,78.34986|640m|r21844460|Vindhya|building=university
+17.44576,78.34873|548m|n13849668773|Software Engineering Research Centre|office=research
+17.44572,78.34879|556m|n12073102254|Lab of Spatial Informatics (LSI)|office=educational_institution
+17.44571,78.34882|559m|w1578309122|Himalaya D Block|building=university
+17.44569,78.34732|437m|w96375191|Sahana Athidi Nivas|building=yes,tourism=guest_house
+17.44566,78.35046|697m|n1905930606|Vindhya C2|entrance=yes
+17.44549,78.34771|483m|w1549736301|Recreational Centre|building=construction
+17.44544,78.34914|604m|w1578309129|Himalaya Academic Block|building=university
+17.44532,78.34826|541m|w31355320|International Institute of Information Technology, Hyderabad|amenity=university
+17.44529,78.34623|376m|n2508130280|Navjeevan|natural=tree
+17.44512,78.34596|365m|w1584367235|Server Room|
+17.44512,78.34596|365m|w1585434120|Server Room|
+17.44512,78.34596|365m|w1585434121|Server Room|
+17.44512,78.34596|365m|w1585434122|Server Room|
+17.44510,78.34956|663m|r6203684|Kohli Research Block|building=university
+17.44500,78.34541|329m|n14420193407|LG Laundry Crew D Block|shop=laundry
+17.44500,78.34596|374m|r6163141|Palash Nivas (Old Boys Hostel)|building=dormitory
+17.44499,78.34584|365m|w1584890934|Incharge Main Block|
+17.44499,78.34652|420m|n14420193406|LG Laundry Crew E Block|shop=laundry
+17.44498,78.34609|387m|w1584890937|Incharge D & E Block|
+17.44488,78.34595|375m|w1584890931|Hostel Meeting Room|
+17.44474,78.34572|346m|w96346275|Palash Mess|amenity=fast_food,building=yes
+17.44463,78.31102|532m|r11965593|Tata Institute of Fundamental Research (TIFR)|amenity=college,office=research
+17.44433,78.34795|541m|w1573882447|Block E|building=apartments
+17.44406,78.33081|194m|w1180138148|CHATINYA BANKRU|building=yes
+17.44389,78.34844|534m|w187896590|Ananda Nivas|building=apartments
+17.44383,78.34778|499m|w1378100099|Block D|building=apartments
+17.44371,78.33090|224m|n10960944066|GHMC PARK|leisure=park
+17.44371,78.33081|228m|w1180137002|GHMC PARK|landuse=yes
+17.44362,78.35196|679m|n701232038|Gachibowli|place=suburb
+17.44361,78.33234|163m|n12887835134|Arjun Residency|building=house
+17.44333,78.34783|451m|w1378100100|Block C|building=apartments
+17.44332,78.34849|479m|w227239535|Buddha Nivas|building=apartments
+17.44287,78.33334|186m|w1180137000|Kaloji chourasta|landuse=yes
+17.44248,78.34487|158m|w416969775|Block 12|building=yes
+17.44213,78.32454|90m|w1424020274|Green Blossoms|building=apartments
+17.44202,78.32450|90m|w1424020275|Blossom Avenue|building=apartments
+17.44201,78.32515|156m|w413511430|BYDU BUILDING|building=yes
+17.44199,78.32607|251m|n13088199796|Tree Park|leisure=park
+17.44198,78.32657|302m|w1424020825|Sri Lakshmi Narasimha building materials|building=yes,shop=yes
+17.44197,78.32626|270m|w1424020824|Tree Park|leisure=park
+17.44197,78.35097|470m|w873970361|Jawaharlal Nehru Institute of Banking and Finance|amenity=college
+17.44191,78.34446|109m|w342258075|Ellaa Hotel|building=yes,tourism=hotel
+17.44189,78.33092|401m|n10960953236|GHMC PARK|leisure=park
+17.44181,78.32523|170m|w413511623|Rapaka|building=yes
+17.44168,78.32678|317m|n12046007007|Holy Trinity Church|amenity=place_of_worship
+17.44162,78.32559|212m|w413511415|Buyya Latha Venkatesh Goud Nilayam|building=yes
+17.44161,78.32634|290m|w1424020276|AASHRITHA AKSHAYA NILAYAM|building=apartments
+17.44155,78.34634|206m|w342257760|Hill Ridge Villas and Apartments|landuse=residential
+17.44155,78.32721|323m|n13088334201|MANIKANTA PRECAST UNIT|shop=wholesale
+17.44150,78.34408|82m|w416969534|Block 14|building=yes
+17.44144,78.34563|164m|w903286905|Lotus park|leisure=park
+17.44135,78.34373|51m|w416969546|Block 13|building=yes
+17.44131,78.34454|102m|w416969518|Block 15|building=yes
+17.44127,78.32756|312m|w413511383|Samatha Nilayam|building=yes
+17.44126,78.32700|285m|w413511412|SK electronics- AC Repair in Gachibowli, Fridge Repair Service in Gachibowli, Washing machine Repair Service Centre|building=yes,shop=yes
+17.44115,78.34419|71m|w416969541|Block 16|building=yes
+17.44111,78.34499|103m|w416982126|Block 9|building=yes
+17.44105,78.34542|115m|w416982124|Block 8|building=yes
+17.44100,78.34384|40m|w416969536|Block 12|building=yes
+17.44095,78.34464|71m|w416969524|Block 10|building=yes
+17.44095,78.32457|128m|w1424019296|VPR resdiency|building=apartments
+17.44086,78.32480|144m|w1424019297|Sudeepthi Nilayam|building=apartments
+17.44079,78.34428|39m|w416982120|Block 11|building=yes
+17.44074,78.34611|115m|w416969521|Block 6|building=yes
+17.44072,78.34529|77m|w1201216845|block 6|building=yes
+17.44064,78.34575|88m|w416969512|Block 5|building=yes
+17.44053,78.34663|116m|w416969530|Block 1|building=yes
+17.44052,78.35238|495m|w568477672|Environment Protection Training and Research Institure|natural=wood
+17.44040,78.34627|87m|w416969527|Block 7|building=yes
+17.44030,78.34591|62m|w416969539|Block 4|building=yes
+17.44008,78.34643|62m|w416969515|Block 2|building=yes
+17.43998,78.34607|37m|w416969544|Block 3|building=yes
+17.43989,78.33269|159m|n9713101785|goldcrest school|amenity=school
+17.43989,78.33269|159m|w1057075649|goldcrest school|amenity=school
+17.43965,78.33197|218m|n10960944039|bodrayi|amenity=place_of_worship,religion=hindu
+17.43953,78.34996|215m|w1408765437|BASARA UDBI BANK OFFICERS QUARTERS|landuse=residential
+17.43905,78.31991|101m|w1324064005|SDS Lake|natural=water,water=lake
+17.43892,78.33140|255m|w1057075648|ghmc park|leisure=park
+17.43879,78.35207|420m|w356237971|EPTRI Hostel|building=yes
+17.43861,78.34909|105m|w187918702|Pulela Gopichand Badminton Academy|leisure=sports_centre
+17.43821,78.33950|57m|w1310439997|Garage By DLABS|building=commercial
+17.43803,78.33949|77m|w413523309|DLABS|building=yes
+17.43799,78.35418|648m|w413258923|SMR Vinay Symphony|building=yes
+17.43795,78.33977|86m|w413523380|B|building=yes
+17.43791,78.34009|90m|w413523386|C|building=yes
+17.43785,78.35091|311m|n2714216779|Shanti Sarovar|
+17.43784,78.34065|97m|w413523334|D|building=yes
+17.43778,78.34097|104m|w413523414|E|building=yes
+17.43773,78.34126|109m|w413523367|F|building=yes
+17.43773,78.35177|403m|n2714209087|Global Peace Auditorium|amenity=conference_centre
+17.43766,78.34158|117m|w413523319|G|building=yes
+17.43761,78.34188|121m|w413523399|H|building=yes
+17.43760,78.33850|119m|w413523291|SV2- B Block|building=yes
+17.43752,78.34034|133m|w413523281|Permanent Faculty Housing|building=yes
+17.43743,78.33790|135m|w413523419|SV2- D Block|building=yes
+17.43740,78.33819|140m|w1349496533|SV2- C Block|building=yes
+17.43734,78.33987|154m|w413523403|ISB Executive Housing-B Block|building=yes
+17.43734,78.35381|623m|w360443981|Bhramha kumari|building=yes
+17.43732,78.33873|151m|w413523310|SV2- A Block|building=yes
+17.43722,78.33787|158m|w413523282|SV2- E Block|building=yes
+17.43721,78.34068|167m|w413523412|ISB Executive Housing-A Block|building=yes
+17.43714,78.34023|175m|n12483896625|Mirror Pool|amenity=conference_centre
+17.43707,78.34206|181m|w413523394|SV1-J Block|building=yes
+17.43707,78.33841|178m|w1349496531|SV2- K Block|building=yes
+17.43706,78.33785|175m|w1349502266|SV2- F Block|building=yes
+17.43705,78.33983|186m|w413523349|ISB Executive Housing-D Block|building=yes
+17.43701,78.33842|183m|n2387260558|Student Village 2|tourism=hostel
+17.43701,78.33825|183m|w1349496535|ISB Student Village 2 (SV2)|landuse=education
+17.43697,78.35238|492m|w1303451263|Brahma Kumari Santi Sarowar|amenity=social_facility,barrier=wall
+17.43695,78.34235|194m|w413523322|SV1-I Block|building=yes
+17.43693,78.34063|198m|w413523351|ISB Executive Housing-C Block|building=yes
+17.43690,78.33781|193m|w413523417|SV2- G Block|building=yes
+17.43686,78.34177|204m|w413523347|SV1-L Block|building=yes
+17.43682,78.33889|208m|w1551030967|SV2 Parking|
+17.43679,78.33809|206m|w1349496532|SV2- H Block|building=yes
+17.43673,78.33863|216m|w413523371|SV2- J Block|building=yes
+17.43651,78.33832|239m|w413523328|SV2- I Block|building=yes
+17.43650,78.34195|244m|w1349496530|SV1-K Block|building=yes
+17.43648,78.34199|246m|n1384409246|Student Village 1|tourism=hostel
+17.43645,78.34196|250m|n12483896623|Sampoorna|shop=supermarket
+17.43641,78.34234|254m|w1349496536|ISB Student Village 1 (SV1)|landuse=education
+17.43640,78.34188|256m|n1384409244|More|shop=convenience
+17.43628,78.33512|264m|w243008555|ISB Power Station|
+17.43623,78.34166|274m|w1349496529|SV1-A Block|building=yes
+17.43617,78.34216|280m|w413523382|SV1-C Block|building=yes
+17.43608,78.34307|289m|w413523320|SV1- H Block|building=yes
+17.43596,78.34181|304m|n2714219122|CMC|
+17.43595,78.34186|305m|w1349496528|SV1-B Block|building=yes
+17.43588,78.34229|313m|w1349504950|SV1- D Block|building=yes
+17.43584,78.34246|316m|w1349504951|SV1- E Block|building=yes
+17.43582,78.34263|318m|w1349504952|SV1- F Block|building=yes
+17.43580,78.34288|321m|w1349504953|SV1- G Block|building=yes
+17.43576,78.33224|62m|n5813304188|My home vihanga temple|amenity=place_of_worship,religion=hindu
+17.43558,78.33644|325m|n12483896677|WTP Water Treatment Plant|man_made=water_works
+17.43558,78.33757|336m|w342255728|ISB Swimming Pool|leisure=swimming_pool
+17.43551,78.33802|348m|w342255856|ISB Recreation Centre|building=yes
+17.43548,78.33635|336m|w1349496534|Housing Tower 1|building=yes
+17.43520,78.33997|390m|r4853123|Indian School of Business|building=yes
+17.43505,78.33794|397m|w1349496537|ISB Admission Office|building=yes,office=yes
+17.43497,78.34207|414m|w1551027332|ISB Parking Road|
+17.43496,78.35061|470m|w55826824|Infosys|barrier=wall,landuse=commercial
+17.43488,78.35194|573m|n2714197550|Infosys Guest House|tourism=guest_house
+17.43478,78.34205|434m|w1551027333|ISB Parking Lot Road|
+17.43446,78.33797|463m|w413523365|SV3- B Block|building=yes
+17.43428,78.33738|477m|w413523421|SV3- D Block|building=yes
+17.43427,78.33768|482m|w413523344|SV3- C Block|building=yes
+17.43422,78.35152|594m|w342026283|Cricket Ground|leisure=pitch,sport=cricket
+17.43418,78.33819|496m|w413523404|SV3- A Block|building=yes
+17.43408,78.33734|499m|w413523283|SV3- E Block|building=yes
+17.43405,78.34128|516m|w413523270|SV4-I Block|building=yes
+17.43405,78.33791|508m|w1349499373|SV3- K Block|building=yes
+17.43400,78.34155|521m|w413523285|SV4-H Block|building=yes
+17.43397,78.34182|524m|w413523269|SV4-G Block|building=yes
+17.43395,78.33774|517m|n2387260557|Student Village 3|tourism=hostel
+17.43392,78.33773|521m|w1349496538|ISB Student Village 3 (SV3)|landuse=education
+17.43390,78.33223|145m|w614574297|My Home Vihanga|landuse=residential
+17.43390,78.33731|519m|w1349504325|SV3- F Block|building=yes
+17.43384,78.35230|681m|n2714199924|Infosys Technologies Limited|
+17.43380,78.33788|536m|w1349499374|SV3- K Block|building=yes
+17.43373,78.34124|552m|w413523276|SV4-J Block|building=yes
+17.43372,78.33729|538m|w413523420|SV3- G Block|building=yes
+17.43365,78.34176|560m|w413523275|SV4-F Block|building=yes
+17.43365,78.33758|549m|w413523308|SV3- H Block|building=yes
+17.43356,78.33810|563m|w413523339|SV3- J Block|building=yes
+17.43339,78.34143|588m|w1349499372|ISB Student Village 4 (SV4)|landuse=education
+17.43337,78.33780|581m|w413523287|SV3- I Block|building=yes
+17.43334,78.34130|594m|n2387259946|Student Village 4|tourism=hostel
+17.43333,78.34143|595m|w1349496294|SV4-K Block|building=yes
+17.43331,78.34411|583m|w1344037686|Microsoft Building 4|building=commercial
+17.43321,78.34487|583m|w1517350752|Microsoft Visitor Center|building=commercial
+17.43308,78.34114|623m|w413523277|SV4-A Block|building=yes
+17.43299,78.34166|632m|w413523278|SV4-E-Block|building=yes
+17.43298,78.34322|632m|w261478383|Beach Volleyball|leisure=pitch,sport=beachvolleyball
+17.43282,78.34312|650m|w261478379|Microsoft Basketball|leisure=pitch,sport=basketball
+17.43277,78.34106|657m|w413523273|SV4-B Block|building=yes
+17.43273,78.34134|662m|w413523286|SV4-C Block|building=yes
+17.43268,78.34161|667m|w413523271|SV4-D Block|building=yes
+17.43264,78.34099|672m|w159299915|Indian School of Business - ISB Hyderabad|amenity=university,barrier=wall
+17.43254,78.34338|679m|w543748700|Microsoft Building 1|building=yes,office=company
+17.43243,78.34282|693m|w261478382|Microsoft Tennis|leisure=pitch,sport=tennis
+17.43208,78.32962|166m|w1446206216|My Home Krishe|landuse=residential
+17.43164,78.32382|288m|w1153111203|Up in the Clouds|
+17.43140,78.33349|446m|n9565588872|Digital Adventure|
+17.43033,78.32550|377m|n5664316824|Silver sands mens hostel|tourism=hostel
+17.43032,78.32541|385m|n5664317761|Heritage fresh|shop=supermarket
+17.43030,78.32537|389m|n5637731592|Yoyo paying guests|tourism=hostel
+17.43030,78.32657|304m|w1465001567|Laksh triveni mens executive hostel|building=yes,tourism=hostel
+17.43024,78.32536|395m|n5637699005|Yoyo rooms|tourism=hostel
+17.42949,78.32543|448m|n5178297919|Apollo Pharmacy|amenity=pharmacy
+17.42947,78.32548|447m|n11117599908|Coffee Maniac|amenity=cafe
+17.42923,78.32522|484m|n4995284318|State Bank of India|amenity=bank
+17.42915,78.32525|490m|w356243784|Shri Maruthi Women's Hostel|building=yes,tourism=hostel
+17.42905,78.32619|444m|n7098530570|Gowlidoddi|place=village
+17.42899,78.32462|547m|n2031332792|Gowlidoddy|building=residential
+17.42818,78.32321|561m|w1310455726|Makerspace by TSRA|building=school
+17.42815,78.32990|525m|w139444433|Jayabheri|landuse=residential
+17.42796,78.32823|513m|n13965391458|Reliance Trends|shop=clothes
+17.42792,78.32408|624m|n6811748994|Srija Hospital|amenity=hospital
+17.42788,78.32835|522m|n13965391457|Reliance Digital|shop=appliance
+17.42778,78.32850|533m|n13965391456|Zen Living|tourism=hostel
+17.42774,78.32873|540m|n13965391459|Material Depot|shop=interior_decoration
+17.42766,78.32867|548m|n13965391455|Ratnadeep|shop=supermarket
+17.42758,78.32231|600m|w1310455567|Shiv mandir|amenity=place_of_worship,building=yes,religion=hindu
+17.42745,78.33188|693m|w139444434|Q-City|barrier=wall
+17.42742,78.32926|584m|n13965391452|Trendset Onyx|office=company
+17.42741,78.33174|688m|w205616195|Q-City|building=office
+17.42734,78.32619|617m|n6822126521|Q City Medical|amenity=pharmacy
+17.42705,78.32852|615m|n13965391454|The Nawaabs|amenity=restaurant
+17.42700,78.32868|622m|n13965391453|Škoda|shop=car
+17.42684,78.32606|674m|w342254662|Sai Amu Residency 1|building=commercial
+17.42666,78.32954|672m|n13965391451|Grand Continent|tourism=hotel
+17.42666,78.32964|675m|n13965391447|Treebo Saffron Suites|tourism=hotel
+17.42660,78.32926|673m|n13965391467|Konaseema Ruchulu|amenity=restaurant
+17.42655,78.32992|694m|n13965391448|Ahanva|amenity=restaurant
+17.42653,78.32907|677m|n13965391466|The Thickshake Factory|amenity=fast_food
+17.42642,78.32873|686m|n13965391460|Dhobiwala|shop=laundry

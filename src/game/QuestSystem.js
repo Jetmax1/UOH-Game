@@ -1,6 +1,12 @@
 import { soundManager } from './AudioSynth.js';
 import { locationRegistry } from './LocationRegistry.js';
 
+/** Objective IDs renamed in later versions: old id -> current id (null = removed). */
+const OBJECTIVE_ID_MIGRATIONS = {
+  checkin_mhk: 'checkin_hostel', // freshman_induction, before the hostel choice
+  visit_admin: null // freshman_induction no longer sends new players to another section first
+};
+
 /**
  * Data-Driven Quest Progression System
  */
@@ -22,7 +28,8 @@ export class QuestSystem {
         const q = this.quests.find(item => item.id === sq.id);
         if (q && sq.objectives) {
           sq.objectives.forEach(so => {
-            const obj = q.objectives.find(o => o.id === so.id);
+            const objId = so.id in OBJECTIVE_ID_MIGRATIONS ? OBJECTIVE_ID_MIGRATIONS[so.id] : so.id;
+            const obj = objId && q.objectives.find(o => o.id === objId);
             if (obj) obj.completed = !!so.completed;
           });
         }
@@ -86,6 +93,20 @@ export class QuestSystem {
     }
 
     return questProgressed;
+  }
+
+  isQuestComplete(questId) {
+    return this.completedQuestIds.has(questId);
+  }
+
+  /** Point an objective at a different place (e.g. the hostel the player was allotted). */
+  setObjectiveTarget(questId, objectiveId, locationId, description) {
+    const quest = this.quests.find(q => q.id === questId);
+    const obj = quest?.objectives.find(o => o.id === objectiveId);
+    if (!obj) return false;
+    obj.targetLocationId = locationId;
+    if (description) obj.description = description;
+    return true;
   }
 
   checkQuestCompletion(quest) {

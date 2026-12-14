@@ -2,13 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>University of Hyderabad Campus Adventure — Playable Retro Pixel Game</title>
-  <meta name="description" content="Explore the University of Hyderabad campus in this top-down retro pixel art adventure inspired by classic 8-bit games! Discover 78 indexed locations, natural lakes, Masoom's Rock, attend classes, take quizzes, and explore student life.">
+  <meta name="description" content="Explore the University of Hyderabad campus in this top-down retro pixel art adventure inspired by classic 8-bit games! Discover 95 places, lakes and the heritage Mushroom Rock, take quizzes, and explore student life.">
   
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
@@ -19,20 +16,13 @@
   <div id="crt-overlay" class="hidden"></div>
 
   <div id="game-app">
-    <!-- 1. Preloader Overlay (peteroravec.com style) -->
-    <div class="progress-percentage-cover hidden"></div>
-    <div class="progress-percentage">
-      <div class="preloader-text">
-        <canvas id="preloader-mascot" width="64" height="64" class="preloader-image"></canvas>
-      </div>
-      <div class="preloader">
-        <div class="bar" id="preloader-bar" style="width: 0%"></div>
-      </div>
-      <div class="preloader-text" id="preloader-text">0%</div>
-      <div class="preloader-subtext">LOADING CAMPUS ASSETS...</div>
+    <!-- 1. Preloader -->
+    <div class="loading-screen" id="loading-screen" role="status">
+      <canvas id="preloader-mascot" width="64" height="64" class="preloader-image"></canvas>
+      <span>Loading campus…</span>
     </div>
 
-    <!-- 2. Retro Play Start Box (peteroravec.com style) -->
+    <!-- 2. Start screen -->
     <div class="play-box" id="play-screen">
       <div class="mini-text top-text">
         <div class="box">🏛️ UNIVERSITY OF HYDERABAD · RETRO PIXEL EXPLORATION</div>
@@ -42,9 +32,9 @@
           <div class="hero-brand-card pixel-corners">
             <div class="hero-crest">🏛️ 🎓 🌲</div>
             <h1 class="hero-title">UOH ADVENTURE</h1>
-            <p class="hero-tagline">2,300-ACRE RETRO 2D CAMPUS SIMULATION &amp; QUESTS</p>
+            <p class="hero-tagline">Explore the University of Hyderabad campus, take quizzes and discover student life.</p>
             <div class="hero-features-chips">
-              <span class="chip">78 LANDMARKS</span>
+              <span class="chip">95 PLACES</span>
               <span class="chip">6 LAKES</span>
               <span class="chip">ACADEMIC QUIZZES</span>
               <span class="chip">NIGHT CANTEEN</span>
@@ -66,11 +56,12 @@
             <div class="box box-btn">
               <button type="button" class="nes-btn is-primary" id="quick-btn-map">🗺️ Map</button>
               <button type="button" class="nes-btn is-success" id="quick-btn-tech">💻 Schools &amp; Tech</button>
-              <button type="button" class="nes-btn is-warning" id="quick-btn-about">🏛️ Heritage</button>
+              <button type="button" class="nes-btn is-warning" id="quick-btn-about">🏛️ About</button>
               <button type="button" class="nes-btn is-error" id="quick-btn-quests">🏆 Quests</button>
             </div>
           </div>
         </div>
+        <p class="fan-game-notice">Unofficial, non-commercial fan game. The University of Hyderabad has no affiliation with this project.</p>
       </div>
     </div>
 
@@ -142,11 +133,11 @@
         </div>
 
         <div class="hud-actions-group">
-          <button class="nes-btn is-warning hud-action-btn" id="btn-phone" title="Student Smartphone (H / P)">
-            📱 PHONE
+          <button class="nes-btn is-warning hud-action-btn" id="btn-phone" title="Student Smartphone (H / P)" aria-label="Student phone">
+            📱 <span class="hud-button-label">PHONE</span>
           </button>
-          <button class="nes-btn is-primary hud-action-btn" id="btn-profile" title="Student ID & Profile (P)">
-            🎓 ID CARD
+          <button class="nes-btn is-primary hud-action-btn" id="btn-profile" title="Student ID & Profile" aria-label="Student ID card">
+            🎓 <span class="hud-button-label">ID CARD</span>
           </button>
           <button class="nes-btn is-success hud-action-btn" id="btn-clubs" title="University Clubs (C)">
             🏛️ CLUBS
@@ -201,7 +192,7 @@
       </div>
       <div class="chat-messages-wrap" id="chat-messages-container">
         <div class="chat-msg system">
-          <span class="msg-text">🎓 Welcome to UoH Multiplayer Campus! Press Enter or type below to chat with nearby students.</span>
+          <span class="msg-text">🎓 Campus chat. Type below to post a message.</span>
         </div>
       </div>
       <form class="chat-input-form" id="chat-form">
@@ -258,17 +249,19 @@
     <div id="toast-container"></div>
 
     <!-- 8. Modal Roots (NES Styled Frames) -->
-    <div id="book-modal" class="modal-root hidden"></div>
-    <div id="map-modal" class="modal-root hidden"></div>
-    <div id="quiz-modal" class="modal-root hidden"></div>
-    <div id="dialog-modal" class="modal-root hidden"></div>
-    <div id="tech-modal" class="modal-root hidden"></div>
-    <div id="about-modal" class="modal-root hidden"></div>
-    <div id="generic-modal" class="modal-root hidden">
+    <dialog id="book-modal" class="modal-root hidden"></dialog>
+    <dialog id="map-modal" class="modal-root hidden"></dialog>
+    <dialog id="quiz-modal" class="modal-root hidden"></dialog>
+    <dialog id="dialog-modal" class="modal-root hidden" aria-label="Campus dialogue">
+      <div id="npc-dialog-content"></div>
+    </dialog>
+    <dialog id="tech-modal" class="modal-root hidden"></dialog>
+    <dialog id="about-modal" class="modal-root hidden"></dialog>
+    <dialog id="generic-modal" class="modal-root hidden">
       <div class="modal-backdrop">
         <div id="generic-modal-content"></div>
       </div>
-    </div>
+    </dialog>
 
     <!-- 9. Fullscreen Sleep Fade Overlay -->
     <div id="sleep-overlay" class="hidden">

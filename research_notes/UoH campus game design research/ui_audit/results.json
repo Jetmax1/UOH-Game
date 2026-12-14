@@ -1,0 +1,704 @@
+{
+  "desktop_1920x1080": {
+    "viewport": {
+      "w": 1920,
+      "h": 1080,
+      "dpr": 1,
+      "coarse": false
+    },
+    "fontsOk": true,
+    "hudHeight": 67,
+    "hudShareOfViewportPct": 6,
+    "hudButtonRows": 2,
+    "visibleHudButtons": 12,
+    "hudBtnHeights": [
+      24,
+      28
+    ],
+    "hudBtnFontSizes": [
+      "7px",
+      "10px"
+    ],
+    "layout": {
+      "#game-hud": {
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 67
+      },
+      "#hud-quest-ticker": {
+        "visible": true,
+        "x": 513,
+        "y": 10,
+        "w": 280,
+        "h": 45
+      },
+      ".stamina-wrapper": {
+        "visible": true,
+        "x": 1629,
+        "y": 6,
+        "w": 135,
+        "h": 20
+      },
+      "#minimap-container": {
+        "visible": true,
+        "x": 1730,
+        "y": 893,
+        "w": 174,
+        "h": 171
+      },
+      "#campus-chat-dock": {
+        "visible": true,
+        "x": 16,
+        "y": 1030,
+        "w": 320,
+        "h": 34
+      },
+      "#mobile-dpad": {
+        "visible": false,
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "#mobile-action-buttons": {
+        "visible": false,
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "#toast-container": {
+        "visible": true,
+        "x": 710,
+        "y": 64,
+        "w": 500,
+        "h": 53
+      }
+    },
+    "mobileBtns": [],
+    "overlaps": {
+      "minimap_vs_mobileActions": null,
+      "chat_vs_dpad": null,
+      "hud_vs_toast": 1500,
+      "minimap_vs_hud": 0,
+      "chat_vs_mobileActions": null
+    },
+    "canvas": {
+      "backingW": 1920,
+      "backingH": 1080,
+      "cssW": 1920,
+      "cssH": 1080
+    }
+  },
+  "laptop_1366x768": {
+    "viewport": {
+      "w": 1366,
+      "h": 768,
+      "dpr": 1,
+      "coarse": false
+    },
+    "fontsOk": true,
+    "hudHeight": 95,
+    "hudShareOfViewportPct": 12,
+    "hudButtonRows": 3,
+    "visibleHudButtons": 12,
+    "hudBtnHeights": [
+      24,
+      28
+    ],
+    "hudBtnFontSizes": [
+      "7px",
+      "10px"
+    ],
+    "layout": {
+      "#game-hud": {
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "w": 1366,
+        "h": 95
+      },
+      "#hud-quest-ticker": {
+        "visible": true,
+        "x": 399,
+        "y": 24,
+        "w": 280,
+        "h": 45
+      },
+      ".stamina-wrapper": {
+        "visible": true,
+        "x": 1075,
+        "y": 6,
+        "w": 135,
+        "h": 20
+      },
+      "#minimap-container": {
+        "visible": true,
+        "x": 1176,
+        "y": 581,
+        "w": 174,
+        "h": 171
+      },
+      "#campus-chat-dock": {
+        "visible": true,
+        "x": 16,
+        "y": 718,
+        "w": 320,
+        "h": 34
+      },
+      "#mobile-dpad": {
+        "visible": false,
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "#mobile-action-buttons": {
+        "visible": false,
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "#toast-container": {
+        "visible": true,
+        "x": 433,
+        "y": 64,
+        "w": 500,
+        "h": 53
+      }
+    },
+    "mobileBtns": [],
+    "overlaps": {
+      "minimap_vs_mobileActions": null,
+      "chat_vs_dpad": null,
+      "hud_vs_toast": 15500,
+      "minimap_vs_hud": 0,
+      "chat_vs_mobileActions": null
+    },
+    "canvas": {
+      "backingW": 1366,
+      "backingH": 768,
+      "cssW": 1366,
+      "cssH": 768
+    }
+  },
+  "laptop_1366x768_behaviour": {
+    "afterPressingP": {
+      "open": true,
+      "phone": false,
+      "idCard": true,
+      "settings": false
+    },
+    "focusAfterOpen": "BODY",
+    "dialogRoles": 0,
+    "clockWhileModalOpen": {
+      "before": "8:38 AM",
+      "after3s": "8:44 AM",
+      "advanced": true
+    },
+    "afterEscWithIdCardOpen": {
+      "open": true,
+      "phone": false,
+      "idCard": false,
+      "settings": true
+    },
+    "afterSecondEsc": {
+      "open": false,
+      "phone": false,
+      "idCard": false,
+      "settings": true
+    },
+    "mapOpenAfterM": true,
+    "afterEscWithMapOpen": {
+      "mapStillOpen": true,
+      "settingsOpened": {
+        "open": true,
+        "phone": false,
+        "idCard": false,
+        "settings": true
+      }
+    },
+    "topElementAtChatCentreWithPhoneOpen": "chat-dock (above modal)"
+  },
+  "laptop_1536x864": {
+    "viewport": {
+      "w": 1536,
+      "h": 864,
+      "dpr": 1,
+      "coarse": false
+    },
+    "fontsOk": true,
+    "hudHeight": 99,
+    "hudShareOfViewportPct": 11,
+    "hudButtonRows": 3,
+    "visibleHudButtons": 12,
+    "hudBtnHeights": [
+      24,
+      28
+    ],
+    "hudBtnFontSizes": [
+      "7px",
+      "10px"
+    ],
+    "layout": {
+      "#game-hud": {
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "w": 1536,
+        "h": 99
+      },
+      "#hud-quest-ticker": {
+        "visible": true,
+        "x": 399,
+        "y": 26,
+        "w": 280,
+        "h": 45
+      },
+      ".stamina-wrapper": {
+        "visible": true,
+        "x": 1245,
+        "y": 6,
+        "w": 135,
+        "h": 20
+      },
+      "#minimap-container": {
+        "visible": true,
+        "x": 1346,
+        "y": 677,
+        "w": 174,
+        "h": 171
+      },
+      "#campus-chat-dock": {
+        "visible": true,
+        "x": 16,
+        "y": 814,
+        "w": 320,
+        "h": 34
+      },
+      "#mobile-dpad": {
+        "visible": false,
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "#mobile-action-buttons": {
+        "visible": false,
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "#toast-container": {
+        "visible": true,
+        "x": 518,
+        "y": 64,
+        "w": 500,
+        "h": 53
+      }
+    },
+    "mobileBtns": [],
+    "overlaps": {
+      "minimap_vs_mobileActions": null,
+      "chat_vs_dpad": null,
+      "hud_vs_toast": 17500,
+      "minimap_vs_hud": 0,
+      "chat_vs_mobileActions": null
+    },
+    "canvas": {
+      "backingW": 1536,
+      "backingH": 864,
+      "cssW": 1536,
+      "cssH": 864
+    }
+  },
+  "tablet_1024x768_touch": {
+    "viewport": {
+      "w": 1024,
+      "h": 768,
+      "dpr": 2,
+      "coarse": true
+    },
+    "fontsOk": true,
+    "hudHeight": 123,
+    "hudShareOfViewportPct": 16,
+    "hudButtonRows": 4,
+    "visibleHudButtons": 12,
+    "hudBtnHeights": [
+      24,
+      28
+    ],
+    "hudBtnFontSizes": [
+      "7px",
+      "10px"
+    ],
+    "layout": {
+      "#game-hud": {
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 123
+      },
+      "#hud-quest-ticker": {
+        "visible": true,
+        "x": 399,
+        "y": 38,
+        "w": 280,
+        "h": 45
+      },
+      ".stamina-wrapper": {
+        "visible": true,
+        "x": 733,
+        "y": 6,
+        "w": 135,
+        "h": 20
+      },
+      "#minimap-container": {
+        "visible": true,
+        "x": 834,
+        "y": 581,
+        "w": 174,
+        "h": 171
+      },
+      "#campus-chat-dock": {
+        "visible": true,
+        "x": 16,
+        "y": 718,
+        "w": 320,
+        "h": 34
+      },
+      "#mobile-dpad": {
+        "visible": true,
+        "x": 18,
+        "y": 606,
+        "w": 116,
+        "h": 116
+      },
+      "#mobile-action-buttons": {
+        "visible": true,
+        "x": 816,
+        "y": 636,
+        "w": 190,
+        "h": 86
+      },
+      "#toast-container": {
+        "visible": true,
+        "x": 262,
+        "y": 64,
+        "w": 500,
+        "h": 53
+      }
+    },
+    "mobileBtns": [
+      {
+        "id": "btn-mobile-map",
+        "x": 874,
+        "y": 636,
+        "w": 40,
+        "h": 38
+      },
+      {
+        "id": "btn-mobile-book",
+        "x": 920,
+        "y": 636,
+        "w": 40,
+        "h": 38
+      },
+      {
+        "id": "btn-mobile-quests",
+        "x": 966,
+        "y": 636,
+        "w": 40,
+        "h": 38
+      },
+      {
+        "id": "btn-mobile-sprint",
+        "x": 816,
+        "y": 680,
+        "w": 78,
+        "h": 42
+      },
+      {
+        "id": "btn-mobile-interact",
+        "x": 901,
+        "y": 680,
+        "w": 105,
+        "h": 42
+      }
+    ],
+    "overlaps": {
+      "minimap_vs_mobileActions": 14792,
+      "chat_vs_dpad": 464,
+      "hud_vs_toast": 26500,
+      "minimap_vs_hud": 0,
+      "chat_vs_mobileActions": 0
+    },
+    "canvas": {
+      "backingW": 1024,
+      "backingH": 768,
+      "cssW": 1024,
+      "cssH": 768
+    }
+  },
+  "phone_landscape_844x390": {
+    "viewport": {
+      "w": 844,
+      "h": 390,
+      "dpr": 2,
+      "coarse": true
+    },
+    "fontsOk": true,
+    "hudHeight": 319,
+    "hudShareOfViewportPct": 82,
+    "hudButtonRows": 10,
+    "visibleHudButtons": 12,
+    "hudBtnHeights": [
+      24,
+      28
+    ],
+    "hudBtnFontSizes": [
+      "7px",
+      "10px"
+    ],
+    "layout": {
+      "#game-hud": {
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "w": 844,
+        "h": 319
+      },
+      "#hud-quest-ticker": {
+        "visible": true,
+        "x": 399,
+        "y": 136,
+        "w": 280,
+        "h": 45
+      },
+      ".stamina-wrapper": {
+        "visible": true,
+        "x": 695,
+        "y": 6,
+        "w": 135,
+        "h": 20
+      },
+      "#minimap-container": {
+        "visible": true,
+        "x": 654,
+        "y": 203,
+        "w": 174,
+        "h": 171
+      },
+      "#campus-chat-dock": {
+        "visible": true,
+        "x": 16,
+        "y": 340,
+        "w": 320,
+        "h": 34
+      },
+      "#mobile-dpad": {
+        "visible": true,
+        "x": 18,
+        "y": 228,
+        "w": 116,
+        "h": 116
+      },
+      "#mobile-action-buttons": {
+        "visible": true,
+        "x": 636,
+        "y": 258,
+        "w": 190,
+        "h": 86
+      },
+      "#toast-container": {
+        "visible": true,
+        "x": 172,
+        "y": 64,
+        "w": 500,
+        "h": 53
+      }
+    },
+    "mobileBtns": [
+      {
+        "id": "btn-mobile-map",
+        "x": 694,
+        "y": 258,
+        "w": 40,
+        "h": 38
+      },
+      {
+        "id": "btn-mobile-book",
+        "x": 740,
+        "y": 258,
+        "w": 40,
+        "h": 38
+      },
+      {
+        "id": "btn-mobile-quests",
+        "x": 786,
+        "y": 258,
+        "w": 40,
+        "h": 38
+      },
+      {
+        "id": "btn-mobile-sprint",
+        "x": 636,
+        "y": 302,
+        "w": 78,
+        "h": 42
+      },
+      {
+        "id": "btn-mobile-interact",
+        "x": 721,
+        "y": 302,
+        "w": 105,
+        "h": 42
+      }
+    ],
+    "overlaps": {
+      "minimap_vs_mobileActions": 14792,
+      "chat_vs_dpad": 464,
+      "hud_vs_toast": 26500,
+      "minimap_vs_hud": 20184,
+      "chat_vs_mobileActions": 0
+    },
+    "canvas": {
+      "backingW": 844,
+      "backingH": 390,
+      "cssW": 844,
+      "cssH": 390
+    }
+  },
+  "phone_portrait_390x844": {
+    "viewport": {
+      "w": 390,
+      "h": 844,
+      "dpr": 2,
+      "coarse": true
+    },
+    "fontsOk": true,
+    "hudHeight": 35,
+    "hudShareOfViewportPct": 4,
+    "hudButtonRows": 1,
+    "visibleHudButtons": 2,
+    "hudBtnHeights": [
+      24
+    ],
+    "hudBtnFontSizes": [
+      "9px"
+    ],
+    "layout": {
+      "#game-hud": {
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 35
+      },
+      "#hud-quest-ticker": {
+        "visible": false,
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      ".stamina-wrapper": {
+        "visible": false,
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "#minimap-container": {
+        "visible": true,
+        "x": 280,
+        "y": 52,
+        "w": 102,
+        "h": 151
+      },
+      "#campus-chat-dock": {
+        "visible": true,
+        "x": 10,
+        "y": 632,
+        "w": 271,
+        "h": 32
+      },
+      "#mobile-dpad": {
+        "visible": true,
+        "x": 18,
+        "y": 682,
+        "w": 116,
+        "h": 116
+      },
+      "#mobile-action-buttons": {
+        "visible": true,
+        "x": 182,
+        "y": 712,
+        "w": 190,
+        "h": 86
+      },
+      "#toast-container": {
+        "visible": true,
+        "x": 20,
+        "y": 64,
+        "w": 351,
+        "h": 43
+      }
+    },
+    "mobileBtns": [
+      {
+        "id": "btn-mobile-map",
+        "x": 240,
+        "y": 712,
+        "w": 40,
+        "h": 38
+      },
+      {
+        "id": "btn-mobile-book",
+        "x": 286,
+        "y": 712,
+        "w": 40,
+        "h": 38
+      },
+      {
+        "id": "btn-mobile-quests",
+        "x": 332,
+        "y": 712,
+        "w": 40,
+        "h": 38
+      },
+      {
+        "id": "btn-mobile-sprint",
+        "x": 182,
+        "y": 756,
+        "w": 78,
+        "h": 42
+      },
+      {
+        "id": "btn-mobile-interact",
+        "x": 267,
+        "y": 756,
+        "w": 105,
+        "h": 42
+      }
+    ],
+    "overlaps": {
+      "minimap_vs_mobileActions": 0,
+      "chat_vs_dpad": 0,
+      "hud_vs_toast": 0,
+      "minimap_vs_hud": 0,
+      "chat_vs_mobileActions": 0
+    },
+    "canvas": {
+      "backingW": 390,
+      "backingH": 844,
+      "cssW": 390,
+      "cssH": 844
+    }
+  }
+}

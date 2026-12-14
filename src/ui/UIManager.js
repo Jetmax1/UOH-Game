@@ -6,10 +6,12 @@ import { QuizUI } from './QuizUI.js';
 import { NightActivitiesUI } from './NightActivitiesUI.js';
 import { DialogUI } from './DialogUI.js';
 import { SettingsUI } from './SettingsUI.js';
+import { ModalManager } from './ModalManager.js';
+import { Notifications } from './Notifications.js';
+import { isEnabled } from '../config/features.js';
 
 /**
- * Master UI Manager coordinating Preloader, Play Screen, HUD, Minimap, Toasts, and Modals
- * Matching the retro NES pixel art aesthetic of peteroravec.com
+ * UI manager: preloader, start screen, HUD, minimap, notifications and modals.
  */
 export class UIManager {
   constructor() {
@@ -27,71 +29,98 @@ export class UIManager {
     this.isGameStarted = false;
     this.crtEnabled = false;
 
+    // Watches every window so the game can pause, and Esc closes the top one.
+    this.modals = new ModalManager({ onChange: (id, open) => this.onModalChange(id, open) });
+    this.notifications = new Notifications(document.getElementById('toast-container'));
+    this.lastSavedFlash = 0;
+
     this.initPreloader();
+  }
+
+  /** Keep each window's own open/closed flag right, whoever closed it. */
+  onModalChange(id, open) {
+    const top = document.getElementById(this.modals.top());
+    const parent = top || document.getElementById('game-app');
+    const toastContainer = this.notifications.container;
+    if (toastContainer.parentElement !== parent) parent.append(toastContainer);
+    if (open) return;
+    if (id === 'dialog-modal') clearInterval(this.dialogUI.typewriterTimer);
+    if (id === 'book-modal') this.discoveryBookUI.isOpen = false;
+    if (id === 'map-modal') this.campusMapUI.isOpen = false;
+    if (id === 'generic-modal') this.settingsUI.isOpen = false;
   }
 
   setGame(game) {
     this.game = game;
     this.bindHUDButtons();
     this.initMinimap();
+    this.setupTitleScreen();
+    this.applyFeatureFlags();
+  }
+
+  /** Hide HUD parts for systems that are switched off in src/config/features.js. */
+  applyFeatureFlags() {
+    const hide = (el) => el && el.classList.add('hidden');
+    if (!isEnabled('chat')) hide(document.getElementById('campus-chat-dock'));
+    if (!isEnabled('squads')) hide(document.getElementById('btn-social'));
+    if (!isEnabled('energyMeter')) hide(document.getElementById('energy-fill')?.closest('.stamina-wrapper'));
+    if (!isEnabled('campusEvents')) hide(document.querySelector('.chat-tab-btn[data-channel="event"]'));
+  }
+
+  /** Offer Continue / New Game when there is a save; otherwise a single Start button. */
+  setupTitleScreen() {
+    const startBtn = document.getElementById('btn-start-play');
+    if (!startBtn || !this.game) return;
+    const status = this.game.saveSystem.lastLoadStatus;
+    const hasProgress = ['ok', 'backup', 'migrated'].includes(status);
+    if (!hasProgress) return;
+
+    const stats = this.game.discoverySystem.getDiscoveryStats();
+    startBtn.textContent = '▶ CONTINUE';
+    startBtn.setAttribute('aria-describedby', 'title-save-summary');
+
+    const summary = document.createElement('p');
+    summary.id = 'title-save-summary';
+    summary.className = 'title-save-summary';
+    summary.textContent = `Day ${this.game.timeSystem.day} · ${stats.discovered}/${stats.total} places discovered`;
+
+    const newGameBtn = document.createElement('button');
+    newGameBtn.type = 'button';
+    newGameBtn.className = 'nes-btn btn-new-game';
+    newGameBtn.id = 'btn-new-game';
+    newGameBtn.textContent = 'NEW GAME';
+    newGameBtn.addEventListener('click', () => {
+      if (!confirm('Start a new game? Your current progress in this browser will be deleted. (Export it from Settings first if you want to keep it.)')) return;
+      this.game.saveSystem.suspend(); // don't let the save-on-close write the old state back
+      this.game.saveSystem.clearSave();
+      window.location.reload();
+    });
+
+    const wrap = startBtn.parentElement;
+    wrap.appendChild(newGameBtn);
+    wrap.parentElement.insertBefore(summary, wrap);
   }
 
   initPreloader() {
     const initLoad = document.getElementById('init-load');
     if (initLoad) initLoad.style.display = 'none';
 
-    const bar = document.getElementById('preloader-bar');
-    const text = document.getElementById('preloader-text');
-    const mascotCanvas = document.getElementById('preloader-mascot');
-    const playScreen = document.getElementById('play-screen');
-    const preloaderWrap = document.querySelector('.progress-percentage');
-    const preloaderCover = document.querySelector('.progress-percentage-cover');
-
-    let mascotCtx = null;
-    if (mascotCanvas) mascotCtx = mascotCanvas.getContext('2d');
-
-    // Mascot animation frame loop
-    let mascotFrame = 0;
-    const mascotTimer = setInterval(() => {
-      if (mascotCtx) {
-        mascotCtx.clearRect(0, 0, 64, 64);
-        const sprite = pixelEngine.getMascotSprite(mascotFrame);
-        mascotCtx.imageSmoothingEnabled = false;
-        mascotCtx.drawImage(sprite, 0, 0, 32, 32, 0, 0, 64, 64);
-      }
-      mascotFrame++;
-    }, 200);
-
-    // Progress bar simulation (0% to 100%)
-    let progress = 0;
-    const loadInterval = setInterval(() => {
-      progress += Math.floor(Math.random() * 18) + 8;
-      if (progress > 100) progress = 100;
-
-      if (bar) bar.style.width = `${progress}%`;
-      if (text) text.textContent = `${progress}%`;
-
-      if (progress >= 100) {
-        clearInterval(loadInterval);
-        clearInterval(mascotTimer);
-
-        setTimeout(() => {
-          if (preloaderWrap) preloaderWrap.style.opacity = '0';
-          if (preloaderCover) preloaderCover.style.opacity = '0';
-          setTimeout(() => {
-            if (preloaderWrap) preloaderWrap.classList.add('hidden');
-            if (preloaderCover) preloaderCover.classList.add('hidden');
-          }, 400);
-        }, 300);
-      }
-    }, 100);
+    const loader = document.getElementById('loading-screen');
+    const ctx = document.getElementById('preloader-mascot')?.getContext('2d');
+    if (ctx) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(pixelEngine.getMascotSprite(0), 0, 0, 64, 64);
+    }
+    const finish = () => loader?.classList.add('hidden');
+    document.fonts.ready.then(finish, finish);
+    setTimeout(finish, 2500);
 
     // Start Button
     document.getElementById('btn-start-play')?.addEventListener('click', () => {
       this.startGame();
     });
 
-    // Quick Jump Buttons on Play Screen (peteroravec.com style)
+    // Quick-jump buttons on the start screen
     document.getElementById('quick-btn-map')?.addEventListener('click', () => {
       this.startGame(() => this.toggleCampusMap());
     });
@@ -117,15 +146,9 @@ export class UIManager {
     soundManager.playDoorTransition();
 
     const playScreen = document.getElementById('play-screen');
-    if (playScreen) {
-      playScreen.classList.add('fade-out');
-      setTimeout(() => playScreen.classList.add('hidden'), 500);
-    }
-
-    setTimeout(() => {
-      this.showToast('🎓 Welcome to University of Hyderabad! WASD to move, E to interact.', 'info');
-      if (callback) callback();
-    }, 400);
+    playScreen?.classList.add('hidden');
+    if (callback) callback();
+    this.showToast('🎓 Welcome to campus! WASD to move, E to interact.', 'info');
   }
 
   bindHUDButtons() {
@@ -230,7 +253,12 @@ export class UIManager {
     const periodEl = document.getElementById('hud-period');
     const timeIconEl = document.getElementById('hud-time-icon');
     if (timeEl) timeEl.textContent = this.game.timeSystem.getFormattedTime();
-    if (periodEl) periodEl.textContent = `Sem ${this.game.semesterSystem?.currentSemester || 1} Wk ${this.game.semesterSystem?.currentWeek || 1} · ${this.game.timeSystem.getTimePeriodName()}`;
+    if (periodEl) {
+      const calendar = isEnabled('semesterCalendar')
+        ? `Sem ${this.game.semesterSystem?.currentSemester || 1} Wk ${this.game.semesterSystem?.currentWeek || 1}`
+        : `Day ${this.game.timeSystem.day}`;
+      periodEl.textContent = `${calendar} · ${this.game.timeSystem.getTimePeriodName()}`;
+    }
     if (timeIconEl) {
       const mode = this.game.timeSystem.ambientMode;
       timeIconEl.textContent = mode === 'night' ? '🌙' : (mode === 'evening' ? '🌇' : '☀️');
@@ -418,35 +446,94 @@ export class UIManager {
   }
 
   showToast(message, type = 'info') {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
-
-    container.innerHTML = '';
-    const toast = document.createElement('div');
-    toast.className = `toast toast-${type}`;
-    toast.innerHTML = `
-      <span>${type === 'success' ? '🌟' : (type === 'discovery' ? '✨' : 'ℹ️')}</span>
-      <span>${message}</span>
-    `;
-
-    container.appendChild(toast);
-    setTimeout(() => {
-      toast.remove();
-    }, 2400);
+    this.notifications.show(message, type);
   }
 
-  showDiscoveryToast(location, points, totalScore) {
-    soundManager.playDiscovery();
-    this.showToast(`✨ Discovered: #${location.id} ${location.shortName || location.name} (+${points} pts · Total: ${totalScore})`, 'discovery');
+  showDiscoveryToast(location, points) {
+    // The discovery sound is already played by DiscoverySystem.
+    const stats = this.game?.discoverySystem.getDiscoveryStats();
+    this.notifications.showDiscovery(location, points, stats?.discovered, stats?.total);
+  }
+
+  /**
+   * "Which hostel have you been allotted?" Calls onPick(location), or
+   * onPick(null) if the player closes it without choosing.
+   */
+  showHostelChooser(choices, onPick) {
+    const modal = document.getElementById('generic-modal');
+    const content = document.getElementById('generic-modal-content');
+    if (!modal || !content) return;
+
+    soundManager.playMenuOpen();
+    const escape = (text) => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    content.innerHTML = `
+      <div class="frame-wrp" style="max-width: 520px;">
+        <div class="frame-wrp-inner">
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-hostel">×</button>
+          <div class="frame pixel-corners">
+            <h2 class="big-title" style="font-size: 12px;">🏠 Your hostel</h2>
+            <p class="hostel-chooser-intro">Your student ID is ready. Which hostel have you been allotted?</p>
+            <div class="hostel-chooser-list">
+              ${choices.map(loc => `
+                <button type="button" class="nes-btn hostel-choice" data-hostel-id="${loc.id}">
+                  <strong>${escape(loc.name)}</strong>
+                  <span>${escape(loc.shortName && loc.shortName !== loc.name ? loc.shortName + ' · ' : '')}Building ${loc.id}</span>
+                </button>
+              `).join('')}
+            </div>
+            <p class="hostel-chooser-note">You can't change this later in this save.</p>
+          </div>
+        </div>
+      </div>
+    `;
+    modal.classList.remove('hidden');
+
+    let answered = false;
+    const finish = (loc) => {
+      if (answered) return;
+      answered = true;
+      modal.classList.add('hidden');
+      onPick(loc);
+    };
+    document.getElementById('btn-close-hostel')?.addEventListener('click', () => {
+      soundManager.playMenuClose();
+      finish(null);
+    });
+    content.querySelectorAll('.hostel-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        soundManager.playBtnClick();
+        finish(choices.find(l => l.id === Number(btn.dataset.hostelId)) || null);
+      });
+    });
+    content.querySelector('.hostel-choice')?.focus();
+  }
+
+  /** Brief "Saved" chip after an autosave (at most every 8 s, so it doesn't flicker). */
+  flashSaved() {
+    const now = Date.now();
+    if (now - this.lastSavedFlash < 8000) return;
+    this.lastSavedFlash = now;
+    let chip = document.getElementById('save-indicator');
+    if (!chip) {
+      chip = document.createElement('div');
+      chip.id = 'save-indicator';
+      chip.setAttribute('aria-hidden', 'true'); // visual only; autosaves are too frequent to announce
+      chip.textContent = '💾 Saved';
+      document.getElementById('game-app')?.appendChild(chip);
+    }
+    chip.classList.remove('show');
+    void chip.offsetWidth; // restart the animation
+    chip.classList.add('show');
   }
 
   showQuestCompletedToast(quest, points, totalScore) {
-    soundManager.playQuestComplete();
+    // The quest-complete sound is already played by QuestSystem.
     this.showToast(`🏆 Quest Complete: ${quest.title} (+${points} pts)`, 'success');
   }
 
   // --------------------------------------------------------------------------
-  // Academic Schools & Technology Modal (peteroravec.com style)
+  // Academic Schools & Technology modal
   // --------------------------------------------------------------------------
   showTechModal() {
     const modal = document.getElementById('tech-modal');
@@ -461,7 +548,7 @@ export class UIManager {
           <div class="frame pixel-corners">
             <h2 class="big-title">Academic Schools &amp; Technology</h2>
             <p style="font-size: 8px; color: #94a3b8; text-align: center; margin-bottom: 20px; line-height: 1.6;">
-              University of Hyderabad is an Institute of Eminence (IoE) renowned for cutting-edge Computer Science, Life Sciences, Management, and Physics research.
+              The University of Hyderabad is an Institution of Eminence (IoE), with schools across the sciences, humanities, arts and social sciences.
             </p>
 
             <div class="tech-stack">
@@ -469,12 +556,12 @@ export class UIManager {
               <div class="tech-card">
                 <div class="logo">💻</div>
                 <div class="texts">
-                  <h3 class="title">School of Computer &amp; Information Sciences (#45)</h3>
+                  <h3 class="title">School of Computer and Information Sciences (#45)</h3>
                   <div class="desc">Artificial Intelligence, Machine Learning, Systems &amp; Web Technologies</div>
                   <p>
                     Leading center for Artificial Intelligence, Natural Language Processing, Computer Vision, Cybersecurity, and Distributed Cloud Systems.
                   </p>
-                  <button type="button" class="nes-btn is-primary btn-tech-quiz" data-quiz="cs_dept">
+                  <button type="button" class="nes-btn is-primary btn-tech-quiz" data-quiz="computer_science">
                     Take CS Pop Quiz
                   </button>
                   <button type="button" class="nes-btn is-success btn-tech-warp" data-warp="45">
@@ -487,16 +574,13 @@ export class UIManager {
               <div class="tech-card">
                 <div class="logo">📈</div>
                 <div class="texts">
-                  <h3 class="title">School of Management Studies (#72)</h3>
-                  <div class="desc">Business Analytics, Strategic Leadership &amp; Financial Engineering</div>
+                  <h3 class="title">School of Management Studies</h3>
+                  <div class="desc">MBA programmes in management</div>
                   <p>
-                    Executive MBA programs with focus on tech entrepreneurship, healthcare analytics, and international financial systems.
+                    Not on the game map yet: its building will be added when the map is rebuilt from real survey data.
                   </p>
-                  <button type="button" class="nes-btn is-primary btn-tech-quiz" data-quiz="mba_dept">
+                  <button type="button" class="nes-btn is-primary btn-tech-quiz" data-quiz="management">
                     Take Business Strategy Quiz
-                  </button>
-                  <button type="button" class="nes-btn is-success btn-tech-warp" data-warp="72">
-                    🚀 Warp to SMS
                   </button>
                 </div>
               </div>
@@ -506,12 +590,12 @@ export class UIManager {
                 <div class="logo">🔬</div>
                 <div class="texts">
                   <h3 class="title">School of Life Sciences (SLS) (#3)</h3>
-                  <div class="desc">Biotechnology, Genomics, ASPIRE BioNEST &amp; Molecular Biology</div>
+                  <div class="desc">Five departments, from Biochemistry to Systems &amp; Computational Biology</div>
                   <p>
-                    Premier life sciences hub housing national animal facility, high-throughput gene sequencers, and startup incubators.
+                    Biochemistry, Plant Sciences, Animal Biology, Biotechnology &amp; Bioinformatics, and Systems &amp; Computational Biology, next to the ASPIRE BioNEST incubator.
                   </p>
-                  <button type="button" class="nes-btn is-primary btn-tech-quiz" data-quiz="sls_dept">
-                    Take Biology &amp; Heritage Quiz
+                  <button type="button" class="nes-btn is-primary btn-tech-quiz" data-quiz="life_sciences">
+                    Take Biology Quiz
                   </button>
                   <button type="button" class="nes-btn is-success btn-tech-warp" data-warp="3">
                     🚀 Warp to SLS
@@ -524,9 +608,9 @@ export class UIManager {
                 <div class="logo">📚</div>
                 <div class="texts">
                   <h3 class="title">Indira Gandhi Memorial Library (#51)</h3>
-                  <div class="desc">Digital Archives, 400,000+ Volumes, Cyber Lab &amp; Reading Commons</div>
+                  <div class="desc">Around 4 lakh volumes, digital resources &amp; reading halls</div>
                   <p>
-                    State-of-the-art automated library with 24/7 reading halls, rare manuscript archives, and online journal repositories.
+                    Open round the clock from Monday to Saturday, with a 24/7 Annex Reading Hall.
                   </p>
                   <button type="button" class="nes-btn is-success btn-tech-warp" data-warp="51">
                     🚀 Warp to Library
@@ -539,11 +623,11 @@ export class UIManager {
               <h4 style="font-size: 10px; color: #facc15; margin-bottom: 12px;">Other Centers &amp; Key Laboratories</h4>
               <ul class="other-skills-list">
                 <li>ASPIRE BioNEST Startup Incubator</li>
-                <li>Center for Neural &amp; Cognitive Sciences</li>
-                <li>Center for Advanced Studies in Electronics</li>
-                <li>Center for Earth &amp; Space Sciences</li>
-                <li>National Center for Free Radical Research</li>
-                <li>Zakir Hussain Innovation Complex</li>
+                <li>Centre for Neural and Cognitive Sciences (CNCS)</li>
+                <li>Centre for Advanced Studies in Electronics Science and Technology (CASEST)</li>
+                <li>Centre for Earth, Ocean and Atmospheric Sciences (CEOAS)</li>
+                <li>Centre for Nano Technology (CNT)</li>
+                <li>C.R. Rao Advanced Institute of Mathematics, Statistics and Computer Science (AIMSCS)</li>
               </ul>
             </div>
           </div>
@@ -578,7 +662,7 @@ export class UIManager {
   }
 
   // --------------------------------------------------------------------------
-  // About UoH Heritage Modal (peteroravec.com style)
+  // About modal
   // --------------------------------------------------------------------------
   showAboutModal() {
     const modal = document.getElementById('about-modal');
@@ -591,13 +675,24 @@ export class UIManager {
         <div class="frame-wrp-inner">
           <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-about">×</button>
           <div class="frame pixel-corners">
-            <h2 class="big-title">About University of Hyderabad</h2>
+            <h2 class="big-title">About UoH Adventure</h2>
+
+            <div class="text-block project-credits">
+              <p>UoH Adventure is an unofficial, non-commercial fan game. The University of Hyderabad has no affiliation with or role in endorsing or sponsoring the game. Characters and campus activities are fictional, and the map is simplified.</p>
+              <p>Credits for the map research include <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>. Font licences are available for
+                <a href="${import.meta.env.BASE_URL}licenses/OFL-PressStart2P.txt">Press Start 2P</a>,
+                <a href="${import.meta.env.BASE_URL}licenses/OFL-Inter.txt">Inter</a> and
+                <a href="${import.meta.env.BASE_URL}licenses/OFL-SpaceGrotesk.txt">Space Grotesk</a>.
+              </p>
+              <p>Send corrections or removal requests via the <a href="https://github.com/Jetmax1/UOH-Game/issues">project issue tracker</a>.</p>
+              <p>Students can find counselling through <a href="https://www.uohyd.ac.in/students/services">University of Hyderabad Student Services</a>.</p>
+            </div>
             
             <div class="heritage-profile-box">
               <div class="heritage-icon-big">🏛️</div>
               <div class="heritage-info">
                 <h3>University of Hyderabad (UoH)</h3>
-                <div class="sub">Institute of Eminence · Central University · Hyderabad, India</div>
+                <div class="sub">Institution of Eminence · Central University · Hyderabad, India</div>
               </div>
             </div>
 
@@ -612,7 +707,7 @@ export class UIManager {
               </div>
               <div class="stat-chip">
                 <div class="val">6</div>
-                <div class="lbl">Natural Lakes &amp; Dams</div>
+                <div class="lbl">Lakes &amp; Dams to Find</div>
               </div>
               <div class="stat-chip">
                 <div class="val">1974</div>
@@ -622,12 +717,12 @@ export class UIManager {
 
             <div class="text-block">
               <strong style="color: #60a5fa; display: block; margin-bottom: 6px;">Lush Ecosystem &amp; Prehistoric Rock Formations</strong>
-              The campus sits on ancient Deccan granite plateaus dating back over 2.5 billion years. It features legendary natural monuments like <strong>The Masoom's Rock (#27)</strong>, Virgin Rock, and prehistoric megalithic stone cairns.
+              The campus sits on the ancient granite of the Deccan Plateau. Its rock formations include the heritage <strong>Mushroom Rock (#27)</strong>, and a megalithic site near the main gate dates to around 2000 BC.
             </div>
 
             <div class="text-block">
               <strong style="color: #60a5fa; display: block; margin-bottom: 6px;">Vibrant Campus Life &amp; Night Culture</strong>
-              Student life thrives at Zakir Complex food stalls, Sukoon Canteen, and the midnight canteen at South Complex. From cultural fests at Amphitheatre to rock climbing at Masoom's Rock, UoH is a living academic city.
+              Student life runs on hostel messes, chai at Sukoon Canteen (Gops) and late-night snacks at the South Complex. From Sukoon, the annual cultural festival, to bouldering on the campus rocks, UoH is a living academic city.
             </div>
 
             <div style="text-align: center; margin-top: 20px;">
@@ -664,7 +759,7 @@ export class UIManager {
     content.innerHTML = `
       <div class="frame-wrp" style="max-width: 500px;">
         <div class="frame-wrp-inner">
-          <button class="nes-btn is-error close-btn-position" id="btn-close-loc-modal">×</button>
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-loc-modal">×</button>
           <div class="frame pixel-corners">
             <h3 style="font-size: 12px; color: #f87171; margin-bottom: 8px;">#${location.id} ${location.name}</h3>
             <div style="font-size: 7px; color: #facc15; margin-bottom: 12px; text-transform: uppercase;">
@@ -744,7 +839,7 @@ export class UIManager {
     content.innerHTML = `
       <div class="frame-wrp" style="max-width: 580px;">
         <div class="frame-wrp-inner">
-          <button class="nes-btn is-error close-btn-position" id="btn-close-notice-modal">×</button>
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-notice-modal">×</button>
           <div class="frame pixel-corners" style="background: #0f172a; border-color: #f59e0b;">
             <div style="display: flex; align-items: center; gap: 8px; border-bottom: 2px solid #334155; padding-bottom: 8px; margin-bottom: 12px;">
               <span style="font-size: 20px;">📋</span>
@@ -786,7 +881,7 @@ export class UIManager {
     content.innerHTML = `
       <div class="frame-wrp" style="max-width: 580px;">
         <div class="frame-wrp-inner">
-          <button class="nes-btn is-error close-btn-position" id="btn-close-book-modal">×</button>
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-book-modal">×</button>
           <div class="frame pixel-corners" style="background: #1e1b4b; border-color: #818cf8;">
             <div style="display: flex; align-items: center; gap: 8px; border-bottom: 2px solid #312e81; padding-bottom: 8px; margin-bottom: 12px;">
               <span style="font-size: 20px;">📚</span>
@@ -835,7 +930,7 @@ export class UIManager {
           <div style="flex: 1;">
             <strong style="font-size: 8px; color: #facc15; display: block; margin-bottom: 4px;">${item.name}</strong>
             <span style="font-size: 7px; color: #94a3b8; font-family: var(--body-font);">${item.desc || 'Fresh campus food preparation.'}</span>
-            <div style="font-size: 6px; color: #38bdf8; margin-top: 4px; font-weight: bold;">⚡ Restores +${energyGain}% Energy</div>
+            ${isEnabled('energyMeter') ? `<div style="font-size: 6px; color: #38bdf8; margin-top: 4px; font-weight: bold;">⚡ Restores +${energyGain}% Energy</div>` : ''}
           </div>
           <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
             <span class="chip" style="background: #16a34a; color: #fff; font-size: 8px; font-weight: bold;">₹${priceNum}</span>
@@ -848,7 +943,7 @@ export class UIManager {
     content.innerHTML = `
       <div class="frame-wrp" style="max-width: 600px;">
         <div class="frame-wrp-inner">
-          <button class="nes-btn is-error close-btn-position" id="btn-close-menu-modal">×</button>
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-menu-modal">×</button>
           <div class="frame pixel-corners" style="background: #451a03; border-color: #f59e0b;">
             <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #78350f; padding-bottom: 8px; margin-bottom: 12px;">
               <div style="display: flex; align-items: center; gap: 8px;">
@@ -891,7 +986,9 @@ export class UIManager {
             this.game.studentStats.spendMoney(price, `Bought ${name}`);
             this.game.studentStats.restoreEnergy(energy, `Ate ${name}`);
             soundManager.playLevelUp();
-            this.showToast(`☕ Purchased & Ate ${name}! Restored +${energy}% Energy ⚡ (Spent ₹${price})`, 'success');
+            this.showToast(isEnabled('energyMeter')
+              ? `☕ Purchased & Ate ${name}! Restored +${energy}% Energy ⚡ (Spent ₹${price})`
+              : `☕ You bought and enjoyed ${name}. (Spent ₹${price})`, 'success');
             this.showCanteenMenuModal(menuData); // refresh wallet display
           } else {
             this.showToast(`❌ Insufficient funds! ${name} costs ₹${price} (You have ₹${this.game.studentStats.money})`, 'error');
@@ -914,7 +1011,7 @@ export class UIManager {
     content.innerHTML = `
       <div class="frame-wrp" style="max-width: 520px;">
         <div class="frame-wrp-inner">
-          <button class="nes-btn is-error close-btn-position" id="btn-close-examine-modal">×</button>
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-examine-modal">×</button>
           <div class="frame pixel-corners" style="background: #0f172a; border-color: #38bdf8;">
             <div style="display: flex; align-items: center; gap: 8px; border-bottom: 2px solid #334155; padding-bottom: 8px; margin-bottom: 12px;">
               <span style="font-size: 20px;">🔍</span>
@@ -956,14 +1053,6 @@ export class UIManager {
 
   showQuizModal(quizSet, onCompleteCallback) {
     this.quizUI.startQuiz(quizSet, onCompleteCallback);
-  }
-
-  showNightCanteenModal(onOrderCallback) {
-    this.nightActivitiesUI.showCanteen(onOrderCallback);
-  }
-
-  showSouthPartyActivity() {
-    this.nightActivitiesUI.showParty();
   }
 
   // ==========================================================================
@@ -1122,7 +1211,7 @@ export class UIManager {
     content.innerHTML = `
       <div class="frame-wrp" style="max-width: 600px;">
         <div class="frame-wrp-inner">
-          <button class="nes-btn is-error close-btn-position" id="btn-close-profile">×</button>
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-profile">×</button>
           <div class="student-id-card pixel-corners">
             <!-- Header -->
             <div class="student-id-header">
@@ -1226,7 +1315,7 @@ export class UIManager {
     content.innerHTML = `
       <div class="frame-wrp" style="max-width: 680px;">
         <div class="frame-wrp-inner">
-          <button class="nes-btn is-error close-btn-position" id="btn-close-club">×</button>
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-club">×</button>
           <div class="frame pixel-corners" style="background: #0f172a; border-color: #10b981;">
             <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #334155; padding-bottom: 8px; margin-bottom: 12px;">
               <div style="display: flex; align-items: center; gap: 8px;">
@@ -1327,7 +1416,7 @@ export class UIManager {
     content.innerHTML = `
       <div class="frame-wrp" style="max-width: 580px;">
         <div class="frame-wrp-inner">
-          <button class="nes-btn is-error close-btn-position" id="btn-close-social">×</button>
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-social">×</button>
           <div class="frame pixel-corners" style="background: #0f172a; border-color: #f59e0b;">
             <div style="display: flex; align-items: center; gap: 8px; border-bottom: 2px solid #334155; padding-bottom: 8px; margin-bottom: 12px;">
               <span style="font-size: 24px;">👥</span>
@@ -1424,7 +1513,7 @@ export class UIManager {
     content.innerHTML = `
       <div class="frame-wrp" style="max-width: 440px;">
         <div class="frame-wrp-inner">
-          <button class="nes-btn is-error close-btn-position" id="btn-close-student-interact">×</button>
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-student-interact">×</button>
           <div class="frame pixel-corners" style="background: #0f172a; border-color: #38bdf8;">
             <div style="display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #334155; padding-bottom: 10px; margin-bottom: 12px;">
               <div style="font-size: 28px; background: #1e293b; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid #38bdf8; border-radius: 4px;">
@@ -1432,7 +1521,7 @@ export class UIManager {
               </div>
               <div>
                 <h3 style="font-size: 9px; color: #38bdf8; margin: 0 0 2px 0;">${student.name}</h3>
-                <span style="font-size: 7px; color: #facc15; font-weight: bold;">Lvl ${student.level} · ${student.title}</span>
+                <span style="font-size: 7px; color: #facc15; font-weight: bold;">${student.isAi ? 'Campus NPC' : `Lvl ${student.level}`} · ${student.title}</span>
                 <div style="font-size: 6px; color: #94a3b8;">${student.club} · ${student.department || 'School of Computer Sciences'}</div>
               </div>
             </div>
@@ -1441,6 +1530,7 @@ export class UIManager {
               <button class="nes-btn is-primary" id="btn-std-talk" style="font-size: 7px;">
                 💬 TALK / GREET STUDENT
               </button>
+              ${isEnabled('squads') ? `
               <button class="nes-btn is-success" id="btn-std-profile" style="font-size: 7px;">
                 🎓 VIEW STUDENT ID PROFILE
               </button>
@@ -1449,10 +1539,11 @@ export class UIManager {
               </button>
               <button class="nes-btn" id="btn-std-friend" style="font-size: 7px;">
                 👥 ADD TO FRIENDS LIST
-              </button>
+              </button>` : ''}
+              ${isEnabled('campusEvents') ? `
               <button class="nes-btn is-error" id="btn-std-challenge" style="font-size: 7px;">
-                ⚡ CHALLENGE TO CAMPUS TRIVIA
-              </button>
+                ⚡ START A CAMPUS EVENT
+              </button>` : ''}
             </div>
           </div>
         </div>
@@ -1492,14 +1583,14 @@ export class UIManager {
   showStudentDialogue(student) {
     const greetings = [
       `Hey there! Exploring ${this.game?.worldMap.currentSection.toUpperCase()} Campus? The weather is fantastic today!`,
-      `Hi! Have you visited Sukoon Canteen or Masoom's Rock yet? Such classic UoH hangout spots.`,
-      `Greetings fellow scholar! Always great to meet active students on campus. Keep leveling up!`
+      `Hi! Have you visited Sukoon Canteen or Mushroom Rock yet? Classic UoH spots.`,
+      `Hello! Busy day on campus. Have you found your way around yet?`
     ];
-    const pick = greetings[Math.floor(Math.random() * greetings.length)];
+    const pick = greetings[Math.floor(this.game.random() * greetings.length)];
 
     this.showNPCDialog({
       name: student.name,
-      role: `Level ${student.level} · ${student.club}`,
+      role: student.isAi ? `NPC · ${student.department || 'Student'}` : `Level ${student.level} · ${student.club}`,
       avatar: '🎓',
       dialogue: [pick]
     });
@@ -1653,7 +1744,7 @@ export class UIManager {
     content.innerHTML = `
       <div class="frame-wrp" style="max-width: 480px;">
         <div class="frame-wrp-inner">
-          <button class="nes-btn is-error close-btn-position" id="btn-close-phone">×</button>
+          <button aria-label="Close" class="nes-btn is-error close-btn-position" id="btn-close-phone">×</button>
           <div class="phone-device-frame pixel-corners">
             <!-- Top Status Bar -->
             <div class="phone-status-bar">
@@ -1734,7 +1825,7 @@ export class UIManager {
                   <div style="font-size: 7px; font-weight: bold; color: ${isCurrent ? '#facc15' : '#f8fafc'};">${s.time} — ${s.title}</div>
                   <div style="font-size: 6px; color: #94a3b8;">📍 ${s.location}</div>
                 </div>
-                ${s.targetLocId ? `<button class="nes-btn is-primary btn-nav-class" data-loc-id="${s.targetLocId}" style="font-size: 6px; padding: 2px 6px;">GO</button>` : ''}
+                ${(s.useHostel ? this.game.hostelId : s.targetLocId) ? `<button class="nes-btn is-primary btn-nav-class" data-loc-id="${s.useHostel ? this.game.hostelId : s.targetLocId}" style="font-size: 6px; padding: 2px 6px;">GO</button>` : ''}
               </div>
             `;
           }).join('')}
@@ -1744,8 +1835,10 @@ export class UIManager {
       viewport.querySelectorAll('.btn-nav-class').forEach(btn => {
         btn.addEventListener('click', () => {
           const locId = parseInt(btn.dataset.locId, 10);
-          document.getElementById('generic-modal')?.classList.add('hidden');
-          this.game.fastTravelTo(locId);
+          // Leave the phone open if the trip is refused (place not found yet).
+          if (this.game.fastTravelTo(locId) !== false) {
+            document.getElementById('generic-modal')?.classList.add('hidden');
+          }
         });
       });
     } else if (appId === 'academics') {
@@ -1772,7 +1865,7 @@ export class UIManager {
             <div style="background: #1e293b; border: 1px solid #334155; padding: 6px 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
               <div>
                 <div style="font-size: 7px; font-weight: bold; color: #f8fafc;">${c.code}: ${c.name}</div>
-                <div style="font-size: 6px; color: #94a3b8;">Prof: ${c.prof} · ${c.credits} Credits</div>
+                <div style="font-size: 6px; color: #94a3b8;">${c.prof} · ${c.credits} Credits</div>
               </div>
               <div style="text-align: right;">
                 <span style="font-size: 10px; font-weight: bold; color: #facc15;">${c.progress.grade}</span>

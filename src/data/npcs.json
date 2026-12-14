@@ -9,7 +9,7 @@
     "avatar": "👮",
     "dialogue": [
       "Namaste, new student! Welcome to the Central / Main Campus of University of Hyderabad.",
-      "Head north into the Administration Building (Pin 36) or Admission Office (Pin 37) for document verification.",
+      "Head north into the Administration Building (Pin 36) or the Academic & Examinations Section (Pin 37) to register.",
       "Checkpoints connect you to West Campus (left road), East Campus (right avenue), and South Campus (south avenue)!"
     ]
   },
@@ -29,7 +29,7 @@
   },
   {
     "id": "prof_sharma",
-    "name": "Prof. Sharma",
+    "name": "Mentor Ishan",
     "role": "Faculty, Computer Science (SCIS)",
     "section": "main",
     "x": 940,
@@ -44,20 +44,20 @@
   {
     "id": "librarian_radhika",
     "name": "Librarian Radhika",
-    "role": "Chief Librarian, IGM Library",
+    "role": "Library Help Desk",
     "section": "main",
     "x": 800,
     "y": 970,
     "avatar": "📚",
     "dialogue": [
       "Welcome to the Indira Gandhi Memorial Library (Pin 51).",
-      "We house over 400,000 reference volumes, scholarly journals, and digital research databases.",
+      "We hold around 4 lakh volumes, plus journals and digital research databases.",
       "Step inside to enjoy peaceful study reading or take our campus heritage quiz!"
     ]
   },
   {
     "id": "prof_manjula",
-    "name": "Prof. Manjula Sridharan",
+    "name": "Mentor Vasudha",
     "role": "Faculty, School of Life Sciences",
     "section": "south",
     "x": 320,
@@ -66,7 +66,7 @@
     "dialogue": [
       "Greetings! Welcome to South Campus, home to the School of Life Sciences (Pin 3) and ASPIRE BioNEST (Pin 2).",
       "Our bio-incubators and genetic research labs are recognized globally for biotechnology innovations.",
-      "Follow SLS Road east to reach the Centre for Integrated Studies (Pin 5) and the South Hostels quads!"
+      "Follow SLS Road east to reach the College for Integrated Studies (Pin 5) and the South Hostels quads!"
     ]
   },
   {
@@ -100,7 +100,7 @@
   {
     "id": "coach_vikram",
     "name": "Coach Vikram",
-    "role": "Physical Education Director",
+    "role": "Sports Coach",
     "section": "west",
     "x": 550,
     "y": 310,
@@ -136,13 +136,13 @@
     "dialogue": [
       "Welcome to the East Campus entrance at HCU Small Gate (Pin 41)!",
       "Head down this main highway to reach CR Rao Institute of Mathematics (Pin 62), Overhead Water Tank (Pin 91), and Gachibowli Stadium (Pin 93).",
-      "Karthik Xerox and Sim cards (Pin 42) is right across the avenue for all your printouts."
+      "The Print and SIM Shop (Pin 42) is right across the avenue for all your printouts."
     ]
   },
   {
     "id": "prof_cr_rao",
-    "name": "Prof. Narayana",
-    "role": "Chief Scientist, CR Rao AIMSCS",
+    "name": "Mentor Keshav",
+    "role": "Mathematics Mentor",
     "section": "east",
     "x": 1640,
     "y": 1040,
@@ -154,22 +154,9 @@
     ]
   },
   {
-    "id": "priest_shastri",
-    "name": "Pandit Shastri",
-    "role": "Sai Baba Temple Caretaker",
-    "section": "east",
-    "x": 2020,
-    "y": 240,
-    "avatar": "🛕",
-    "dialogue": [
-      "Om Sai Ram! Welcome to the sacred Sri Sai Baba Temple (Pin 89).",
-      "Enjoy the quiet serenity and birdsong from the northern woodland ridge."
-    ]
-  },
-  {
     "id": "warden_amphi",
-    "name": "Warden Sreenivas",
-    "role": "Chief Warden's Office & Nature Pavilion",
+    "name": "Guide Nalin",
+    "role": "Nature Pavilion Volunteer",
     "section": "amphi_valley",
     "x": 960,
     "y": 680,
@@ -191,7 +178,7 @@
     "dialogue": [
       "Greetings traveler! You've arrived at the Check Dam Wetland Basin (Pin 1).",
       "This natural buffer zone catches rainfall cascading down the granite ridges, nurturing biodiversity across campus.",
-      "Explore Globbo Rock (Pin 17) and Chinna Gudi Temple (Pin 18) perched on the rocky plateau!"
+      "Explore Globe Rock (Pin 17) and Check Dam Overlook (Pin 18) perched on the rocky plateau!"
     ]
   }
 ]
