@@ -54,8 +54,8 @@ export function installUI({ player, credits = [], discovery = null, onStart = ()
         <button type="button" data-act="book">Discovery book</button>
         <button type="button" data-act="about">About</button>
       </div>
-      <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · B for the discovery book · Esc for this menu<br>
-      <b>Phone:</b> left thumb to walk (push to the edge to run) · right thumb to look · Jump button</p>
+      <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · E to hop on or off the bike · B for the discovery book · Esc for this menu<br>
+      <b>Phone:</b> left thumb to walk (push to the edge to run) · right thumb to look · Jump button · 🚲 button to ride</p>
     </section>
     <section class="about panel" role="dialog" aria-labelledby="about-name" hidden>
       <h2 id="about-name">About ${esc(GAME.name)}</h2>

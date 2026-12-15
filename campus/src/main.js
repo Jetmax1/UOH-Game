@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { makeHeightField, buildTerrain } from './terrain.js';
 import { paintGround } from './ground.js';
+import { buildStreets } from './streets.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildRocks } from './rocks.js';
@@ -77,7 +78,8 @@ async function main() {
   bar(0.8, 'Trees and sky'); await tick();
   const trees = buildTrees(data, heightAt, buildings, ground, rocks.occupied);
   const sky = buildSky();
-  scene.add(trees.group, sky.mesh);
+  const streets = buildStreets(data, heightAt, buildings); // UoH (polish): street lamps
+  scene.add(trees.group, sky.mesh, streets.group);
 
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings, surfaceAt: rocks.surfaceAt });
   scene.add(player.rig);
@@ -128,12 +130,12 @@ async function main() {
       const x = 40 + Math.cos(orbit) * 420, z = 20 + Math.sin(orbit) * 420;
       camera.position.set(x, heightAt(x, z) + 150, z); camera.lookAt(40, heightAt(40, 20) + 10, 20);
     }
-    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); terrain.userData.update(camera.position);
+    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); streets.update(camera.position); terrain.userData.update(camera.position);
     place(performance.now());
     if (started && ui.state === 'play') discovery.update(performance.now());
     if (draw) renderer.render(scene, camera);
   };
-  const info = { name, quality, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats };
+  const info = { name, quality, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
   window.toolkit.ui = ui;       // ui.start() skips the title from a script

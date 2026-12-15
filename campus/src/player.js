@@ -1,6 +1,6 @@
 // player.js: a simple character and a third-person camera.
 //
-// - WASD / arrows to walk (relative to where the camera looks), Shift to sprint, Space to jump. Click the canvas for
+// - WASD / arrows to walk (relative to where the camera looks), Shift to sprint, Space to jump, E to ride. Click the canvas for
 //   pointer lock, then the mouse turns the camera.
 // - Collision is 2D against building footprints (cheap, exact enough), plus terrain height from heightAt(), so the
 //   player walks on the same surface the GPU draws.
@@ -12,36 +12,31 @@
 //   march along the view ray against the same footprints), snapping in fast and easing back out.
 // - UoH: touch (touch.js) drives the same player through setMove / setRun / jump / lookBy: an analog stick (its
 //   push scales the walking speed) and drag-to-look. Pointer lock is only asked for by a mouse.
-// Replace the capsule with your own character; keep the distance-driven phase.
+// - UoH: the character is avatar.js (a low-poly person with a walk cycle). E (or the phone's bike button) hops on
+//   and off a bicycle: about twice walking pace, three times when sprinting, with a slower, leaning turn.
+// Keep the distance-driven phase.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { palette, solidMaterial, paint } from './look.js';
+import { solidMaterial } from './look.js';
+import { buildAvatar } from './avatar.js';
 import { inside, closest } from './geom.js';
 
 const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55, STEP = 0.25, CLIMB = 0.8;
+const RIDE = 8.5, RIDE_FAST = 13, RIDE_DIST = 5.6; // the bicycle: cruising and sprinting speed (m/s), camera distance
 
 export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = null }) {
   const groundAt = surfaceAt ? (x, z) => Math.max(heightAt(x, z), surfaceAt(x, z)) : heightAt;
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
-  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, stick: [0, 0], run: false, paused: false };
+  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, stick: [0, 0], run: false, paused: false, riding: false, speed: 0, t: 0 };
   const keys = new Set();
 
-  // character: body + head + a pack on the back (shows facing) merged into one mesh; two feet animate with the phase
-  const mat = solidMaterial();
-  const body = new THREE.Mesh(mergeGeometries([
-    paint(new THREE.CapsuleGeometry(0.3, 0.75, 4, 10).translate(0, 0.95, 0), palette.body),
-    paint(new THREE.SphereGeometry(0.22, 12, 8).translate(0, 1.68, 0), palette.body),
-    paint(new THREE.BoxGeometry(0.4, 0.45, 0.2).translate(0, 1.15, 0.3), palette.accent),
-  ]), mat);
-  const foot = () => new THREE.Mesh(paint(new THREE.BoxGeometry(0.16, 0.12, 0.3), palette.accent), mat);
-  const feet = [foot(), foot()];
-  const rig = new THREE.Group();
-  rig.add(body, ...feet);
+  // character: avatar.js (a person, and the bicycle they can ride)
+  const avatar = buildAvatar(solidMaterial()), rig = avatar.root;
 
   // ---- input
-  const jump = () => { if (st.ground && !st.paused) { st.vy = 5; st.ground = false; } };
+  const jump = () => { if (st.ground && !st.paused) { st.vy = st.riding ? 3.5 : 5; st.ground = false; } };
+  const ride = (on = !st.riding) => { if (st.paused) return st.riding; st.riding = on; st.speed = 0; return on; };
   const lookBy = (dx, dy) => { st.camYaw -= dx; st.camPitch = Math.min(0.9, Math.max(-1.2, st.camPitch - dy)); };
-  addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space') jump(); });
+  addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space') jump(); if (e.code === 'KeyE' && !e.repeat) ride(); });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
   // pointer lock can be refused (embedded frames, some phones): keep playing with the keys instead of throwing
@@ -88,7 +83,17 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
       push = Math.min(1, Math.hypot(st.stick[0], st.stick[1]));
     }
     const x0 = pos.x, z0 = pos.z;
-    if (move.lengthSq() > 0) {
+    st.t += dt;
+    if (st.riding) {
+      // the bicycle: speed eases up and down, and it rolls where it faces, turning toward the input like a bike
+      const target = move.lengthSq() > 0 ? (st.sprint ? RIDE_FAST : RIDE * push) : 0;
+      st.speed += (target - st.speed) * Math.min(1, dt * (target > st.speed ? 1.6 : 2.5));
+      if (move.lengthSq() > 0) {
+        const want = Math.atan2(-move.x, -move.z);
+        st.yaw += Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw)) * Math.min(1, dt * 3.5);
+      }
+      pos.x += -Math.sin(st.yaw) * st.speed * dt; pos.z += -Math.cos(st.yaw) * st.speed * dt;
+    } else if (move.lengthSq() > 0) {
       move.normalize().multiplyScalar((st.sprint ? SPRINT : WALK * push) * dt);
       pos.add(move);
       const want = Math.atan2(-move.x, -move.z); // turn toward where it walks
@@ -113,23 +118,22 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
     // step phase by distance: one full cycle per two strides
     const moved = Math.hypot(pos.x - x0, pos.z - z0);
     st.phase = (st.phase + moved / (STRIDE * (st.sprint ? 1.6 : 1) * 2)) % 1;
-    const swing = Math.sin(st.phase * Math.PI * 2) * Math.min(1, moved / dt / WALK);
+    if (st.riding && moved < 0.5 * st.speed * dt) st.speed = moved / dt; // ran into something: lose the speed
     rig.position.copy(pos);
     rig.rotation.y = st.yaw;
-    body.position.y = st.ground ? Math.abs(swing) * 0.05 : 0;
-    feet.forEach((f, i) => { const s = i ? swing : -swing; f.position.set(i ? 0.13 : -0.13, 0.06 + Math.max(0, s) * 0.12, -s * 0.32); });
+    avatar.pose({ phase: st.phase, speed: Math.min(1.4, moved / dt / WALK), ground: st.ground, riding: st.riding, moved, t: st.t });
 
     // camera: orbit the pivot, pull in when blocked
     const pivot = new THREE.Vector3(pos.x, pos.y + EYE, pos.z);
     const dir = new THREE.Vector3(Math.sin(st.camYaw) * Math.cos(st.camPitch), -Math.sin(st.camPitch), Math.cos(st.camYaw) * Math.cos(st.camPitch));
-    const want = DIST * (st.sprint ? 1.12 : 1);
+    const want = (st.riding ? RIDE_DIST : DIST) * (st.sprint ? 1.12 : 1);
     let free = want;
     for (let t = 0.3; t <= want; t += 0.25) { const p = pivot.clone().addScaledVector(dir, t); if (solid(p.x, p.y, p.z)) { free = Math.max(0.3, t - 0.3); break; } }
     st.camDist = free < st.camDist ? free : st.camDist + (free - st.camDist) * Math.min(1, dt * 3);
     camera.position.copy(pivot).addScaledVector(dir, st.camDist);
     rig.visible = st.camDist > 1.2; // pressed against a wall: don't fill the screen with the back of the character
     camera.lookAt(pivot);
-    const fov = (camera.aspect < 1 ? 75 : 55) + (st.sprint && moved > 0 ? 4 : 0);
+    const fov = (camera.aspect < 1 ? 75 : 55) + (st.sprint && moved > 0 ? 4 : 0) + (st.riding ? Math.min(6, st.speed * 0.45) : 0);
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
   }
 
@@ -141,6 +145,6 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
     setMove(x, y) { st.stick[0] = x; st.stick[1] = y; },
     setRun(on) { st.run = on; },
     setPaused(on) { st.paused = on; if (on) keys.clear(); },
-    jump, lookBy,
+    jump, lookBy, ride,
   };
 }

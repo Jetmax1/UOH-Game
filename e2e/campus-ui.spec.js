@@ -66,3 +66,21 @@ test('discovery book: reaching a place finds it, the book shows it, and it is re
   await page.waitForFunction(() => window.toolkit, null, { timeout: 60_000 });
   expect(await page.evaluate(() => [...window.toolkit.discovery.found])).toEqual(['igm_library']);
 });
+
+test('E hops on the bicycle: about twice walking pace, and E hops off again', async ({ page }) => {
+  await page.goto(URL + '?title=0');
+  await page.waitForFunction(() => window.toolkit, null, { timeout: 60_000 });
+  const run = (riding) => page.evaluate((r) => {
+    const t = window.toolkit, P = t.player;
+    t.go(560, -760); P.look(2.2, -0.08); P.ride(r); t.step(2);
+    const a = { x: P.pos.x, z: P.pos.z };
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); t.step(150); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
+    return Math.hypot(P.pos.x - a.x, P.pos.z - a.z);
+  }, riding);
+  const walked = await run(false), rode = await run(true);
+  expect(rode).toBeGreaterThan(walked * 1.6);
+  await page.keyboard.press('KeyE');
+  expect(await page.evaluate(() => window.toolkit.player.state.riding)).toBe(false);
+  await page.keyboard.press('KeyE');
+  expect(await page.evaluate(() => window.toolkit.player.state.riding)).toBe(true);
+});

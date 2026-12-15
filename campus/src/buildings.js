@@ -18,11 +18,11 @@ const SMALL = new Set(['house', 'detached', 'semidetached_house', 'terrace', 'bu
 // Per vertex: position, normal, color, aFac (u along the wall, v above the pad, wall top above the pad, kind),
 // aStyle (floor height, window width, bay width, span of whole bays). kind 0 = roof, 1 = facade, 2 = plain wall.
 class Batch {
-  constructor() { this.P = []; this.N = []; this.C = []; this.F = []; this.S = []; }
+  constructor() { this.P = []; this.N = []; this.C = []; this.F = []; this.S = []; this.A = []; this.acc = [0, 0, 0, 0]; } // acc: the building's accent rgb + floor bands (UoH polish)
   tri(verts, n, col, fac = [], style = NO_STYLE) { // verts: [[x, y, z], [u, v]?]
     for (const [p, uv] of verts) {
       this.P.push(...p); this.N.push(...n); this.C.push(...col);
-      this.F.push(uv ? uv[0] : 0, uv ? uv[1] : 0, fac[0] ?? 0, fac[1] ?? 0); this.S.push(...style);
+      this.F.push(uv ? uv[0] : 0, uv ? uv[1] : 0, fac[0] ?? 0, fac[1] ?? 0); this.S.push(...style); this.A.push(...this.acc);
     }
   }
   quad(a, b, c, d, n, col, fac, style) { this.tri([a, b, c, a, c, d], n, col, fac, style); }
@@ -33,6 +33,7 @@ class Batch {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3));
     g.setAttribute('aFac', new THREE.Float32BufferAttribute(this.F, 4));
     g.setAttribute('aStyle', new THREE.Float32BufferAttribute(this.S, 4));
+    g.setAttribute('aAccent', new THREE.Float32BufferAttribute(this.A, 4));
     g.computeBoundingSphere();
     return new THREE.Mesh(g, material);
   }
@@ -118,10 +119,13 @@ function pitchedRoof(B, box, shape, eave, rise, wallCol, roofCol, base) {
 export function buildBuildings(data, heightAt, skip = new Set()) {
   const chunks = new Map(), grid = new Grid(16), records = [];
   let extruded = 0;
-  // UoH: each building picks one wall family (palette.walls: [hex, weight]) by a stable hash of its id
-  const families = (palette.walls || [[palette.wall, 1]]).map(([hex, w]) => { const hsl = {}; new THREE.Color(hex).getHSL(hsl); return [hsl, w]; });
+  // UoH: each building picks one colour scheme (palette.schemes: [wall, accent, bands, weight]) by a stable hash of
+  // its id; without schemes, a plain wall family (palette.walls: [hex, weight])
+  const families = palette.schemes?.length
+    ? palette.schemes.map(([hex, acc, bands, w]) => { const hsl = {}; new THREE.Color(hex).getHSL(hsl); return [{ hsl, acc: [...new THREE.Color(acc).toArray(), bands] }, w]; })
+    : (palette.walls || [[palette.wall, 1]]).map(([hex, w]) => { const hsl = {}; new THREE.Color(hex).getHSL(hsl); return [{ hsl, acc: [0, 0, 0, 0] }, w]; });
   const totalW = families.reduce((s, f) => s + f[1], 0);
-  const familyOf = id => { let t = hash(id + 'family') * totalW; for (const [hsl, w] of families) { if ((t -= w) <= 0) return hsl; } return families[0][0]; };
+  const familyOf = id => { let t = hash(id + 'family') * totalW; for (const [f, w] of families) { if ((t -= w) <= 0) return f; } return families[0][0]; };
   for (const b of data.buildings) {
     const rings = b.rings.map(toPts), outer = rings[0];
     // level pad: median ground along the outline (sampled every ~4 m)
@@ -143,7 +147,8 @@ export function buildBuildings(data, heightAt, skip = new Set()) {
     const key = `${Math.floor((x0 + x1) / 2 / CHUNK)},${Math.floor((z0 + z1) / 2 / CHUNK)}`;
     if (!chunks.has(key)) chunks.set(key, new Batch());
     const B = chunks.get(key), j = hash(b.id);
-    const hsl = familyOf(b.id);
+    const fam = familyOf(b.id), hsl = fam.hsl;
+    B.acc = SMALL.has(b.kind) ? [fam.acc[0], fam.acc[1], fam.acc[2], 0] : fam.acc; // houses and sheds: no floor bands
     const wall = new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l + (j - 0.5) * 2 * palette.wallJitter).toArray();
     // facade grammar: floor height from levels, window size and rhythm varied per building
     const small = SMALL.has(b.kind), fh = b.lv ? Math.min(5, Math.max(2.8, (b.h - 1.5) / b.lv)) : small ? 2.9 : 3.6;
@@ -183,30 +188,39 @@ function buildingMaterial() {
     vertexColors: true,
     uniforms: { ...U, uTrim: { value: new THREE.Color(palette.trim) }, uBase: { value: new THREE.Color(palette.base) }, uGlass: { value: new THREE.Color(palette.glass) } },
     vertexShader: /* glsl */`
-      attribute vec4 aFac, aStyle;
-      varying vec3 vWorld, vN, vCol; varying vec4 vFac, vStyle;
+      attribute vec4 aFac, aStyle, aAccent;
+      varying vec3 vWorld, vN, vCol; varying vec4 vFac, vStyle, vAcc;
       void main() {
-        vWorld = position; vN = normal; vCol = color; vFac = aFac; vStyle = aStyle;
+        vWorld = position; vN = normal; vCol = color; vFac = aFac; vStyle = aStyle; vAcc = aAccent;
         gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
       uniform vec3 uTrim, uBase, uGlass, uSkyMid;
-      varying vec3 vWorld, vN, vCol; varying vec4 vFac, vStyle;
+      varying vec3 vWorld, vN, vCol; varying vec4 vFac, vStyle, vAcc;
       void main() {
         vec3 n = normalize(vN), col = vCol;
         float u = vFac.x, v = vFac.y, top = vFac.z, kind = vFac.w;
+        // UoH (polish): the building's accent colour (none: the plain trim and base)
+        bool hasAcc = dot(vAcc.rgb, vec3(1.0)) > 0.0;
+        vec3 acc = hasAcc ? vAcc.rgb : uTrim, plinth = hasAcc ? mix(uBase, vAcc.rgb, 0.55) : uBase;
         if (kind > 0.5) {
           float fw = max(fwidth(u), fwidth(v)) + 1e-4;
           float detail = 1.0 - smoothstep(0.12, 0.5, fw);                 // fade fine lines out with distance
-          col = mix(col, uBase, 1.0 - smoothstep(0.55 - fw, 0.55 + fw, v)); // base course
+          col = mix(col, plinth, 1.0 - smoothstep(0.7 - fw, 0.7 + fw, v)); // plinth
           if (kind < 1.5) {
-            col = mix(col, uTrim, smoothstep(top - 0.5 - fw, top - 0.5 + fw, v)); // cornice band
+            col = mix(col, acc, smoothstep(top - 0.7 - fw, top - 0.7 + fw, v)); // cornice band
             float fh = vStyle.x, ww = vStyle.y, bay = vStyle.z, span = vStyle.w;
             float fl = floor(v / fh), fy = v - fl * fh;
+            // painted slab bands at every floor (schemes with bands), below the cornice
+            float band = vAcc.a * smoothstep(fh - 0.42 - fw, fh - 0.42 + fw, fy) * step(0.7, v) * (1.0 - smoothstep(top - 1.2 - fw, top - 1.2 + fw, v));
+            col = mix(col, acc, band);
             col *= 1.0 - 0.08 * detail * step(0.5, fl) * (1.0 - smoothstep(0.05, 0.05 + fw, abs(fy - 0.06))); // floor lines
             float wh = fh * 0.52, cx = (fract(u / bay) - 0.5) * bay;
             vec2 q = abs(vec2(cx, fy - fh * 0.3 - wh * 0.5)) - vec2(ww, wh) * 0.5;
             float d = max(q.x, q.y), on = step(0.0, u) * step(u, span) * step(0.6, v) * step(v, top - 0.9);
+            // a concrete sunshade (chajja) over each window, with its shadow just below it
+            float wt = fh * 0.3 + wh, ok = on * step(abs(cx), ww * 0.5 + 0.3);
+            col *= 1.0 - 0.28 * detail * ok * step(wt + 0.02, fy) * step(fy, wt + 0.2);
             float glass = (1.0 - smoothstep(-fw, fw, d)) * on, frame = (1.0 - smoothstep(-fw, fw, d - 0.1)) * on - glass;
             vec3 g = mix(uGlass, uSkyMid, 0.3 * pow(1.0 - abs(dot(n, normalize(cameraPosition - vWorld))), 2.0));
             vec3 near = mix(mix(col, uTrim, frame), g, glass);

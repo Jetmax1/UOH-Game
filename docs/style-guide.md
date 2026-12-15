@@ -67,6 +67,14 @@ Neem, rain trees and cluster figs: broad, dense, olive-green crowns on dark red-
 | Narrow tall trees | `#4f6a3a` |
 | Trunks | `#5c3b2b` |
 
+## Streets, lawns and colour (polish, 2026-12-15)
+
+**Building colour.** Every ordinary building picks one of eight schemes (`palette.schemes`: wall, accent, floor bands, weight) by its id: cream with terracotta bands, white with a blue-grey cornice, pale yellow with maroon bands, buff with brown, red brick with white bands, peach with white bands, light grey with brick red, granite with light trim. The accent paints the cornice and tints the plinth; schemes with bands also get a painted slab band at every floor (not on houses and sheds). Every window has a concrete sunshade (chajja) over it. Landmarks keep their own colours.
+
+**Streets.** Roads 6 m and wider have a 1.8 m pavement on each side and a light kerb line. Markings, drawn on the near ground only: a dashed white centre line on roads 7 to 9.9 m, white edge lines from 8 m, and on the widest roads (10 m and up) a planted median with kerbs instead of a centre line. Roads 7 m and wider have street lamps every ~36 m, alternating sides, on the pavement, never on another road's carriageway (`streets.js`).
+
+**Greenery.** Buildings of 150 m² and more sit in a 7 m tended lawn with a soft edge; lake shores have a 9 m belt of grass and reeds. Roads 6 m and wider are lined with trees on both sides every ~15 m, with gaps; about one in six is flowering (gulmohar orange, amaltas yellow, jacaranda purple, tabebuia pink). These are placed by the game to give the campus its tree-lined feel, not surveyed.
+
 ## Rocks and scrub
 
 The campus sits on Deccan granite: rounded, weathered boulders piled into tors, often one balanced on another, broad low "whaleback" domes, and boulder fields with low scrub between them. The climbers' rocks (Mushroom Rock, Cone Rock complex, Horizon Rock and others in the research notes) are landmarks for step 3. Everything here is generic.
@@ -85,6 +93,12 @@ The campus sits on Deccan granite: rounded, weathered boulders piled into tors, 
 ## Distance and haze
 
 Fog density 0.00025 (phones 0.0003): about 22% at 1 km and 50% at 3 km, capped at 85%. Anything drawn only to a set distance (trees, rocks, scrub) must use `solidMaterial({ far })`, which dissolves it over the last 15% of that distance; never just switch a mesh off where the player can see it. The ground near the player is a sharp texture (4 px/m) that follows them; new ground markings must be painted by `paintRect()` in `ground.js` so both ground layers show them.
+
+## The player and the bicycle (2026-12-15)
+
+The player is a low-poly student of our own design (`campus/src/avatar.js`): about 1.75 m, warm brown skin, short dark hair, a teal T-shirt, navy trousers, white trainers and a mustard backpack. Simple faceted shapes, no textures, the same two-tone light as the world. The walk cycle is driven by the distance walked (knees bend, arms swing opposite the legs), with a breathing idle and a tuck in the air. Never copy another game's character.
+
+The bicycle is a plain red roadster with spoked wheels that roll with distance and a crank the feet stay on (two-bone IK). E on a keyboard, or the 🚲 button on a phone, hops on and off anywhere. On the bike: 8.5 m/s cruising, 13 m/s sprinting (walking is 4.2), speed eases up and down, it turns more slowly and leans forward, and the camera pulls back a little and widens with speed. Running into something stops it.
 
 ## Interface
 

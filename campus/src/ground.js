@@ -7,29 +7,95 @@
 // grow (paths, roads, water, pitches, paving); trees.js asks it through blocked(x, z).
 import * as THREE from 'three';
 import { palette } from './look.js';
-import { toPts, rng } from './geom.js';
+import { toPts, rng, area } from './geom.js';
 
 const AREA_ORDER = ['grass', 'park', 'wood', 'pitch', 'paving', 'water'];
 const NO_TREES = new Set(['pitch', 'paving', 'water']);
 
-function paint(ctx, data, rect, s, mask) {
+// UoH (polish): everything paint() draws, converted to points once, each with a bounding box so the near ground's
+// repaints skip what is off its square.
+function prep(data) {
+  const box = pts => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of pts) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); } return [x0, z0, x1, z1]; };
+  const areas = data.areas.map(a => { const rings = a.rings.map(toPts); return { k: a.k, rings, box: box(rings[0]) }; });
+  const paths = data.paths.map(p => { const pts = toPts(p.p); return { k: p.k, w: p.w, pts, box: box(pts) }; });
+  const lawns = (data.buildings || []).map(b => toPts(b.rings[0])).filter(r => Math.abs(area(r)) >= (palette.lawnMinArea ?? 150)).map(r => ({ pts: r, box: box(r) }));
+  return { areas, paths, lawns };
+}
+
+// Miter offset of an open polyline by d metres (left of travel is +d), for lane lines.
+function offsetLine(pts, d) {
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    let nx = -(b[1] - a[1]), nz = b[0] - a[0]; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
+    let k = d;
+    if (i > 0 && i < pts.length - 1) { // miter at corners, capped so hairpins don't spike
+      const u = [p[0] - a[0], p[1] - a[1]], lu = Math.hypot(...u) || 1, m = (-(u[1] / lu)) * nx + (u[0] / lu) * nz;
+      k = d / Math.max(0.5, m);
+    }
+    return [p[0] + nx * k, p[1] + nz * k];
+  });
+}
+
+const pavementOf = w => (w >= 6 ? palette.pavementWidth ?? 0 : 0);
+
+function paint(ctx, P, rect, s, mask) {
   const { x0, z0 } = rect, X = x => (x - x0) * s, Z = z => (z - z0) * s;
+  const cw = ctx.canvas.width / s, ch = ctx.canvas.height / s, pad = 30;
+  const on = b => b[2] >= x0 - pad && b[0] <= x0 + cw + pad && b[3] >= z0 - pad && b[1] <= z0 + ch + pad;
   const ring = r => { ctx.moveTo(X(r[0][0]), Z(r[0][1])); for (const p of r) ctx.lineTo(X(p[0]), Z(p[1])); ctx.closePath(); };
+  const line = pts => { ctx.beginPath(); ctx.moveTo(X(pts[0][0]), Z(pts[0][1])); for (const q of pts) ctx.lineTo(X(q[0]), Z(q[1])); ctx.stroke(); };
+  ctx.lineCap = ctx.lineJoin = 'round';
+  // UoH (polish): tended lawns around the larger buildings, under everything else (paving, water and roads win),
+  // with a soft outer edge
+  if (!mask && palette.lawn) {
+    const lw = palette.lawnWidth ?? 7;
+    for (const [w, alpha] of [[lw + 4, 0.4], [lw, 1]]) {
+      ctx.globalAlpha = alpha; ctx.fillStyle = ctx.strokeStyle = palette.lawn; ctx.lineWidth = 2 * w * s;
+      for (const l of P.lawns) if (on(l.box)) { ctx.beginPath(); ring(l.pts); ctx.stroke(); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  // UoH (polish): a green belt of grass and reeds along every lake shore, painted before the water covers its inner half
+  if (!mask && palette.shore) {
+    ctx.strokeStyle = palette.shore;
+    for (const [w, alpha] of [[(palette.shoreWidth ?? 10) + 6, 0.35], [palette.shoreWidth ?? 10, 1]]) {
+      ctx.globalAlpha = alpha; ctx.lineWidth = 2 * w * s;
+      for (const a of P.areas) if (a.k === 'water' && on(a.box)) { ctx.beginPath(); a.rings.forEach(ring); ctx.stroke(); }
+    }
+    ctx.globalAlpha = 1;
+  }
   for (const k of AREA_ORDER) {
     if (mask && !NO_TREES.has(k)) continue;
     ctx.fillStyle = mask ? '#fff' : palette[k];
-    for (const a of data.areas) if (a.k === k) { ctx.beginPath(); a.rings.map(toPts).forEach(ring); ctx.fill('evenodd'); }
+    for (const a of P.areas) if (a.k === k && on(a.box)) { ctx.beginPath(); a.rings.forEach(ring); ctx.fill('evenodd'); }
   }
-  ctx.lineCap = ctx.lineJoin = 'round';
+  const roads = P.paths.filter(p => p.k === 'road' && on(p.box));
+  if (!mask) { // UoH (polish): pavements on both sides of the bigger roads, then a light kerb line, then the asphalt
+    ctx.strokeStyle = palette.pavement || palette.paving;
+    for (const p of roads) if (pavementOf(p.w)) { ctx.lineWidth = (p.w + 2 * pavementOf(p.w)) * s; line(p.pts); }
+    ctx.strokeStyle = palette.kerb || palette.paving;
+    for (const p of roads) { ctx.lineWidth = (p.w + 0.5) * s; line(p.pts); }
+  }
   for (const k of ['road', 'path', 'steps']) {
     ctx.strokeStyle = mask ? '#fff' : palette[k];
-    for (const p of data.paths) if (p.k === k) {
-      const pts = toPts(p.p);
-      ctx.lineWidth = (p.w + (mask ? 2 : 0)) * s;
-      ctx.beginPath(); ctx.moveTo(X(pts[0][0]), Z(pts[0][1]));
-      for (const q of pts) ctx.lineTo(X(q[0]), Z(q[1]));
-      ctx.stroke();
+    for (const p of P.paths) if (p.k === k && on(p.box)) {
+      ctx.lineWidth = (p.w + (mask ? 2 + 2 * (k === 'road' ? pavementOf(p.w) : 0) : 0)) * s;
+      line(p.pts);
     }
+  }
+  // UoH (polish): road markings, only where the ground is sharp enough to show them (the near ground, >= 2 px/m)
+  if (!mask && s >= 2) {
+    ctx.lineCap = 'butt';
+    for (const p of roads) {
+      if (p.w >= 10) { // the widest roads: a planted median with kerbs, and white edge lines
+        ctx.strokeStyle = palette.kerb; ctx.lineWidth = 1.5 * s; line(p.pts);
+        ctx.strokeStyle = palette.median || palette.grass; ctx.lineWidth = 1.0 * s; line(p.pts);
+      } else if (p.w >= 7) { // a dashed white centre line
+        ctx.strokeStyle = palette.marking; ctx.lineWidth = 0.2 * s; ctx.setLineDash([3 * s, 4.5 * s]); line(p.pts); ctx.setLineDash([]);
+      }
+      if (p.w >= 8) { ctx.strokeStyle = palette.marking; ctx.lineWidth = 0.15 * s; for (const d of [-1, 1]) line(offsetLine(p.pts, d * (p.w / 2 - 0.45))); }
+    }
+    ctx.lineCap = 'round';
   }
 }
 
@@ -45,7 +111,7 @@ function worldDabs(field) {
 }
 
 /** Paints the world rectangle (x0, z0, w, d) at s pixels per metre into ctx (whose canvas is w*s by d*s). */
-function paintRect(ctx, data, dabs, rect, s, seed) {
+function paintRect(ctx, P, dabs, rect, s, seed) {
   const { width: cw, height: ch } = ctx.canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = palette.ground; ctx.fillRect(0, 0, cw, ch);
@@ -59,7 +125,7 @@ function paintRect(ctx, data, dabs, rect, s, seed) {
   // UoH: very large soft patches in the palette's ground colours (laterite showing through, dry grass) on the bare
   // ground only, before lawns, water and roads cover it
   soft(dabs.patches);
-  paint(ctx, data, rect, s, false);
+  paint(ctx, P, rect, s, false);
   soft(dabs.shades); // faint big variation, so the palette still reads
   // fine grain: one faint dab per 120 px; random, which looks the same at any scale
   const r = rng(seed);
@@ -70,11 +136,11 @@ function paintRect(ctx, data, dabs, rect, s, seed) {
 }
 
 export function paintGround(data, field, renderer, { nearSize = 2048, nearScale = 4, max = 4096 } = {}) {
-  const dabs = worldDabs(field);
+  const dabs = worldDabs(field), P = prep(data);
   const s = Math.min(2, max / Math.max(field.W, field.D)); // pixels per metre (UoH: ~0.8 over the 5 km campus; phones half)
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(field.W * s); canvas.height = Math.ceil(field.D * s);
-  paintRect(canvas.getContext('2d'), data, dabs, { x0: field.x0, z0: field.z0 }, s, 3);
+  paintRect(canvas.getContext('2d'), P, dabs, { x0: field.x0, z0: field.z0 }, s, 3);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -99,7 +165,7 @@ export function paintGround(data, field, renderer, { nearSize = 2048, nearScale 
       const x0 = cx - span / 2, z0 = cz - span / 2;
       if (!force && near.paints && x0 === near.rect.x0 && z0 === near.rect.z0) return false;
       const t0 = performance.now();
-      paintRect(nctx, data, dabs, { x0, z0 }, nearScale, 11);
+      paintRect(nctx, P, dabs, { x0, z0 }, nearScale, 11);
       near.rect = { x0, z0, w: span, d: span };
       near.texture.needsUpdate = true;
       near.paints++; near.ms = performance.now() - t0;
@@ -113,7 +179,7 @@ export function paintGround(data, field, renderer, { nearSize = 2048, nearScale 
   const m = document.createElement('canvas');
   m.width = Math.ceil(field.W * ms); m.height = Math.ceil(field.D * ms);
   const mc = m.getContext('2d', { willReadFrequently: true });
-  paint(mc, data, field, ms, true);
+  paint(mc, P, field, ms, true);
   const px = mc.getImageData(0, 0, m.width, m.height).data;
   const mw = m.width, mh = m.height; m.width = m.height = 1; // the pixels are copied out; free the canvas
   const blocked = (x, z) => {
