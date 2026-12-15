@@ -48,3 +48,7 @@ blob-report/
 
 # 3D campus game build output
 dist-campus/
+
+# map refresh: a local Python env and the big OSM extract (tools/map3d/extract-campus.py)
+tools/map3d/.venv/
+tools/map3d/.cache/

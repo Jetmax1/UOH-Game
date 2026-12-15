@@ -29,7 +29,7 @@ export function makeHeightField(t) {
 
 // The terrain mesh, textured with the painted ground canvas (ground.js) in world space, plus an apron out to the
 // horizon so the edge of the data never shows as a cliff against the sky.
-export function buildTerrain(field, groundTex) {
+export function buildTerrain(field, groundTex, near = null) {
   const { grid, x0, z0, W, D, sx, sz, cx, cz } = field;
   const pos = [], idx = [];
   for (let j = 0; j <= sz; j++) for (let i = 0; i <= sx; i++) {
@@ -61,17 +61,22 @@ export function buildTerrain(field, groundTex) {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...U, uMap: { value: groundTex }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) } },
+    uniforms: { ...U, uMap: { value: groundTex }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) },
+      uNear: { value: near?.texture || groundTex }, uNearRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uNearOn: { value: 0 } },
     vertexShader: /* glsl */`
       varying vec3 vWorld, vN;
       void main() { vWorld = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
-      uniform sampler2D uMap; uniform vec4 uRect; uniform vec3 uEdge;
+      uniform sampler2D uMap, uNear; uniform vec4 uRect, uNearRect; uniform vec3 uEdge; uniform float uNearOn;
       varying vec3 vWorld, vN;
       void main() {
         vec2 uv = (vWorld.xz - uRect.xy) / uRect.zw;
         bool off = any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)));
         vec3 albedo = off ? uEdge : texture2D(uMap, vec2(uv.x, 1.0 - uv.y)).rgb;
+        // the sharp near ground (ground.js), faded in over the outer 12% of its square so its edge never shows
+        vec2 nv = (vWorld.xz - uNearRect.xy) / uNearRect.zw;
+        float w = uNearOn * smoothstep(0.0, 0.12, min(min(nv.x, 1.0 - nv.x), min(nv.y, 1.0 - nv.y)));
+        if (w > 0.0 && !off) albedo = mix(albedo, texture2D(uNear, vec2(nv.x, 1.0 - nv.y)).rgb, w);
         gl_FragColor = vec4(fog(twoTone(albedo, normalize(vN), 1.0), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
@@ -79,5 +84,13 @@ export function buildTerrain(field, groundTex) {
   const mesh = new THREE.Mesh(geo, mat);
   const group = new THREE.Group();
   group.add(mesh);
+  // UoH: move the near ground with the camera (call every frame; it repaints only after a quarter of its width)
+  group.userData.update = (pos) => {
+    if (!near?.update) return;
+    if (!near.update(pos.x, pos.z)) return;
+    const r = near.rect; mat.uniforms.uNearRect.value.set(r.x0, r.z0, r.w, r.d);
+    if (near.paints === 1) mat.uniforms.uNearOn.value = 1;
+  };
+  group.userData.material = mat; // toolkit.terrain: uNearOn 0/1 compares with and without the near ground
   return group;
 }

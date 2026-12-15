@@ -73,7 +73,8 @@ export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
   }
 
   // one InstancedMesh per prototype per cell
-  const protos = prototypes(), material = solidMaterial(), cells = new Map();
+  const FAR = palette.treeFar ?? 1600; // UoH: shorter on the 5 km campus map and on phones (main.js); trees dissolve before it
+  const protos = prototypes(), material = solidMaterial({ far: FAR }), cells = new Map();
   for (const p of pts) {
     const k = `${Math.floor(p[0] / CELL)},${Math.floor(p[1] / CELL)}`;
     if (!cells.has(k)) cells.set(k, [[], []]);
@@ -97,7 +98,6 @@ export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
     triangles += list.length * protos[kind].attributes.position.count / 3;
     group.add(mesh);
   });
-  const FAR = palette.treeFar ?? 1600; // UoH: shorter on the 5 km campus map and on phones (main.js); fog hides the rest
   const update = cam => { for (const m of group.children) m.visible = m.boundingSphere.center.distanceTo(cam) - m.boundingSphere.radius < FAR; };
   return { group, update, stats: { trees: pts.length, drawCalls: group.children.length, triangles } };
 }

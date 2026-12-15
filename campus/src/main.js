@@ -18,7 +18,7 @@ import { installDiscovery } from './discovery.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { toPts, inside, area } from './geom.js';
-import { palette, LOW } from './look.js';
+import { palette, LOW, U } from './look.js';
 
 const $ = id => document.getElementById(id);
 const bar = (p, text) => { $('bar').style.transform = `scaleX(${p})`; if (text) $('status').textContent = text; };
@@ -44,7 +44,7 @@ async function main() {
   const params = new URLSearchParams(location.search), name = params.get('data') || 'uoh_campus';
   // UoH: phones get shorter draw distances and a capped pixel ratio (look.js LOW). ?quality=low|high overrides.
   const quality = params.get('quality') || (matchMedia('(pointer: coarse)').matches ? 'low' : 'high');
-  if (quality === 'low') Object.assign(palette, LOW);
+  if (quality === 'low') { Object.assign(palette, LOW); U.uFog.value.set(...palette.fog); } // U was built before LOW
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
   const credits = data.credits || [];
@@ -61,8 +61,9 @@ async function main() {
 
   bar(0.45, 'Terrain and ground'); await tick();
   const field = makeHeightField(data.terrain), { heightAt } = field;
-  const ground = paintGround(data, field, renderer);
-  scene.add(buildTerrain(field, ground.texture));
+  const ground = paintGround(data, field, renderer, { nearSize: palette.nearSize ?? 2048, nearScale: palette.nearScale ?? 4, max: palette.groundMax ?? 4096 });
+  const terrain = buildTerrain(field, ground.texture, ground.near);
+  scene.add(terrain);
 
   bar(0.6, 'Buildings'); await tick();
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
@@ -127,16 +128,17 @@ async function main() {
       const x = 40 + Math.cos(orbit) * 420, z = 20 + Math.sin(orbit) * 420;
       camera.position.set(x, heightAt(x, z) + 150, z); camera.lookAt(40, heightAt(40, 20) + 10, 20);
     }
-    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position);
+    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); terrain.userData.update(camera.position);
     place(performance.now());
     if (started && ui.state === 'play') discovery.update(performance.now());
     renderer.render(scene, camera);
   };
-  const info = { name, quality, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats };
+  const info = { name, quality, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
   window.toolkit.ui = ui;       // ui.start() skips the title from a script
   window.toolkit.discovery = discovery;
+  window.toolkit.terrain = terrain;
   console.info('toolkit: built', info);
 
   let last = performance.now();

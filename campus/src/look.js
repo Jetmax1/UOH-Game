@@ -9,7 +9,8 @@ import * as THREE from 'three';
 
 // Lighter settings for phones (main.js applies them when the device is touch-first or ?quality=low). Draw distances
 // only: what is near the player looks the same everywhere.
-export const LOW = { treeFar: 650, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5 };
+export const LOW = { treeFar: 650, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048,
+  fog: [0.0003, 0.00005, 1 / 40, 0.85] }; // trees stop at 650 m on phones: a little more haze
 
 export const palette = {
   // UoH: a clear Deccan winter morning on a red-earth campus. Every value comes from docs/style-guide.md; change the
@@ -46,7 +47,7 @@ export const palette = {
   sunTint: [1.0, 0.96, 0.89],             // lit = albedo * sunTint
   shadeMul: [0.63, 0.66, 0.76],           // shade = albedo * shadeMul (cool sky, a little warmer than the default)
   bounce: [0.10, 0.06, 0.03],             // warm light bounced off the red earth onto walls
-  fog: [0.00012, 0.00005, 1 / 40, 0.85],  // lighter than the toolkit default: the map is ~5 km across
+  fog: [0.00025, 0.00005, 1 / 40, 0.85],  // step 7: ~22% at 1 km, ~50% at 3 km; hides where trees stop, keeps the campus legible from the air
   fogDesat: 0.12,
 };
 
@@ -104,9 +105,13 @@ vec3 fog(vec3 col, vec3 wp) {
 // One shared material for anything coloured per vertex (trees, the player, hand-built landmarks). Instanced meshes
 // with instance colours multiply them in where the vertex attribute aTint says so. Share it: a new ShaderMaterial
 // per object costs a program switch.
-export function solidMaterial() {
+// UoH (step 7): solidMaterial({ far }) dissolves the object over the last 15% before `far` metres (a screen-door
+// dither), so trees and rocks drawn to a set distance fade out instead of popping. Materials with the same `far`
+// setting share one program.
+export function solidMaterial({ far = 0 } = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...U },
+    uniforms: { ...U, uFar: { value: far } },
+    defines: far ? { FADE: 1 } : {},
     vertexColors: true,
     vertexShader: /* glsl */`
       varying vec3 vCol, vN, vWorld;
@@ -128,7 +133,12 @@ export function solidMaterial() {
       }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
       varying vec3 vCol, vN, vWorld;
+      uniform float uFar;
       void main() {
+        #ifdef FADE
+        float k = smoothstep(uFar * 0.85, uFar, distance(vWorld, cameraPosition));
+        if (k > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < k) discard;
+        #endif
         gl_FragColor = vec4(fog(twoTone(vCol, normalize(vN), 1.0), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,

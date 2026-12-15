@@ -82,6 +82,10 @@ The campus sits on Deccan granite: rounded, weathered boulders piled into tors, 
 
 **You can climb them.** The player stands on exactly the drawn surface (a height map read off each boulder shape: median error 3 cm, 95% within 0.21 m). Walks up gentle granite and small ledges; steeper rock blocks like a wall and is climbed by jumping from boulder to boulder. The campus has a climbing culture ("Sunday Climbers"), so this is worth keeping.
 
+## Distance and haze
+
+Fog density 0.00025 (phones 0.0003): about 22% at 1 km and 50% at 3 km, capped at 85%. Anything drawn only to a set distance (trees, rocks, scrub) must use `solidMaterial({ far })`, which dissolves it over the last 15% of that distance; never just switch a mesh off where the player can see it. The ground near the player is a sharp texture (4 px/m) that follows them; new ground markings must be painted by `paintRect()` in `ground.js` so both ground layers show them.
+
 ## Interface
 
 The game is **UOH Stories**. Its screens should feel like the campus, not like a generic game menu: warm paper, dark ink, and one red-earth accent.

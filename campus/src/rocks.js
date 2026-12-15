@@ -164,7 +164,7 @@ export function buildRocks(data, heightAt, buildings, ground) {
   // ---- meshes: per 250 m cell, one InstancedMesh per kind. Big boulders have two levels of detail that share one
   // set of instances; small boulders and scrub are only drawn near (most of the count, little of the view).
   const far = [boulder(1, 1), boulder(2, 1), boulder(3, 1)], bush = scrub();
-  const material = solidMaterial();
+  const material = solidMaterial({ far: ROCK_FAR }), smallMat = solidMaterial({ far: SMALL_FAR }), scrubMat = solidMaterial({ far: SCRUB_FAR });
   const group = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   const col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
   const granite = (palette.granite || ['#a59c92']).map(c => new THREE.Color(c)), scrubCols = (palette.scrub || ['#6e6f3f']).map(c => new THREE.Color(c));
@@ -178,7 +178,7 @@ export function buildRocks(data, heightAt, buildings, ground) {
   for (const lists of cells.values()) lists.forEach((list, kind) => {
     if (!list.length) return;
     const shape = kind % 3, geo = kind < 3 ? near[shape] : kind < 6 ? far[shape] : bush;
-    const mesh = new THREE.InstancedMesh(geo, material, list.length);
+    const mesh = new THREE.InstancedMesh(geo, kind < 3 ? material : kind < 6 ? smallMat : scrubMat, list.length);
     list.forEach((b, i) => {
       if (kind < 6) {
         q.setFromEuler(e.set(b.tilt, b.a, b.tilt * 0.5));
