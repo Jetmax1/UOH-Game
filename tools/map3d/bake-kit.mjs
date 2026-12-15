@@ -23,7 +23,7 @@
  *
  * Offline. Usage: npm run campus:data  (or node tools/map3d/bake-kit.mjs --area north_core)
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { project, unproject } from '../../src/render3d/geo.js';
@@ -35,6 +35,7 @@ const OSM_DIR = join(ROOT, 'research_notes', 'UoH campus game design research', 
 const DATA_DIR = join(ROOT, 'campus', 'public', 'data');
 const EDGE_M = 40; // keep features this close outside the boundary (perimeter road, gates, walls)
 const MAIN_ROAD = 354537957; // HCU Main Road; its first node is at the Main Gate
+const PLACES = join(ROOT, 'tools', 'map3d', 'places.json'); // the discovery book's places (curated; see its _comment)
 
 // ---- classification (after the toolkit's fetch_campus.py) ---------------------------------------
 const SMALL = new Set(['shed', 'kiosk', 'carport', 'garage', 'hut', 'toilets', 'cabin', 'bunker', 'service', 'transformer_tower']);
@@ -263,6 +264,10 @@ export function bake(AREA = AREAS.campus) {
   const ahead = main[Math.min(main.length - 1, 3)];
   const yaw = Math.atan2(-(ahead[0] - spawn[0]), -(ahead[1] - spawn[1])); // toolkit: view direction = (-sin yaw, -cos yaw)
 
+  // the discovery book: each curated place gets its position from its OSM object only. Outlines (buildings, lakes)
+  // come from the campus download, so a place is found by reaching its edge; other objects give a point.
+  const places = AREA.clipToBoundary ? bakePlaces(local, readJson(AREA.sources.footprints).elements) : [];
+
   const centre = unproject(c.x, c.z);
   return {
     v: 1,
@@ -279,8 +284,48 @@ export function bake(AREA = AREAS.campus) {
     buildings,
     paths,
     areas,
-    trees: trees.flatMap(([x, z]) => [r1(x), r1(z)])
+    trees: trees.flatMap(([x, z]) => [r1(x), r1(z)]),
+    ...(places.length ? { places } : {})
   };
+}
+
+/** Resolves tools/map3d/places.json to local positions. Throws if an OSM object cannot be found: never guess. */
+export function bakePlaces(local, footprints) {
+  if (!existsSync(PLACES)) return [];
+  const list = readJson(PLACES).places;
+  const geo = new Map(footprints.map((e) => [`${e.type}/${e.id}`, e]));
+  const feat = new Map(readJson(join(OSM_DIR, 'features.json')).elements.map((e) => [`${e.type}/${e.id}`, e]));
+  const toRing = (g) => g.map((q) => local(q.lat, q.lon));
+  const thin = (ring, max = 48) => { const k = Math.ceil(ring.length / max); return ring.filter((_, i) => i % k === 0); };
+  return list.map((p) => {
+    const g = geo.get(p.osm);
+    let ring = null;
+    if (g?.geometry) ring = toRing(g.geometry);
+    else if (g?.members) { // a relation: its largest outer ring
+      const outers = g.members.filter((m) => m.role === 'outer' && m.geometry?.length > 2).map((m) => toRing(m.geometry));
+      if (outers.length) ring = outers.sort((a, b) => Math.abs(signedArea(b)) - Math.abs(signedArea(a)))[0];
+    }
+    let x, z;
+    if (p.osmAnchor === 'first') { // a point at the start of a way (the Main Gate is where HCU Main Road begins)
+      const w = readJson(join(OSM_DIR, 'roads.json')).elements.find((e) => `way/${e.id}` === p.osm);
+      if (!w) throw new Error(`place ${p.key}: way ${p.osm} not in roads.json`);
+      ring = null; [x, z] = local(w.geometry[0].lat, w.geometry[0].lon);
+    } else if (ring) {
+      if (ring.length > 1 && ring[0][0] === ring.at(-1)[0] && ring[0][1] === ring.at(-1)[1]) ring.pop();
+      ring = thin(ring);
+      [x, z] = [ring.reduce((s, q) => s + q[0], 0) / ring.length, ring.reduce((s, q) => s + q[1], 0) / ring.length];
+    } else {
+      const f = feat.get(p.osm) || g;
+      const lat = f?.lat ?? f?.center?.lat, lon = f?.lon ?? f?.center?.lon;
+      if (lat == null) throw new Error(`place ${p.key}: OSM ${p.osm} not found in the campus download or features.json`);
+      [x, z] = local(lat, lon);
+    }
+    return {
+      key: p.key, name: p.name, ...(p.short ? { short: p.short } : {}), category: p.category,
+      text: p.text, ...(p.trivia ? { trivia: p.trivia } : {}), sources: p.sources || [], osm: p.osm,
+      x: r1(x), z: r1(z), ...(ring ? { ring: flat(ring) } : {})
+    };
+  });
 }
 
 function bilinear(t, x, z) {

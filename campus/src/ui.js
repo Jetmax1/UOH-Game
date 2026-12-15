@@ -5,6 +5,7 @@ import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/700.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
+import { CATEGORIES, direction } from './discovery.js';
 
 export const GAME = {
   name: 'UOH Stories',
@@ -17,7 +18,7 @@ export const GAME = {
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function installUI({ player, credits = [], onStart = () => {} }) {
+export function installUI({ player, credits = [], discovery = null, onStart = () => {} }) {
   const root = document.createElement('div');
   root.id = 'ui';
   const report = GAME.reportEmail
@@ -36,13 +37,24 @@ export function installUI({ player, credits = [], onStart = () => {} }) {
       </div>
     </section>
     <button type="button" class="menu-button" data-act="menu" aria-label="Menu" hidden>☰</button>
+    <button type="button" class="book-button" data-act="book" aria-label="Discovery book" hidden><span aria-hidden="true">📖</span> <b class="book-count"></b></button>
+    <div class="toast" role="status" aria-live="polite" hidden></div>
+    <section class="book panel" role="dialog" aria-labelledby="book-name" hidden>
+      <h2 id="book-name">Discovery book</h2>
+      <p class="progress-text"></p>
+      <div class="progress"><div class="progress-bar"></div></div>
+      <p class="how">Walk up to a place to find it. Places you have not found yet say roughly where they are from you.</p>
+      <div class="entries"></div>
+      <div class="actions"><button type="button" class="primary" data-act="close-book">Back to the walk</button> <button type="button" data-act="reset-book">Start the book again</button></div>
+    </section>
     <section class="menu panel" role="dialog" aria-label="Menu" hidden>
       <h2>${esc(GAME.name)}</h2>
       <div class="actions column">
         <button type="button" class="primary" data-act="resume">Back to the walk</button>
+        <button type="button" data-act="book">Discovery book</button>
         <button type="button" data-act="about">About</button>
       </div>
-      <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · Esc for this menu<br>
+      <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · B for the discovery book · Esc for this menu<br>
       <b>Phone:</b> left thumb to walk (push to the edge to run) · right thumb to look · Jump button</p>
     </section>
     <section class="about panel" role="dialog" aria-labelledby="about-name" hidden>
@@ -66,6 +78,37 @@ export function installUI({ player, credits = [], onStart = () => {} }) {
   document.body.append(root);
   const $ = s => root.querySelector(s);
   const title = $('.title'), menu = $('.menu'), about = $('.about'), menuBtn = $('.menu-button');
+  const book = $('.book'), bookBtn = $('.book-button'), toast = $('.toast');
+  if (!discovery?.total) bookBtn.remove();
+
+  // ---- the discovery book
+  const counts = () => { if (!discovery) return; bookBtn.querySelector('.book-count').textContent = `${discovery.count}/${discovery.total}`; };
+  const renderBook = () => {
+    const { count, total, places, found } = discovery, { x, z } = player.pos;
+    $('.progress-text').textContent = count === total ? `All ${total} places found. Well walked.` : `${count} of ${total} places found`;
+    $('.progress-bar').style.width = `${(100 * count) / total}%`;
+    $('.entries').innerHTML = CATEGORIES.map(([cat, label]) => {
+      const items = places.filter(p => p.category === cat);
+      if (!items.length) return '';
+      const n = items.filter(p => found.has(p.key)).length;
+      // found places first, in full; then the three nearest unfound ones as one-line hints
+      const got = items.filter(p => found.has(p.key));
+      const todo = items.filter(p => !found.has(p.key)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+      const card = p => `<li class="found"><b>${esc(p.name)}</b><span>${esc(p.text)}</span>${p.trivia ? `<span class="trivia">${esc(p.trivia)}</span>` : ''}${p.sources?.length ? `<span class="src">Source: ${p.sources.slice(0, 2).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${i ? 'also' : esc(new URL(u).hostname.replace(/^www\./, ''))}</a>`).join(', ')}</span>` : ''}</li>`;
+      const hint = p => `<li class="unknown">? <span>Not found yet, ${esc(direction(p, x, z))}</span></li>`;
+      const more = todo.length > 3 ? `<li class="more">and ${todo.length - 3} more to find</li>` : '';
+      return `<h3>${esc(label)} <span class="n">${n}/${items.length}</span></h3><ul>${got.map(card).join('')}${todo.slice(0, 3).map(hint).join('')}${more}</ul>`;
+    }).join('');
+  };
+  let toastTimer = 0;
+  const found = p => {
+    counts();
+    toast.innerHTML = `<small>Discovered</small><b>${esc(p.short || p.name)}</b><span>${esc(p.text)}</span>`;
+    toast.hidden = false; toast.classList.remove('out');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.classList.add('out'); toastTimer = setTimeout(() => { toast.hidden = true; }, 600); }, 5500);
+  };
+  counts();
 
   let state = 'title', back = 'title';
   const set = next => {
@@ -73,7 +116,10 @@ export function installUI({ player, credits = [], onStart = () => {} }) {
     title.hidden = next !== 'title';
     menu.hidden = next !== 'menu';
     about.hidden = next !== 'about';
+    book.hidden = next !== 'book';
     menuBtn.hidden = next !== 'play';
+    if (bookBtn.isConnected) bookBtn.hidden = next !== 'play';
+    if (next === 'book') { renderBook(); book.scrollTop = 0; }
     player.setPaused(next !== 'play');
     document.body.dataset.ui = next;
     if (next !== 'play' && document.pointerLockElement) document.exitPointerLock?.();
@@ -87,11 +133,16 @@ export function installUI({ player, credits = [], onStart = () => {} }) {
     else if (act === 'menu') set('menu');
     else if (act === 'about') { back = state; set('about'); }
     else if (act === 'close-about') set(back);
+    else if (act === 'book') set('book');
+    else if (act === 'close-book') set('play');
+    else if (act === 'reset-book' && confirm('Start the discovery book again? Every place you found will be forgotten on this device.')) { discovery.reset(); counts(); renderBook(); }
   });
   // Esc: in play it opens the menu (the browser also releases pointer lock); in a panel it goes back
   addEventListener('keydown', e => {
+    if (e.code === 'KeyB' && discovery?.total) { if (state === 'play') set('book'); else if (state === 'book') set('play'); return; }
     if (e.code !== 'Escape') return;
     if (state === 'play') set('menu');
+    else if (state === 'book') set('play');
     else if (state === 'about') set(back);
     else if (state === 'menu') set('play');
   });
@@ -99,5 +150,5 @@ export function installUI({ player, credits = [], onStart = () => {} }) {
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && state === 'play' && matchMedia('(pointer: fine)').matches) set('menu'); });
 
   set('title');
-  return { get state() { return state; }, start: () => { set('play'); onStart(); }, set };
+  return { get state() { return state; }, start: () => { set('play'); onStart(); }, set, found };
 }

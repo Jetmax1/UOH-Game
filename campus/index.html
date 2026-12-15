@@ -67,6 +67,29 @@
   #ui .panel .controls { font-size: 13px; opacity: .8; margin-top: 14px; }
   #ui .panel a { color: var(--laterite); }
   #ui .menu-button { position: fixed; left: max(12px, env(safe-area-inset-left)); top: 12px; z-index: 2; width: 44px; height: 44px; padding: 0; font-size: 20px; line-height: 1; background: rgb(244 240 230 / .85); border-color: transparent; }
+  #ui .book-button { position: fixed; left: calc(max(12px, env(safe-area-inset-left)) + 52px); top: 12px; z-index: 2; height: 44px; padding: 0 14px; font-size: 15px; background: rgb(244 240 230 / .85); border-color: transparent; }
+  #ui .book-button b { font: 600 13px var(--body); }
+  #ui .toast { position: fixed; z-index: 2; left: 50%; top: 64px; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 16px; background: var(--cream); border-left: 5px solid var(--laterite); border-radius: 10px; box-shadow: 0 6px 24px rgb(0 0 0 / .2); pointer-events: none; animation: toast-in .35s ease-out; transition: opacity .6s; }
+  #ui .toast.out { opacity: 0; }
+  #ui .toast small { display: block; font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--laterite); }
+  #ui .toast b { display: block; font: 700 19px/1.2 var(--head); margin: 2px 0 4px; }
+  #ui .toast span { font-size: 13px; }
+  @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -10px); } }
+  #ui .book .progress { height: 6px; background: rgb(43 38 34 / .12); border-radius: 3px; overflow: hidden; margin: 4px 0 10px; }
+  #ui .book .progress-bar { height: 100%; background: var(--laterite); transition: width .4s; }
+  #ui .book .progress-text { font: 500 15px var(--head); margin: 0; }
+  #ui .book .how { font-size: 13px; opacity: .75; }
+  #ui .book h3 .n { font: 400 12px var(--body); color: var(--ink); opacity: .6; }
+  #ui .book ul { list-style: none; padding: 0; margin: 0 0 8px; }
+  #ui .book li { display: grid; gap: 2px; padding: 8px 10px; margin: 0 0 6px; border-radius: 8px; background: rgb(255 255 255 / .55); }
+  #ui .book li b { font: 600 14px var(--body); }
+  #ui .book li span { font-size: 13px; }
+  #ui .book li .trivia { font-style: italic; }
+  #ui .book li .src { font-size: 11px; opacity: .75; }
+  #ui .book li.unknown { display: block; padding: 4px 10px; margin: 0 0 3px; background: rgb(43 38 34 / .05); color: rgb(43 38 34 / .7); font-size: 13px; }
+  #ui .book li.more { display: block; padding: 2px 10px 6px; background: none; font-size: 12px; opacity: .6; }
+  #ui .book .actions { position: sticky; bottom: -22px; padding: 12px 0 4px; background: var(--cream); }
+  @media (max-width: 700px) { #ui .toast { top: 110px; } }
   #ui [hidden] { display: none !important; }
 </style>
 </head>

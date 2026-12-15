@@ -14,6 +14,7 @@ import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { installTouch } from './touch.js';
 import { installUI, GAME } from './ui.js';
+import { installDiscovery } from './discovery.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { toPts, inside, area } from './geom.js';
@@ -90,7 +91,9 @@ async function main() {
   const touch = installTouch({ player, dom: canvas, hint: $('hint') });
   // UOH Stories: the title screen first (a slow flyover behind it), then the walk. ?title=0 skips it (tests, dev).
   let started = params.get('title') === '0';
-  const ui = installUI({ player, credits, onStart: () => { started = true; } });
+  let ui = null;
+  const discovery = installDiscovery({ places: data.places, player, onFind: p => ui?.found(p) });
+  ui = installUI({ player, credits, discovery, onStart: () => { started = true; } });
   if (started) ui.start();
   document.title = `${GAME.name} · an unofficial walk around the University of Hyderabad`;
   // the hint fades once the player has walked a little, or after 20 s
@@ -126,12 +129,14 @@ async function main() {
     }
     sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position);
     place(performance.now());
+    if (started && ui.state === 'play') discovery.update(performance.now());
     renderer.render(scene, camera);
   };
   const info = { name, quality, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
   window.toolkit.ui = ui;       // ui.start() skips the title from a script
+  window.toolkit.discovery = discovery;
   console.info('toolkit: built', info);
 
   let last = performance.now();
