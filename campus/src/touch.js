@@ -18,7 +18,8 @@ export function installTouch({ player, dom, hint }) {
     <div class="stick-zone"></div>
     <div class="stick" hidden><div class="knob"></div></div>
     <button class="jump" type="button" aria-label="Jump">Jump</button>
-    <button class="bike" type="button" aria-label="Bicycle" aria-pressed="false">🚲</button>`;
+    <button class="bike" type="button" aria-label="Bicycle" aria-pressed="false">🚲</button>
+    <button class="scooter" type="button" aria-label="Scooter" aria-pressed="false">🛵</button>`;
   document.body.append(ui);
   const zone = ui.querySelector('.stick-zone'), stick = ui.querySelector('.stick'), knob = ui.querySelector('.knob'), jumpBtn = ui.querySelector('.jump');
 
@@ -27,7 +28,7 @@ export function installTouch({ player, dom, hint }) {
     if (shown) return;
     shown = true;
     ui.classList.add('on');
-    if (hint) hint.textContent = 'Left thumb: walk (push to the edge to run) · Right thumb: look · 🚲 to ride';
+    if (hint) hint.textContent = 'Left thumb: walk (push to the edge to run) · Right thumb: look · 🚲 or 🛵 to ride';
   };
   if (matchMedia('(pointer: coarse)').matches) show();
 
@@ -82,9 +83,11 @@ export function installTouch({ player, dom, hint }) {
   }
   jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); show(); player.jump(); jumpBtn.classList.add('down'); });
   const bikeBtn = ui.querySelector('.bike');
-  const syncBike = () => bikeBtn.setAttribute('aria-pressed', String(!!player.state.riding));
+  const scooterBtn = ui.querySelector('.scooter');
+  const syncBike = () => { bikeBtn.setAttribute('aria-pressed', String(player.state.vehicle === 'bike')); scooterBtn.setAttribute('aria-pressed', String(player.state.vehicle === 'scooter')); };
   bikeBtn.addEventListener('pointerdown', e => { e.preventDefault(); show(); player.ride(); syncBike(); });
-  addEventListener('keydown', e => { if (e.code === 'KeyE') setTimeout(syncBike); }); // E on a keyboard keeps it in step
+  scooterBtn.addEventListener('pointerdown', e => { e.preventDefault(); show(); player.ride('scooter'); syncBike(); });
+  addEventListener('keydown', e => { if (e.code === 'KeyE' || e.code === 'KeyR') setTimeout(syncBike); }); // keys keep the buttons in step
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) jumpBtn.addEventListener(t, () => jumpBtn.classList.remove('down'));
   // a phone call, an app switch or a rotation must not leave the player walking
   addEventListener('blur', () => { endStick(); looks.clear(); });

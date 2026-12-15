@@ -9,7 +9,7 @@ import * as THREE from 'three';
 
 // Lighter settings for phones (main.js applies them when the device is touch-first or ?quality=low). Draw distances
 // only: what is near the player looks the same everywhere.
-export const LOW = { treeFar: 650, treeLod: 150, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048, modelTreeNear: 50, coverFar: 40, bushFar: 80,
+export const LOW = { treeFar: 650, treeLod: 150, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048, modelTreeNear: 50, coverFar: 40, bushFar: 80, signAtlasScale: 0.5,
   fog: [0.0003, 0.00005, 1 / 40, 0.85] }; // trees stop at 650 m on phones: a little more haze
 
 export const palette = {
@@ -42,7 +42,7 @@ export const palette = {
   ground: '#a39f6b', grass: '#8f9c5a', park: '#839654', wood: '#6f7c48', pitch: '#97a35e',
   water: '#5f8784', path: '#b07a58', road: '#6f6c68', steps: '#c5bba9', paving: '#c6bba8',
   // UoH (polish): streets and lawns. Pavements line roads 6 m and wider; markings show on the near ground only
-  pavement: '#bdb3a1', pavementWidth: 1.8, kerb: '#dcd6ca', marking: '#f1eee6', median: '#7f9450',
+  pavement: '#bdb3a1', pavementWidth: 1.8, kerb: '#dcd6ca', kerbStripe: ['#e4b42a', '#2a2a2a'], signFar: 260, marking: '#f1eee6', median: '#7f9450',
   lawn: '#86a04f', lawnWidth: 7, lawnMinArea: 150, shore: '#7c9850', shoreWidth: 9,
   // big soft patches painted over the ground: laterite showing through, dry grass
   groundPatches: ['rgba(152, 80, 48, 0.20)', 'rgba(150, 82, 52, 0.14)', 'rgba(104, 118, 58, 0.14)', 'rgba(196, 176, 130, 0.10)'],

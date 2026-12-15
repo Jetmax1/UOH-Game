@@ -11,6 +11,7 @@ import { buildStreets } from './streets.js';
 import { buildBikeStands } from './bikes.js';
 import { loadPerson } from './person.js';
 import { loadNature } from './nature.js';
+import { buildSigns, buildingNames, nearestBuilding } from './signs.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildRocks } from './rocks.js';
@@ -105,6 +106,11 @@ async function main() {
     free: (x, z) => !ground.blocked(x, z) && !inBuildingAt(x, z) && !rocks.occupied(x, z) && !bikes.occupied(x, z) })
     .then(n => { nature = n; scene.add(n.group); info.nature = n.stats; return true; })
     .catch(e => { console.warn('nature models not loaded; keeping the simple trees', e); return false; });
+  // UoH: name boards, direction signs and warning signs (text drawn once the font has loaded)
+  const names = buildingNames(data);
+  const signsReady = buildSigns({ data, heightAt, buildings, free: (x, z) => !inBuildingAt(x, z) && !trees.trunkAt(x, z, 1) && !bikes.occupied(x, z) && !rocks.occupied(x, z) })
+    .then(s => { scene.add(s.group); info.signs = s.stats; return s; })
+    .catch(e => { console.warn('signs not built', e); return null; });
   const personReady = loadPerson().then(p => { player.setAvatar(p); return true; }).catch(e => { console.warn('person model not loaded; keeping the simple figure', e); return false; });
   // UOH Stories: the title screen first (a slow flyover behind it), then the walk. ?title=0 skips it (tests, dev).
   let started = params.get('title') === '0';
@@ -124,8 +130,11 @@ async function main() {
   let placeAt = 0;
   const place = t => {
     if (t - placeAt < 250) return; placeAt = t;
-    const p = player.pos, b = buildings.grid.at(p.x, p.z).find(b => b.name && inside(b.rings, p.x, p.z));
-    $('place').textContent = b?.name || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
+    // UoH: the building beside the player by its real name (unnamed ones, only when right next to them, as what they
+    // are), else the named area around them
+    const p = player.pos, nb = nearestBuilding(buildings, names, p.x, p.z, 18);
+    const label = nb?.name || (nb && nearestBuilding(buildings, names, p.x, p.z, 6) ? 'University building' : '');
+    $('place').textContent = label || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
   };
 
   // UoH: at a bike stand, on foot, while playing: offer a ride
@@ -133,7 +142,7 @@ async function main() {
   const prompt = t => {
     if (t - promptAt < 200) return; promptAt = t;
     const at = started && ui.state === 'play' && !player.state.riding ? bikes.near(player.pos.x, player.pos.z) : null;
-    const html = at ? (touch.active ? 'Tap <kbd>🚲</kbd> to ride a bike' : '<kbd>E</kbd> Ride a bike') : '';
+    const html = at ? (touch.active ? 'Tap <kbd>🚲</kbd> bicycle or <kbd>🛵</kbd> scooter' : '<kbd>E</kbd> Bicycle &nbsp; <kbd>R</kbd> Scooter') : '';
     if (html === promptShown) return;
     promptShown = html; $('prompt').innerHTML = html; $('prompt').hidden = !html;
   };
@@ -169,6 +178,7 @@ async function main() {
   window.toolkit.bikes = bikes;
   window.toolkit.personReady = personReady;
   window.toolkit.natureReady = natureReady;
+  window.toolkit.signsReady = signsReady;
   window.toolkit.layers = () => ({ trees: trees.group, rocks: rocks.group, nature: nature?.group, streets: streets.group, buildings: buildings.group }); // debug: switch layers off to measure them
   console.info('toolkit: built', info);
 

@@ -94,6 +94,14 @@ function paint(ctx, P, rect, s, mask) {
         ctx.strokeStyle = palette.marking; ctx.lineWidth = 0.2 * s; ctx.setLineDash([3 * s, 4.5 * s]); line(p.pts); ctx.setLineDash([]);
       }
       if (p.w >= 8) { ctx.strokeStyle = palette.marking; ctx.lineWidth = 0.15 * s; for (const d of [-1, 1]) line(offsetLine(p.pts, d * (p.w / 2 - 0.45))); }
+      // UoH: yellow-and-black painted kerbs along the main roads and round the medians, as on the real campus
+      if (p.w >= 8 && palette.kerbStripe) {
+        const stripe = pts => { ctx.lineWidth = 0.32 * s; ctx.setLineDash([1.1 * s, 1.1 * s]);
+          ctx.strokeStyle = palette.kerbStripe[0]; ctx.lineDashOffset = 0; line(pts);
+          ctx.strokeStyle = palette.kerbStripe[1]; ctx.lineDashOffset = 1.1 * s; line(pts); ctx.setLineDash([]); ctx.lineDashOffset = 0; };
+        for (const d of [-1, 1]) stripe(offsetLine(p.pts, d * (p.w / 2 + 0.12)));
+        if (p.w >= 10) for (const d of [-1, 1]) stripe(offsetLine(p.pts, d * 0.62));
+      }
     }
     ctx.lineCap = 'round';
   }

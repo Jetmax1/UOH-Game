@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, solidMaterial, paint } from './look.js';
-import { buildBike } from './avatar.js';
+import { buildBike, buildScooter } from './avatar.js';
 import { toPts, inside, closest, Grid } from './geom.js';
 
 const NEAR = 3.5;                                            // how close the player must be for the prompt (m)
@@ -37,6 +37,10 @@ function standGeometry(seed) {
     bike.traverse(o => { if (o.isMesh) parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld)); });
   }
   parts.push(rod([-1.3, 0, 0.1], [1.3, 0, 0.1], 0.03, steel));                       // ground rail
+  // and a parked scooter beside the rack (UoH): R rides one
+  const { scooter } = buildScooter(mat, ['#c3c9cf', '#9c2f2a', '#2f5d8a', '#e8e3d6'][seed % 4]);
+  scooter.position.set(-2.3, 0, 0); scooter.rotation.y = 0.2; scooter.updateMatrixWorld(true);
+  scooter.traverse(o => { if (o.isMesh) parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld)); });
   parts.push(rod([1.6, 0, 0], [1.6, 2.2, 0], 0.035, '#55585b'));                      // sign post
   const sign = paint(new THREE.BoxGeometry(0.5, 0.5, 0.04).translate(1.6, 2.0, -0.02), '#2f5d8a'); sign.deleteAttribute('uv');
   const mark = paint(new THREE.TorusGeometry(0.09, 0.022, 4, 12).translate(1.49, 1.95, -0.045), '#f4f0e6'); mark.deleteAttribute('uv'); // a white wheel
@@ -61,7 +65,7 @@ export function buildBikeStands(data, heightAt, buildings) {
   }
   const onRoad = (x, z) => segs.at(x, z).some(([ax, az, bx, bz, m]) => closest(x, z, ax, az, bx, bz)[2] < m * m);
   // a stand's footprint: the rack row (±1.4 m) and the bikes' length (±1 m) must all be clear
-  const clear = (x, z, ux, uz) => [-1.7, 0, 1.7].every(s => [-1, 0, 0.9].every(t => {
+  const clear = (x, z, ux, uz) => [-2.9, -1.7, 0, 1.7].every(s => [-1, 0, 0.9].every(t => {
     const px = x + ux * s - uz * t, pz = z + uz * s + ux * t;
     return !inBuilding(px, pz) && !onRoad(px, pz) && !wet(px, pz);
   }));

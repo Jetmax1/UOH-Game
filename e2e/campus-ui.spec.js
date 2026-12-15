@@ -113,8 +113,36 @@ test('a bike stand by the Main Gate: walking up offers a ride, and E takes it', 
   await expect(prompt).toBeHidden();
   await page.evaluate(() => { const t = window.toolkit, g = t.bikes.stands[0]; t.go(g.x - Math.sin(g.yaw) * 2.5, g.z - Math.cos(g.yaw) * 2.5); });
   await expect(prompt).toBeVisible();
-  await expect(prompt).toContainText('Ride a bike');
+  await expect(prompt).toContainText('Bicycle');
+  await expect(prompt).toContainText('Scooter');
   await page.keyboard.press('KeyE');
   expect(await page.evaluate(() => window.toolkit.player.state.riding)).toBe(true);
   await expect(prompt).toBeHidden();
+});
+
+test('R rides a scooter, much faster than the bicycle; signs and name boards stand by the roads', async ({ page }) => {
+  await page.goto(URL + '?title=0');
+  await page.waitForFunction(() => window.toolkit?.signsReady, null, { timeout: 60_000 });
+  const run = (kind) => page.evaluate((k) => {
+    const t = window.toolkit, P = t.player;
+    t.go(560, -760); P.look(2.2, -0.08); P.ride(false); if (k) P.ride(k === 'scooter' ? 'scooter' : true); t.step(2);
+    const a = { x: P.pos.x, z: P.pos.z };
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); t.step(240); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
+    return Math.hypot(P.pos.x - a.x, P.pos.z - a.z);
+  }, kind);
+  const bike = await run('bike'), scooter = await run('scooter');
+  expect(scooter).toBeGreaterThan(bike * 1.4);
+  await page.evaluate(() => window.toolkit.player.ride(false));
+  await page.keyboard.press('KeyR');
+  expect(await page.evaluate(() => window.toolkit.player.state.vehicle)).toBe('scooter');
+  await page.keyboard.press('KeyE'); // straight from the scooter onto a bicycle
+  expect(await page.evaluate(() => window.toolkit.player.state.vehicle)).toBe('bike');
+
+  const s = await page.evaluate(async () => { const S = await window.toolkit.signsReady; return { ...S.stats, rows: S.signs.map((x) => x.rows.length), names: S.boards.map((b) => b.name) }; });
+  expect(s.signs).toBeGreaterThanOrEqual(10);
+  expect(s.approaches).toBeGreaterThanOrEqual(20); // blue roadside signs with arrows to the important buildings
+  expect(s.boards).toBeGreaterThanOrEqual(25);
+  expect(Math.min(...s.rows)).toBeGreaterThanOrEqual(2);
+  expect(s.names).toContain('Indira Gandhi Memorial Library');
+  expect(s.names).not.toContain('Adminsitrative Block'); // OSM's misspelling is fixed
 });

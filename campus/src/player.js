@@ -22,11 +22,12 @@ import { inside, closest } from './geom.js';
 
 const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55, STEP = 0.25, CLIMB = 0.8;
 const RIDE = 8.5, RIDE_FAST = 13, RIDE_DIST = 5.6; // the bicycle: cruising and sprinting speed (m/s), camera distance
+const SCOOT = 15, SCOOT_FAST = 22, SCOOT_DIST = 6.4; // UoH: the motor scooter (R or 🛵), about twice the bicycle
 
 export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = null, trunkAt = null }) {
   const groundAt = surfaceAt ? (x, z) => Math.max(heightAt(x, z), surfaceAt(x, z)) : heightAt;
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
-  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, stick: [0, 0], run: false, paused: false, riding: false, speed: 0, t: 0 };
+  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, stick: [0, 0], run: false, paused: false, riding: false, vehicle: null, speed: 0, t: 0 };
   const keys = new Set();
 
   // character: avatar.js (a simple figure, and the bicycle they can ride) until person.js's model has loaded and
@@ -37,9 +38,16 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
 
   // ---- input
   const jump = () => { if (st.ground && !st.paused) { st.vy = st.riding ? 3.5 : 5; st.ground = false; } };
-  const ride = (on = !st.riding) => { if (st.paused) return st.riding; st.riding = on; st.speed = 0; return on; };
+  // vehicles: null (on foot), 'bike' or 'scooter'. ride() toggles the bicycle, ride(true/false) sets it, ride('scooter')
+  // toggles the scooter; switching straight from one to the other is allowed
+  const ride = (on = st.vehicle !== 'bike') => {
+    if (st.paused) return st.riding;
+    const kind = on === 'scooter' ? (st.vehicle === 'scooter' ? null : 'scooter') : on ? 'bike' : null;
+    st.vehicle = kind; st.riding = !!kind; st.speed = 0;
+    return st.riding;
+  };
   const lookBy = (dx, dy) => { st.camYaw -= dx; st.camPitch = Math.min(0.9, Math.max(-1.2, st.camPitch - dy)); };
-  addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space') jump(); if (e.code === 'KeyE' && !e.repeat) ride(); });
+  addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space') jump(); if (e.code === 'KeyE' && !e.repeat) ride(); if (e.code === 'KeyR' && !e.repeat) ride('scooter'); });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
   // pointer lock can be refused (embedded frames, some phones): keep playing with the keys instead of throwing
@@ -96,11 +104,11 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
     st.t += dt;
     if (st.riding) {
       // the bicycle: speed eases up and down, and it rolls where it faces, turning toward the input like a bike
-      const target = move.lengthSq() > 0 ? (st.sprint ? RIDE_FAST : RIDE * push) : 0;
-      st.speed += (target - st.speed) * Math.min(1, dt * (target > st.speed ? 1.6 : 2.5));
+      const sc = st.vehicle === 'scooter', target = move.lengthSq() > 0 ? (st.sprint ? (sc ? SCOOT_FAST : RIDE_FAST) : (sc ? SCOOT : RIDE) * push) : 0;
+      st.speed += (target - st.speed) * Math.min(1, dt * (target > st.speed ? (sc ? 1.1 : 1.6) : 2.5));
       if (move.lengthSq() > 0) {
         const want = Math.atan2(-move.x, -move.z);
-        st.yaw += Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw)) * Math.min(1, dt * 3.5);
+        st.yaw += Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw)) * Math.min(1, dt * (sc ? 2.6 : 3.5));
       }
       pos.x += -Math.sin(st.yaw) * st.speed * dt; pos.z += -Math.cos(st.yaw) * st.speed * dt;
     } else if (move.lengthSq() > 0) {
@@ -131,19 +139,19 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
     if (st.riding && moved < 0.5 * st.speed * dt) st.speed = moved / dt; // ran into something: lose the speed
     rig.position.copy(pos);
     rig.rotation.y = st.yaw;
-    avatar.pose({ phase: st.phase, speed: Math.min(1.4, moved / dt / WALK), ground: st.ground, riding: st.riding, moved, t: st.t, dt, mps: moved / dt });
+    avatar.pose({ phase: st.phase, speed: Math.min(1.4, moved / dt / WALK), ground: st.ground, riding: st.riding, vehicle: st.vehicle, moved, t: st.t, dt, mps: moved / dt });
 
     // camera: orbit the pivot, pull in when blocked
     const pivot = new THREE.Vector3(pos.x, pos.y + EYE, pos.z);
     const dir = new THREE.Vector3(Math.sin(st.camYaw) * Math.cos(st.camPitch), -Math.sin(st.camPitch), Math.cos(st.camYaw) * Math.cos(st.camPitch));
-    const want = (st.riding ? RIDE_DIST : DIST) * (st.sprint ? 1.12 : 1);
+    const want = (st.vehicle === 'scooter' ? SCOOT_DIST : st.riding ? RIDE_DIST : DIST) * (st.sprint ? 1.12 : 1);
     let free = want;
     for (let t = 0.3; t <= want; t += 0.25) { const p = pivot.clone().addScaledVector(dir, t); if (solid(p.x, p.y, p.z)) { free = Math.max(0.3, t - 0.3); break; } }
     st.camDist = free < st.camDist ? free : st.camDist + (free - st.camDist) * Math.min(1, dt * 3);
     camera.position.copy(pivot).addScaledVector(dir, st.camDist);
     rig.visible = st.camDist > 1.2; // pressed against a wall: don't fill the screen with the back of the character
     camera.lookAt(pivot);
-    const fov = (camera.aspect < 1 ? 75 : 55) + (st.sprint && moved > 0 ? 4 : 0) + (st.riding ? Math.min(6, st.speed * 0.45) : 0);
+    const fov = (camera.aspect < 1 ? 75 : 55) + (st.sprint && moved > 0 ? 4 : 0) + (st.riding ? Math.min(8, st.speed * 0.4) : 0);
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
   }
 

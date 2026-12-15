@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { U, LIGHT, FOG, palette } from './look.js';
-import { buildBike, BIKE } from './avatar.js';
+import { buildBike, BIKE, buildScooter, SCOOTER } from './avatar.js';
 
 const BASE = 'models/character/';
 const SCALE = [0.9, 0.96, 0.9]; // the free kit's build is a superhero: a little slimmer and shorter for a student
@@ -150,14 +150,19 @@ export async function loadPerson() {
 
   const { bike, wheels, crank } = buildBike(personMaterial.bikeMaterial || (personMaterial.bikeMaterial = new THREE.MeshBasicMaterial()));
   bike.visible = false; root.add(bike);
+  const sc = buildScooter(personMaterial.bikeMaterial); sc.scooter.visible = false; root.add(sc.scooter);
   // the bike uses the world's vertex-coloured material: borrowed from the procedural avatar by player.js (setBikeMaterial)
   let roll = 0, pedal = 0;
   const v = new THREE.Vector3(), seat = new THREE.Vector3(), fwd = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
 
   function pose(s) {
     const dt = Math.min(0.1, s.dt || 1 / 60), mps = s.mps || 0;
-    bike.visible = s.riding;
-    if (s.riding) {
+    const onScooter = s.riding && s.vehicle === 'scooter';
+    bike.visible = s.riding && !onScooter; sc.scooter.visible = onScooter;
+    if (onScooter) {
+      for (const wh of sc.wheels) wh.rotation.x -= s.moved / SCOOTER.wheel;
+      blendTo({ Sitting_Idle_Loop: 1 }, dt);
+    } else if (s.riding) {
       roll += s.moved / 0.34; pedal -= s.moved / (0.34 * 2.4);
       for (const wh of wheels) wh.rotation.x = -roll;
       crank.rotation.x = pedal;
@@ -176,27 +181,31 @@ export async function loadPerson() {
     root.updateMatrixWorld(true);
     if (!s.riding) return;
 
-    // on the bike: pelvis onto the saddle, a little lean, then feet to pedals and hands to grips
-    root.localToWorld(seat.set(BIKE.seat[0], BIKE.seat[1] + 0.06, BIKE.seat[2]));
+    // on the bike: pelvis onto the saddle, a little lean, then feet to pedals and hands to grips (the scooter: its seat,
+    // upright, feet on the floorboard)
+    const S = onScooter ? SCOOTER : BIKE;
+    root.localToWorld(seat.set(S.seat[0], S.seat[1] + 0.06, S.seat[2]));
     B.pelvis.getWorldPosition(v);
     model.position.add(root.worldToLocal(seat.clone()).sub(root.worldToLocal(v.clone())));
     root.updateMatrixWorld(true);
     root.localToWorld(fwd.set(0, 0, -1)).sub(root.getWorldPosition(v)).normalize();
-    const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(fwd, down).normalize(), -0.35);
+    const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(fwd, down).normalize(), onScooter ? -0.1 : -0.35);
     B.spine.getWorldQuaternion(_w); _w.premultiply(lean); B.spine.parent.getWorldQuaternion(_p).invert(); B.spine.quaternion.copy(_p.multiply(_w)); B.spine.updateMatrixWorld(true);
     for (const [side, thigh, calf, foot] of [[-1, B.thighL, B.calfL, B.footL], [1, B.thighR, B.calfR, B.footR]]) {
       // the left leg (bone _l) is on the rider's left: local -x when facing -z... the model is turned, so use the side its hip is on
       const hip = thigh.getWorldPosition(new THREE.Vector3()), local = root.worldToLocal(hip.clone()), s2 = Math.sign(local.x) || side;
-      const pedalW = crank.localToWorld(new THREE.Vector3(s2 * 0.15, 0, s2 * BIKE.crank)).add(new THREE.Vector3(0, 0.09, 0));
+      const pedalW = onScooter ? root.localToWorld(new THREE.Vector3(s2 * SCOOTER.feet[0], SCOOTER.feet[1] + 0.09, SCOOTER.feet[2]))
+        : crank.localToWorld(new THREE.Vector3(s2 * 0.15, 0, s2 * BIKE.crank)).add(new THREE.Vector3(0, 0.09, 0));
       reach(thigh, calf, foot, pedalW, fwd);
     }
     for (const [arm, fore, hand] of [[B.armL, B.foreL, B.handL], [B.armR, B.foreR, B.handR]]) {
       const sh = root.worldToLocal(arm.getWorldPosition(new THREE.Vector3())), s2 = Math.sign(sh.x) || 1;
-      const grip = root.localToWorld(new THREE.Vector3(s2 * 0.29, BIKE.bars[1] + 0.02, BIKE.bars[2] + 0.02));
+      const grip = onScooter ? root.localToWorld(new THREE.Vector3(s2 * SCOOTER.grips[0], SCOOTER.grips[1], SCOOTER.grips[2]))
+        : root.localToWorld(new THREE.Vector3(s2 * 0.29, BIKE.bars[1] + 0.02, BIKE.bars[2] + 0.02));
       const out = root.localToWorld(new THREE.Vector3(s2, -0.6, 0.4)).sub(root.getWorldPosition(new THREE.Vector3())).normalize();
       reach(arm, fore, hand, grip, out);
     }
   }
 
-  return { root, pose, bike, setBikeMaterial(m) { bike.traverse(o => { if (o.isMesh) o.material = m; }); }, person: true };
+  return { root, pose, bike, scooter: sc.scooter, setBikeMaterial(m) { for (const v of [bike, sc.scooter]) v.traverse(o => { if (o.isMesh) o.material = m; }); }, person: true };
 }
