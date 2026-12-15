@@ -16,7 +16,7 @@ const CELL = 250;
 const FAR = palette.treeFar ?? 1600; // UoH: shorter on the 5 km campus map (docs/style-guide.md); fog hides the rest
 
 // color = per-vertex shade; aTint = how much the per-tree colour applies (crown 1, trunk 0)
-function part(geo, color, tint, smoothFrom = null) {
+export function part(geo, color, tint, smoothFrom = null) {
   if (geo.index) geo = geo.toNonIndexed();
   const n = geo.attributes.position.count, c = new Float32Array(n * 3), t = new Float32Array(n).fill(tint), p = geo.attributes.position;
   const lo = new THREE.Box3().setFromBufferAttribute(p);
@@ -46,10 +46,11 @@ function prototypes() {
   return [broad, conifer];
 }
 
-export function buildTrees(data, heightAt, buildings, ground) {
+export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
   const r = rng(42), pts = [];
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
-  const free = (x, z) => !ground.blocked(x, z) && ![[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]].some(([a, b]) => inBuilding(x + a, z + b));
+  // UoH: avoid(x, z) keeps trees off the granite outcrops (rocks.js)
+  const free = (x, z) => !ground.blocked(x, z) && !avoid?.(x, z) && ![[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]].some(([a, b]) => inBuilding(x + a, z + b));
   for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], r() < 0.15 ? 1 : 0]);
 
   // clustered scatter: jittered grid, kept where a low-frequency noise field is high (groves) and the ground is free

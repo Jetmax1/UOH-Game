@@ -4,6 +4,9 @@
 //   pointer lock, then the mouse turns the camera.
 // - Collision is 2D against building footprints (cheap, exact enough), plus terrain height from heightAt(), so the
 //   player walks on the same surface the GPU draws.
+// - UoH: surfaceAt(x, z) adds standable surfaces over the terrain (granite boulders, rocks.js). A small ledge (STEP)
+//   or a slope gentler than CLIMB is walked up; anything steeper blocks like a wall, so steep granite is climbed by
+//   jumping onto it (the test is against the feet, so a jump clears what a step cannot).
 // - The step phase advances by distance walked, not by time, so the feet never slide whatever the speed.
 // - The camera sits over the shoulder at ~4.5 m and pulls in when a building or the ground is in the way (a short
 //   march along the view ray against the same footprints), snapping in fast and easing back out.
@@ -13,9 +16,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, solidMaterial, paint } from './look.js';
 import { inside, closest } from './geom.js';
 
-const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55;
+const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55, STEP = 0.25, CLIMB = 0.8;
 
-export function createPlayer({ camera, dom, heightAt, buildings }) {
+export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = null }) {
+  const groundAt = surfaceAt ? (x, z) => Math.max(heightAt(x, z), surfaceAt(x, z)) : heightAt;
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
   const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false };
   const keys = new Set();
@@ -61,7 +65,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
       pos.x = best[0] + nx * s * R; pos.z = best[1] + nz * s * R;
     }
   }
-  const solid = (x, y, z) => y < heightAt(x, z) + 0.25 || [...buildings.grid.at(x, z)].some(b => y < b.top + 0.7 && y > b.base - 3 && inside(b.rings, x, z));
+  const solid = (x, y, z) => y < groundAt(x, z) + 0.25 || [...buildings.grid.at(x, z)].some(b => y < b.top + 0.7 && y > b.base - 3 && inside(b.rings, x, z));
 
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), move = new THREE.Vector3();
   function update(dt) {
@@ -81,7 +85,17 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
       st.yaw += Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw)) * Math.min(1, dt * 12);
     }
     collide();
-    const g = heightAt(pos.x, pos.z);
+    // too steep to walk onto (a rise of more than STEP + CLIMB x the distance moved): slide along it, keeping
+    // whichever axis still fits, else stay put
+    if (surfaceAt) {
+      const ok = (x, z) => groundAt(x, z) <= pos.y + STEP + CLIMB * Math.hypot(x - x0, z - z0);
+      if (!ok(pos.x, pos.z)) {
+        if (ok(pos.x, z0)) pos.z = z0;
+        else if (ok(x0, pos.z)) pos.x = x0;
+        else { pos.x = x0; pos.z = z0; }
+      }
+    }
+    const g = groundAt(pos.x, pos.z);
     st.vy -= 14 * dt; pos.y += st.vy * dt;
     if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
     else if (st.ground && pos.y - g < 0.4 && st.vy <= 0) pos.y = g; // stick to downhill slopes
@@ -111,7 +125,7 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
 
   return {
     rig, pos, state: st, update,
-    go(x, z) { pos.set(x, heightAt(x, z), z); st.vy = 0; },
+    go(x, z) { pos.set(x, groundAt(x, z), z); st.vy = 0; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };
 }

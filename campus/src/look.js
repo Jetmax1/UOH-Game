@@ -28,6 +28,10 @@ export const palette = {
   groundPatches: ['rgba(152, 80, 48, 0.20)', 'rgba(150, 82, 52, 0.14)', 'rgba(104, 118, 58, 0.14)', 'rgba(196, 176, 130, 0.10)'],
   // trees: neem, rain tree, cluster fig. Crowns pick one of these, then jitter hue and value per tree
   crowns: ['#5f7b3e', '#6f8946', '#7b9350'], conifer: '#4f6a3a', trunk: '#5c3b2b',
+  // granite tors and scrub (rocks.js): boulder colours (one per boulder, then jittered), scrub colours, placement
+  granite: ['#a69d93', '#b0a497', '#9d9890', '#8f8a80'], scrub: ['#6e6f3f', '#7a7446', '#5f6a3a', '#857a52'],
+  rockStep: 45, rockKeep: 0.3, rockReliefWeight: 0.06, scrubStep: 16, scrubKeep: 0.25,
+  rockNear: 160, rockFar: 1000, smallRockFar: 320, scrubFar: 260, // draw distances (m); see docs/style-guide.md, Cost
   campusTreeStep: 24, campusTreeKeep: 0.08, // sparse trees over the whole campus (OSM maps hardly any): grid step (m), threshold
   treeFar: 1000,                           // draw trees out to this distance (m); the toolkit's 1600 suits a 1-2 km map
   // the player (identity is step 5 of the plan)

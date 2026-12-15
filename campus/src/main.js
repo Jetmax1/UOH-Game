@@ -9,6 +9,7 @@ import { makeHeightField, buildTerrain } from './terrain.js';
 import { paintGround } from './ground.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
+import { buildRocks } from './rocks.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { installDebug } from './debug.js';
@@ -57,12 +58,16 @@ async function main() {
   const landmarks = buildLandmarks(buildings.records, heightAt);
   scene.add(buildings.group, landmarks.group);
 
+  bar(0.7, 'Rocks and scrub'); await tick();
+  const rocks = buildRocks(data, heightAt, buildings, ground);
+  scene.add(rocks.group);
+
   bar(0.8, 'Trees and sky'); await tick();
-  const trees = buildTrees(data, heightAt, buildings, ground);
+  const trees = buildTrees(data, heightAt, buildings, ground, rocks.occupied);
   const sky = buildSky();
   scene.add(trees.group, sky.mesh);
 
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings });
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, surfaceAt: rocks.surfaceAt });
   scene.add(player.rig);
   // spawn at data.spawn (UoH: just inside the Main Gate) or the origin, at the nearest point outside every
   // building (spiral search)
@@ -92,12 +97,13 @@ async function main() {
     player.update(dt);
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
-    sky.update(camera.position); trees.update(camera.position);
+    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position);
     place(performance.now());
     renderer.render(scene, camera);
   };
-  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
+  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats };
   installDebug({ renderer, frame, player, heightAt, info });
+  window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
   console.info('toolkit: built', info);
 
   let last = performance.now();

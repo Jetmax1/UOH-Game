@@ -67,6 +67,21 @@ Neem, rain trees and cluster figs: broad, dense, olive-green crowns on dark red-
 | Narrow tall trees | `#4f6a3a` |
 | Trunks | `#5c3b2b` |
 
+## Rocks and scrub
+
+The campus sits on Deccan granite: rounded, weathered boulders piled into tors, often one balanced on another, broad low "whaleback" domes, and boulder fields with low scrub between them. The climbers' rocks (Mushroom Rock, Cone Rock complex, Horizon Rock and others in the research notes) are landmarks for step 3. Everything here is generic.
+
+| Role | Colour |
+|---|---|
+| Granite (one per boulder, then a little lightness and hue jitter) | `#a69d93`, `#b0a497` (pinkish), `#9d9890`, `#8f8a80` (weathered, lichen) |
+| Scrub (per bush, jittered) | `#6e6f3f`, `#7a7446`, `#5f6a3a`, `#857a52` (dry) |
+
+**Where they go.** Generic, never traced from imagery: outcrops on a 45 m jittered grid, kept where a slow noise field plus the *local relief* of our Copernicus terrain is high, because tors stand on rises. Each outcrop is one core boulder (2–7.5 m, mostly small), often a second one leaning on it, sometimes one resting off-centre on top (rarely two), and 5–15 smaller boulders around it, with scrub huddled at the foot. More scrub is scattered thinly across the campus, denser where it is rocky. Nothing goes on roads, paths, water, inside buildings or outside the campus boundary; trees keep clear of rocks. About 17,000 boulders and 25,000 bushes.
+
+**Shape.** Three lumpy boulder shapes (an icosphere pushed in and out by a few seeded waves, with a flatter base), stretched per boulder, leaning a little (under 0.15 rad). Per-face speckle gives the weathered look; the lower part is darker (dust).
+
+**You can climb them.** The player stands on exactly the drawn surface (a height map read off each boulder shape: median error 3 cm, 95% within 0.21 m). Walks up gentle granite and small ledges; steeper rock blocks like a wall and is climbed by jumping from boulder to boulder. The campus has a climbing culture ("Sunday Climbers"), so this is worth keeping.
+
 ## Sky and light
 
 A clear winter morning, the default time of day. At 17.5° N in December the sun stands about 50° high at noon; mid-morning it sits lower in the south-east.
@@ -88,7 +103,15 @@ The fog is lighter than the toolkit's default because the map is about 5 km acro
 
 ## Cost
 
-Measured in the browser pane at 653 × 995 px after this look went in: 2.9–4.3 ms per frame (2.3 ms before), about 1.2 s to load. The scattered trees are almost all of the difference. That is within the toolkit's 10 ms budget but over its "0.5 ms per addition" rule, accepted because trees are most of what makes the campus look like itself. Cheaper far trees (a lower-detail crown past ~300 m) are the first thing to try if phones struggle.
+All in the browser pane, GPU-synced (`toolkit.bench`), against the toolkit's 10 ms budget.
+
+### Rocks and scrub
+
+Measured at 760 × 995 px: 4.4 ms at the Main Gate (3.3 ms with them hidden), 5.0 ms at a tor, 5.6 ms in a wide aerial; load about 1.2 s; JavaScript heap about 106 MB (was ~76 MB). To get there: detailed boulders (320 triangles) only within 160 m and an 80-triangle shape out to 1 km, small boulders within 320 m, scrub within 260 m. Again over the toolkit's "0.5 ms per addition" rule (+1.1 ms), accepted for the same reason as the trees.
+
+### Trees
+
+Measured at 653 × 995 px after this look went in: 2.9–4.3 ms per frame (2.3 ms before), about 1.2 s to load. The scattered trees are almost all of the difference. That is within the toolkit's 10 ms budget but over its "0.5 ms per addition" rule, accepted because trees are most of what makes the campus look like itself. Cheaper far trees (a lower-detail crown past ~300 m) are the first thing to try if phones struggle.
 
 ## Later, not yet
 
