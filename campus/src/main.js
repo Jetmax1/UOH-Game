@@ -13,6 +13,7 @@ import { buildRocks } from './rocks.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { installTouch } from './touch.js';
+import { installUI, GAME } from './ui.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { toPts, inside, area } from './geom.js';
@@ -87,6 +88,11 @@ async function main() {
   }
   if (sp.yaw != null) player.look(sp.yaw);
   const touch = installTouch({ player, dom: canvas, hint: $('hint') });
+  // UOH Stories: the title screen first (a slow flyover behind it), then the walk. ?title=0 skips it (tests, dev).
+  let started = params.get('title') === '0';
+  const ui = installUI({ player, credits, onStart: () => { started = true; } });
+  if (started) ui.start();
+  document.title = `${GAME.name} · an unofficial walk around the University of Hyderabad`;
   // the hint fades once the player has walked a little, or after 20 s
   const start = { x: player.pos.x, z: player.pos.z }, born = performance.now();
   const hintCheck = setInterval(() => {
@@ -108,10 +114,16 @@ async function main() {
   };
   addEventListener('resize', resize); resize();
 
+  let orbit = 2.2;
   const frame = dt => {
     player.update(dt);
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
+    else if (!started) { // behind the title: circle the academic core and Buffalo Lake, slowly
+      orbit += dt * 0.035;
+      const x = 40 + Math.cos(orbit) * 420, z = 20 + Math.sin(orbit) * 420;
+      camera.position.set(x, heightAt(x, z) + 150, z); camera.lookAt(40, heightAt(40, 20) + 10, 20);
+    }
     sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position);
     place(performance.now());
     renderer.render(scene, camera);
@@ -119,6 +131,7 @@ async function main() {
   const info = { name, quality, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
+  window.toolkit.ui = ui;       // ui.start() skips the title from a script
   console.info('toolkit: built', info);
 
   let last = performance.now();

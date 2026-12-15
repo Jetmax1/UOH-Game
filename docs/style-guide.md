@@ -82,6 +82,22 @@ The campus sits on Deccan granite: rounded, weathered boulders piled into tors, 
 
 **You can climb them.** The player stands on exactly the drawn surface (a height map read off each boulder shape: median error 3 cm, 95% within 0.21 m). Walks up gentle granite and small ledges; steeper rock blocks like a wall and is climbed by jumping from boulder to boulder. The campus has a climbing culture ("Sunday Climbers"), so this is worth keeping.
 
+## Interface
+
+The game is **UOH Stories**. Its screens should feel like the campus, not like a generic game menu: warm paper, dark ink, and one red-earth accent.
+
+| Role | Value |
+|---|---|
+| Names and headings | Space Grotesk 500/700 |
+| Reading text | Inter 400/600, 13–17 px |
+| Ink | `#2b2622` |
+| Panels | cream `#f4f0e6`, 14 px corners, a soft shadow |
+| The one action that matters (Start, Back to the walk) | laterite `#a4502f`, white text, pill shape |
+| Secondary actions | cream with an ink outline |
+| Focus ring | olive `#6f7c48` |
+
+Rules: buttons at least 44 px tall (thumbs); every panel closes with Esc and has one primary button; the HUD hides while a panel is open; panel text is selectable (the credits get copied); the disclaimer is on the title screen as well as the About page. Fonts are bundled, not loaded from a font CDN.
+
 ## Landmarks
 
 Hand-built, one file each in `campus/src/landmarks/`, one draw call each, from ground photos used only as visual reference. Nothing is traced or imported. **Leave out the university's marks**: no logo, no name lettering, no crest. This is an unofficial fan map.

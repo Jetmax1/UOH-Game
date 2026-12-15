@@ -23,7 +23,7 @@ const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55, ST
 export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = null }) {
   const groundAt = surfaceAt ? (x, z) => Math.max(heightAt(x, z), surfaceAt(x, z)) : heightAt;
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
-  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, stick: [0, 0], run: false };
+  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, stick: [0, 0], run: false, paused: false };
   const keys = new Set();
 
   // character: body + head + a pack on the back (shows facing) merged into one mesh; two feet animate with the phase
@@ -39,7 +39,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
   rig.add(body, ...feet);
 
   // ---- input
-  const jump = () => { if (st.ground) { st.vy = 5; st.ground = false; } };
+  const jump = () => { if (st.ground && !st.paused) { st.vy = 5; st.ground = false; } };
   const lookBy = (dx, dy) => { st.camYaw -= dx; st.camPitch = Math.min(0.9, Math.max(-1.2, st.camPitch - dy)); };
   addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space') jump(); });
   addEventListener('keyup', e => keys.delete(e.code));
@@ -79,10 +79,11 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
     if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(fwd);
     if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
     if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
-    st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight') || st.run;
+    if (st.paused) move.set(0, 0, 0); // a menu or the title is open: gravity and the camera still run, input does not
+    st.sprint = !st.paused && (keys.has('ShiftLeft') || keys.has('ShiftRight') || st.run);
     // the touch stick: x right, y forward, its length (0..1) scales the speed, so a light push walks slowly
     let push = 1;
-    if (move.lengthSq() === 0 && (st.stick[0] || st.stick[1])) {
+    if (move.lengthSq() === 0 && !st.paused && (st.stick[0] || st.stick[1])) {
       move.addScaledVector(fwd, st.stick[1]).addScaledVector(right, st.stick[0]);
       push = Math.min(1, Math.hypot(st.stick[0], st.stick[1]));
     }
@@ -139,6 +140,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
     // touch and other on-screen controls
     setMove(x, y) { st.stick[0] = x; st.stick[1] = y; },
     setRun(on) { st.run = on; },
+    setPaused(on) { st.paused = on; if (on) keys.clear(); },
     jump, lookBy,
   };
 }

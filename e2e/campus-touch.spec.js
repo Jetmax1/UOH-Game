@@ -13,6 +13,7 @@ test.describe('on a phone', () => {
     await page.goto(URL);
     await ready(page);
     await expect(page.locator('#touch')).toHaveClass(/on/);
+    await page.getByRole('button', { name: 'Start walking' }).tap();
     await expect(page.getByRole('button', { name: 'Jump' })).toBeVisible();
     expect(await page.evaluate(() => window.toolkit.info.quality)).toBe('low');
     expect(await page.evaluate(() => window.toolkit.renderer.getPixelRatio())).toBeLessThanOrEqual(1.5);
