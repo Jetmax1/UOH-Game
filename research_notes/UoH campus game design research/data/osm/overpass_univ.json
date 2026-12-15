@@ -1,0 +1,152 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-10T06:56:49Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 31355320,
+  "bounds": {
+    "minlat": 17.4419680,
+    "minlon": 78.3442640,
+    "maxlat": 17.4486679,
+    "maxlon": 78.3522629
+  },
+  "tags": {
+    "addr:city": "Hyderabad",
+    "addr:postcode": "500032",
+    "addr:street": "Prof. CR Rao Road, Gachibowli",
+    "alt_name": "IIIT Hyderabad;IIIT-H",
+    "amenity": "university",
+    "name": "International Institute of Information Technology, Hyderabad",
+    "name:hi": "अंतरराष्ट्रीय सूचना प्रौद्योगिकी संस्थान, हैदराबाद",
+    "name:te": "ఇంటర్నేషనల్ ఇన్స్టిట్యూట్ అఫ్ ఇన్ఫర్మేషన్ టెక్నాలజీ హైదరాబాద్",
+    "website": "https://www.iiit.ac.in/",
+    "wikidata": "Q1666653",
+    "wikimedia_commons": "Category:IIIT Hyderabad",
+    "wikipedia": "en:International Institute of Information Technology, Hyderabad"
+  }
+},
+{
+  "type": "way",
+  "id": 159299915,
+  "bounds": {
+    "minlat": 17.4269086,
+    "minlon": 78.3341703,
+    "maxlat": 17.4383680,
+    "maxlon": 78.3478189
+  },
+  "tags": {
+    "amenity": "university",
+    "barrier": "wall",
+    "education": "university",
+    "name": "Indian School of Business - ISB Hyderabad",
+    "name:fa": "مدرسه بازرگانی هند - حیدرآباد"
+  }
+},
+{
+  "type": "way",
+  "id": 277804473,
+  "bounds": {
+    "minlat": 17.4325977,
+    "minlon": 78.3078653,
+    "maxlat": 17.4733967,
+    "maxlon": 78.3481119
+  },
+  "tags": {
+    "amenity": "university",
+    "education": "university",
+    "name": "University of Hyderabad",
+    "name:fa": "دانشگاه حیدرآباد",
+    "name:hi": "हैदराबाद विश्वविद्यालय",
+    "name:ml": "ഹൈദ്രാബാദ് കേന്ദ്ര സർവകലാശാല",
+    "operator:type": "public",
+    "website": "https://uohyd.ac.in/",
+    "wikidata": "Q1191166",
+    "wikimedia_commons": "Category:University of Hyderabad",
+    "wikipedia": "en:University of Hyderabad"
+  }
+},
+{
+  "type": "way",
+  "id": 1349496535,
+  "bounds": {
+    "minlat": 17.4362794,
+    "minlon": 78.3376137,
+    "maxlat": 17.4377372,
+    "maxlon": 78.3388896
+  },
+  "tags": {
+    "landuse": "education",
+    "name": "ISB Student Village 2 (SV2)"
+  }
+},
+{
+  "type": "way",
+  "id": 1349496536,
+  "bounds": {
+    "minlat": 17.4355656,
+    "minlon": 78.3414743,
+    "maxlat": 17.4372445,
+    "maxlon": 78.3432110
+  },
+  "tags": {
+    "landuse": "education",
+    "name": "ISB Student Village 1 (SV1)"
+  }
+},
+{
+  "type": "way",
+  "id": 1349496538,
+  "bounds": {
+    "minlat": 17.4332057,
+    "minlon": 78.3370655,
+    "maxlat": 17.4346334,
+    "maxlon": 78.3383879
+  },
+  "tags": {
+    "landuse": "education",
+    "name": "ISB Student Village 3 (SV3)"
+  }
+},
+{
+  "type": "way",
+  "id": 1349499372,
+  "bounds": {
+    "minlat": 17.4325013,
+    "minlon": 78.3408089,
+    "maxlat": 17.4342837,
+    "maxlon": 78.3420432
+  },
+  "tags": {
+    "landuse": "education",
+    "name": "ISB Student Village 4 (SV4)"
+  }
+},
+{
+  "type": "relation",
+  "id": 11719542,
+  "bounds": {
+    "minlat": 17.4212389,
+    "minlon": 78.3576423,
+    "maxlat": 17.4311629,
+    "maxlon": 78.3714877
+  },
+  "tags": {
+    "amenity": "university",
+    "name": "Maulana Azaad National Urdu University",
+    "name:etymology:wikidata": "Q196617",
+    "name:fa": "دانشگاه ملی اردو مولانا آزاد",
+    "type": "multipolygon",
+    "website": "https://manuu.edu.in/",
+    "wikidata": "Q6792426",
+    "wikipedia": "en:Maulana Azad National Urdu University"
+  }
+}
+
+  ]
+}

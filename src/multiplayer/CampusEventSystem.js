@@ -28,8 +28,8 @@ export class CampusEventSystem {
         step: 2,
         riddle: 'The twin Precambrian granite monoliths standing since antiquity.',
         targetId: 27,
-        hint: 'Masoom\'s Rock, Main Campus',
-        solvedText: 'Discovered the Masoom\'s Rock heritage plinth!'
+        hint: 'Mushroom Rock, Main Campus',
+        solvedText: 'Found the heritage Mushroom Rock!'
       },
       {
         step: 3,
@@ -40,10 +40,10 @@ export class CampusEventSystem {
       },
       {
         step: 4,
-        riddle: 'The grand synthetic running track where varsity champions train.',
-        targetId: 93,
-        hint: 'Gachibowli Stadium, West Campus',
-        solvedText: 'Crossed the finish line at Gachibowli Stadium!'
+        riddle: 'Courts, weights and a roof overhead: where students train when it rains.',
+        targetId: 30,
+        hint: 'Indoor Stadium and Gym, West Campus',
+        solvedText: 'Finished a lap at the Indoor Stadium!'
       }
     ];
 
@@ -65,16 +65,16 @@ export class CampusEventSystem {
         fact: 'SCIS is landmark #45 located on SCIS Road!'
       },
       {
-        q: 'What iconic geological rock formation is located near the Central Administration quad?',
-        options: ['Cherry Rock', 'Masoom\'s Rock', 'Globbo Rock', 'Aquarium Rock'],
+        q: 'Which rock formation is the best-known landmark on campus?',
+        options: ['Cherry Rock', 'Mushroom Rock', 'Globbo Rock', 'Aquarium Rock'],
         answer: 1,
-        fact: 'Masoom\'s Rock (#27) is a protected heritage granite formation.'
+        fact: 'Mushroom Rock (#27) is a heritage granite formation.'
       },
       {
-        q: 'Which campus facility features international standard synthetic running tracks?',
-        options: ['GMC Balayogi Complex & Stadium', 'Karthik Xerox', 'India Post', 'Auroya Dam'],
+        q: 'Which big athletics stadium sits next to the campus in Gachibowli?',
+        options: ['GMC Balayogi Athletic Stadium', 'Print & SIM Shop', 'India Post', 'Auroya Dam'],
         answer: 0,
-        fact: 'GMC Balayogi Complex (#92/#93) hosts national athletic events.'
+        fact: 'The GMC Balayogi Stadium is a state venue next door. It is not part of the university.'
       },
       {
         q: 'Where do students gather for open-air tea and cultural discussions in East Campus?',
@@ -88,7 +88,7 @@ export class CampusEventSystem {
     this.raceCheckpoints = [
       { name: 'Admin Quad Start', x: 740, y: 320, section: 'main' },
       { name: 'Buffalo Lake Bend', x: 420, y: 650, section: 'main' },
-      { name: 'Masoom\'s Rock Turn', x: 800, y: 780, section: 'main' },
+      { name: 'Mushroom Rock Turn', x: 800, y: 780, section: 'main' },
       { name: 'Main Gate Arch', x: 1200, y: 550, section: 'main' }
     ];
     this.raceStep = 0;
@@ -157,7 +157,7 @@ export class CampusEventSystem {
       }
     ];
 
-    const pick = events[Math.floor(Math.random() * events.length)];
+    const pick = events[Math.floor(this.game.random() * events.length)];
     this.activeEvent = pick;
     this.eventState = 'announcing';
     this.eventTimer = 15; // 15s announcement countdown

@@ -1,0 +1,154 @@
+// look.js: THE place to make the campus yours.
+//
+// Everything visual comes from the one `palette` object below and the two shader chunks after it (two-tone light,
+// fog). UoH: the toolkit's neutral "clay model" defaults are replaced by the UoH look in docs/style-guide.md.
+//
+// Colours are sRGB hex here; THREE.Color converts them to linear for the shaders, and every material ends with the
+// same fog() call so nothing pops out at distance.
+import * as THREE from 'three';
+
+// Lighter settings for phones (main.js applies them when the device is touch-first or ?quality=low). Draw distances
+// only: what is near the player looks the same everywhere.
+export const LOW = { treeFar: 650, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048,
+  fog: [0.0003, 0.00005, 1 / 40, 0.85] }; // trees stop at 650 m on phones: a little more haze
+
+export const palette = {
+  // UoH: a clear Deccan winter morning on a red-earth campus. Every value comes from docs/style-guide.md; change the
+  // guide first, then this.
+  // buildings (extruded OSM footprints): each building picks ONE wall family by its id (cream, white, khaki infill,
+  // granite cladding), weighted, then jitters its lightness a little
+  walls: [['#e6dcc4', 0.45], ['#e9ebe8', 0.20], ['#c8b78c', 0.20], ['#9a9790', 0.15]],
+  wall: '#e6dcc4',        // fallback and landmark default: cream plaster
+  wallJitter: 0.04,
+  roof: '#b3ada2',        // flat roofs: weathered concrete
+  roofPitched: '#9c6b55', // the few pitched roofs: clay tile
+  trim: '#f0eadb',        // painted parapet / cornice band
+  base: '#a49480',        // base course: red dust splashed on the lower wall
+  glass: '#4e555c',       // deep window recesses behind grilles, not reflective
+  accentBand: '#8e3d36',  // the occasional maroon band (DCIS); for landmarks
+  // ground paint
+  ground: '#a89d6e', grass: '#8f9c5a', park: '#839654', wood: '#6f7c48', pitch: '#97a35e',
+  water: '#5f8784', path: '#b07a58', road: '#76736e', steps: '#c5bba9', paving: '#c6bba8',
+  // big soft patches painted over the ground: laterite showing through, dry grass
+  groundPatches: ['rgba(152, 80, 48, 0.20)', 'rgba(150, 82, 52, 0.14)', 'rgba(104, 118, 58, 0.14)', 'rgba(196, 176, 130, 0.10)'],
+  // trees: neem, rain tree, cluster fig. Crowns pick one of these, then jitter hue and value per tree
+  crowns: ['#5f7b3e', '#6f8946', '#7b9350'], conifer: '#4f6a3a', trunk: '#5c3b2b',
+  // granite tors and scrub (rocks.js): boulder colours (one per boulder, then jittered), scrub colours, placement
+  granite: ['#a69d93', '#b0a497', '#9d9890', '#8f8a80'], scrub: ['#6e6f3f', '#7a7446', '#5f6a3a', '#857a52'],
+  rockStep: 45, rockKeep: 0.3, rockReliefWeight: 0.06, scrubStep: 16, scrubKeep: 0.25,
+  rockNear: 160, rockFar: 1000, smallRockFar: 320, scrubFar: 260, // draw distances (m); see docs/style-guide.md, Cost
+  campusTreeStep: 24, campusTreeKeep: 0.08, // sparse trees over the whole campus (OSM maps hardly any): grid step (m), threshold
+  treeFar: 1000,                           // draw trees out to this distance (m); the toolkit's 1600 suits a 1-2 km map
+  // the player (identity is step 5 of the plan)
+  body: '#f0ebe2', accent: '#2f5d8a',
+  // sky and light: winter mid-morning, sun in the south-east
+  skyTop: '#6ea2d6', skyMid: '#a9c7e2', horizon: '#e4dfd2', horizonSun: '#f2e4c8', sun: '#fff2d8',
+  sunElevation: 40, sunAzimuth: 140,      // degrees; azimuth from north, clockwise
+  sunTint: [1.0, 0.96, 0.89],             // lit = albedo * sunTint
+  shadeMul: [0.63, 0.66, 0.76],           // shade = albedo * shadeMul (cool sky, a little warmer than the default)
+  bounce: [0.10, 0.06, 0.03],             // warm light bounced off the red earth onto walls
+  fog: [0.00025, 0.00005, 1 / 40, 0.85],  // step 7: ~22% at 1 km, ~50% at 3 km; hides where trees stop, keeps the campus legible from the air
+  fogDesat: 0.12,
+};
+
+const v3 = a => new THREE.Vector3(...a);
+const lin = hex => new THREE.Color(hex);
+const sunDir = () => {
+  const e = THREE.MathUtils.degToRad(palette.sunElevation), a = THREE.MathUtils.degToRad(palette.sunAzimuth);
+  return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); // -z is north
+};
+
+// Shared uniforms: every material spreads these in, so changing one value here changes the whole world.
+export const U = {
+  uSunDir: { value: sunDir() }, uSunTint: { value: v3(palette.sunTint) }, uShadeMul: { value: v3(palette.shadeMul) },
+  uBounce: { value: v3(palette.bounce) }, uHorizon: { value: lin(palette.horizon) }, uHorizonSun: { value: lin(palette.horizonSun) },
+  uFog: { value: new THREE.Vector4(...palette.fog) }, uFogDesat: { value: palette.fogDesat },
+  uSkyTop: { value: lin(palette.skyTop) }, uSkyMid: { value: lin(palette.skyMid) }, uSunColor: { value: lin(palette.sun) },
+};
+
+// Two-tone lighting. One sun; each fragment is lit or in shade with a tight terminator. Shade multiplies the
+// surface's own colour (it keeps its hue: red stays red, grass stays green) and never gets brighter than ~60% of lit.
+// There are no shadow maps in the starter; `shadow` is there so you can plug one in (0 = in cast shadow, 1 = lit).
+export const LIGHT = /* glsl */`
+uniform vec3 uSunDir, uSunTint, uShadeMul, uBounce;
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
+  float ndl = dot(n, uSunDir);
+  float lit = smoothstep(-0.05, 0.12, ndl) * shadow;
+  float wall = 1.0 - abs(n.y);
+  vec3 sun = albedo * uSunTint;
+  vec3 form = albedo * mix(uShadeMul, vec3(0.80, 0.80, 0.86), 0.6) + albedo * uBounce * wall; // turned away: sees sky
+  vec3 castShade = albedo * uShadeMul + albedo * uBounce * wall * 0.5;                            // in a cast shadow
+  vec3 shade = ndl < 0.0 ? form : castShade;
+  shade *= min(1.0, 0.6 * luma(sun) / max(luma(shade), 1e-4));
+  sun *= mix(1.0, mix(0.82, 1.0, clamp(ndl, 0.0, 1.0)), wall); // two sunlit faces of a box still differ
+  return mix(shade, sun, lit);
+}`;
+
+// Fog to the horizon colour: exponential distance fog plus analytic height fog, capped so far silhouettes survive.
+// The fog colour is the sky's horizon colour in the view direction, so terrain melts into the sky dome (sky.js).
+export const FOG = /* glsl */`
+uniform vec3 uHorizon, uHorizonSun; uniform vec4 uFog; uniform float uFogDesat;
+vec3 horizonColor(vec3 dir) {
+  vec2 d = normalize(dir.xz + 1e-5), s = normalize(uSunDir.xz + 1e-5);
+  return mix(uHorizon, uHorizonSun, pow(max(dot(d, s), 0.0), 4.0));
+}
+vec3 fog(vec3 col, vec3 wp) {
+  vec3 v = wp - cameraPosition; float d = length(v), k = uFog.z;
+  float fd = 1.0 - exp(-uFog.x * d);
+  float hi = abs(v.y) > 0.01 ? (exp(-k * cameraPosition.y) - exp(-k * wp.y)) / (k * v.y) * d : exp(-k * cameraPosition.y) * d;
+  float f = min(1.0 - (1.0 - fd) * exp(-uFog.y * max(hi, 0.0)), uFog.w);
+  col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uFogDesat * f);
+  return mix(col, horizonColor(v / max(d, 1e-3)), f);
+}`;
+
+// One shared material for anything coloured per vertex (trees, the player, hand-built landmarks). Instanced meshes
+// with instance colours multiply them in where the vertex attribute aTint says so. Share it: a new ShaderMaterial
+// per object costs a program switch.
+// UoH (step 7): solidMaterial({ far }) dissolves the object over the last 15% before `far` metres (a screen-door
+// dither), so trees and rocks drawn to a set distance fade out instead of popping. Materials with the same `far`
+// setting share one program.
+export function solidMaterial({ far = 0 } = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...U, uFar: { value: far } },
+    defines: far ? { FADE: 1 } : {},
+    vertexColors: true,
+    vertexShader: /* glsl */`
+      varying vec3 vCol, vN, vWorld;
+      #ifdef USE_INSTANCING_COLOR
+      attribute float aTint; // how much the per-instance colour applies (trees: crown 1, trunk 0)
+      #endif
+      void main() {
+        mat4 m = modelMatrix;
+        #ifdef USE_INSTANCING
+        m = m * instanceMatrix;
+        #endif
+        vCol = color;
+        #ifdef USE_INSTANCING_COLOR
+        vCol *= mix(vec3(1.0), instanceColor, aTint);
+        #endif
+        vec4 wp = m * vec4(position, 1.0); vWorld = wp.xyz;
+        vN = normalize(mat3(m) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */`${LIGHT}${FOG}
+      varying vec3 vCol, vN, vWorld;
+      uniform float uFar;
+      void main() {
+        #ifdef FADE
+        float k = smoothstep(uFar * 0.85, uFar, distance(vWorld, cameraPosition));
+        if (k > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < k) discard;
+        #endif
+        gl_FragColor = vec4(fog(twoTone(vCol, normalize(vN), 1.0), vWorld), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+// Paint a geometry with one colour as a vertex attribute (so differently coloured parts can be merged into one mesh).
+export function paint(geo, hex) {
+  const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return geo;
+}

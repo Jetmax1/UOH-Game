@@ -1,3 +1,10 @@
+// RETIRED (Dec 2026). src/data/locations.json is now maintained by hand: the
+// names, aliases and descriptions were corrected against the research in
+// reports/UoH campus game design research.md. Running this script would
+// overwrite those corrections with the old (partly invented) names in the
+// alias table below, so it refuses to run. Kept only for reference.
+throw new Error('generate_canonical_data.mjs is retired: it would overwrite the corrected src/data/locations.json. See the comment at the top of the file.');
+
 import fs from 'fs';
 import locations from 'file:///c:/Users/harsh/Documents/Project/UOH game/src/data/locations.json' with { type: 'json' };
 

@@ -1,9 +1,10 @@
 import { pixelEngine } from './PixelArtEngine.js';
 import { sectionConfigs, masterWorldConfig } from '../data/map/worldData.js';
 import { navigationEngine } from './NavigationEngine.js';
+import { labelAlpha } from './LabelFocus.js';
 
 /**
- * Pokémon FireRed GBA 4-Section Campus World Map System
+ * Campus world map: the map sections, collision and rendering,
  * Coordinates multi-section world simulation, collision boundaries, and visual rendering
  * driven by structured map data from worldData.js.
  */
@@ -618,7 +619,7 @@ export class WorldMap {
       if (sx + loc.width < -40 || sx > camera.width + 40 || sy + loc.height < -40 || sy > camera.height + 40) continue;
 
       queue.push({
-        type: 'building',
+        type: loc.isRock ? 'rock' : 'building',
         sortY: loc.y + loc.height,
         data: loc
       });
@@ -866,6 +867,7 @@ export class WorldMap {
       ctx.textAlign = 'center';
       ctx.shadowColor = '#000000';
       ctx.shadowBlur = 3;
+      ctx.globalAlpha *= labelAlpha(v.x, v.y, 40, 80);
       ctx.fillText(v.name, sx + (v.direction === 'left' || v.direction === 'right' ? 18 : 11), sy - 4);
       ctx.restore();
     }
@@ -1266,7 +1268,7 @@ export class WorldMap {
   }
 
   drawRockFormations(ctx, camera) {
-    // 1. The Masoom's Rock (#27)
+    // 1. Mushroom Rock (#27)
     const mrLoc = this.locations.find(l => l.id === 27);
     if (mrLoc) {
       pixelEngine.drawRockMonolith(ctx, mrLoc.x - camera.x, mrLoc.y - camera.y, mrLoc.shortName, 'masoom');
@@ -1299,14 +1301,6 @@ export class WorldMap {
     // 1. Amphitheatre UoH (#21)
     if (loc.isAmphitheatre) {
       pixelEngine.drawAmphitheatre(ctx, sx + loc.width / 2, sy + loc.height / 2, 45);
-      this.drawBuildingBadge(ctx, sx, sy, loc);
-      ctx.restore();
-      return;
-    }
-
-    // 2. Temple (Chinna Gudi) (#18)
-    if (loc.isTemple) {
-      pixelEngine.drawCampusTemple(ctx, sx + loc.width / 2, sy + loc.height / 2);
       this.drawBuildingBadge(ctx, sx, sy, loc);
       ctx.restore();
       return;
@@ -1376,15 +1370,7 @@ export class WorldMap {
       return;
     }
 
-    // 11. Sai Baba Temple (#89)
-    if (loc.isSaiBabaTemple) {
-      pixelEngine.drawSaiBabaTemple(ctx, sx, sy, loc.width, loc.height);
-      this.drawBuildingBadge(ctx, sx, sy, loc);
-      ctx.restore();
-      return;
-    }
-
-    // 12. Indian Immunologicals Limited (#90)
+      // 12. Indian Immunologicals Limited (#90)
     if (loc.isIndianImmunologicals) {
       pixelEngine.drawIndianImmunologicals(ctx, sx, sy, loc.width, loc.height);
       this.drawBuildingBadge(ctx, sx, sy, loc);
@@ -1432,9 +1418,9 @@ export class WorldMap {
       return;
     }
 
-    // 18. Karthik SIM Cards & Xerox (#42)
-    if (loc.isKarthikXerox) {
-      pixelEngine.drawKarthikXerox(ctx, sx, sy, loc.width, loc.height);
+    // 18. Print and SIM Shop (#42)
+    if (loc.isPrintShop) {
+      pixelEngine.drawPrintShop(ctx, sx, sy, loc.width, loc.height);
       this.drawBuildingBadge(ctx, sx, sy, loc);
       ctx.restore();
       return;
@@ -1699,6 +1685,7 @@ export class WorldMap {
     ctx.textAlign = 'center';
     ctx.shadowColor = '#000000';
     ctx.shadowBlur = 3;
+    ctx.globalAlpha *= labelAlpha(npc.x + 8, npc.y, 60, 120);
     ctx.fillText(npc.name, sx + 8, sy - 4);
     ctx.shadowBlur = 0;
     ctx.restore();
@@ -1748,6 +1735,7 @@ export class WorldMap {
     ctx.textAlign = 'center';
     ctx.shadowColor = '#000000';
     ctx.shadowBlur = 3;
+    ctx.globalAlpha *= labelAlpha(v.x, v.y, 40, 80);
     ctx.fillText(v.name, sx + (v.direction === 'left' || v.direction === 'right' ? 18 : 11), sy - 4);
     ctx.restore();
   }
@@ -1772,7 +1760,7 @@ export class WorldMap {
   }
 
   drawSingleRock(ctx, camera, rock) {
-    let style = 'masoom';
+    let style = rock.isRock ? 'granite' : 'masoom';
     if (rock.id === 17) style = 'globbo';
     else if (rock.id === 24) style = 'cherry';
     else if (rock.id === 25) style = 'aquarium';
@@ -1816,6 +1804,8 @@ export class WorldMap {
   drawBuildingBadge(ctx, sx, sy, loc) {
     const name = loc.shortName || loc.name;
     ctx.save();
+    // Distant badges dim so nearby buildings, NPCs and players stay readable
+    ctx.globalAlpha *= labelAlpha(loc.x + loc.width / 2, loc.y, 140, 260, 0.35);
     ctx.font = 'bold 7px "Press Start 2P", monospace, sans-serif';
 
     const textMetrics = ctx.measureText(name);

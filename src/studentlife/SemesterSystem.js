@@ -2,7 +2,8 @@
  * SemesterSystem: 16-Week University Semester Progression & Report Card
  */
 export class SemesterSystem {
-  constructor(initialData = {}) {
+  constructor(initialData = {}, random = Math.random) {
+    this.random = random;
     this.currentSemester = initialData.currentSemester || 1;
     this.currentWeek = initialData.currentWeek || 1;
     this.maxWeeks = 16;
@@ -13,7 +14,7 @@ export class SemesterSystem {
 
   advanceDay() {
     // Every 7 days = 1 Semester Week
-    if (Math.random() < 0.25) { // 25% chance per day sleep cycle to advance week
+    if (this.random() < 0.25) { // 25% chance per day sleep cycle to advance week
       this.advanceWeek();
     }
   }

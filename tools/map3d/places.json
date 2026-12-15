@@ -1,0 +1,738 @@
+{
+  "_comment": "Discovery-book places for UOH Stories. Positions come only from the OSM object named in each entry; text only from the research notes (sources cited). Curated 2026-12-15. Reviewed 2026-12-15: dropped the unsourced-for-this-outlet Gops nickname, opening hours and other facts that go stale, and one weak source.",
+  "places": [
+    {
+      "key": "main_gate",
+      "name": "Main Gate (HCU North Gate)",
+      "short": "Main Gate",
+      "category": "gate",
+      "osm": "way/354537957",
+      "osmAnchor": "first",
+      "oldGameId": null,
+      "text": "The main entrance to the campus, at its north-east edge on the highway. The 2026 campus directory calls it the HCU North Gate.",
+      "trivia": "The University of Hyderabad was set up by an Act of Parliament on 2 October 1974.",
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://www.iitk.ac.in/icwm2010/How_to_reach_UoH.pdf",
+        "https://uohyd.ac.in/?p=23",
+        "https://www.indiacode.nic.in/handle/123456789/1615"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "small_gate",
+      "name": "HCU Small Gate",
+      "short": "Small Gate",
+      "category": "gate",
+      "osm": "node/6664774220",
+      "oldGameId": 41,
+      "text": "A second gate on the highway, about 700 m south-east of the Main Gate, with a security office.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://www.openstreetmap.org/node/6664774220"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "south_gate",
+      "name": "HCU South Gate",
+      "short": "South Gate",
+      "category": "gate",
+      "osm": "node/600370024",
+      "oldGameId": 83,
+      "text": "The gate at the west end of South Campus. It opens towards Gopanpally.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://www.openstreetmap.org/node/600370024"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "megalithic_site",
+      "name": "Megalithic Burial Site",
+      "short": "Megalithic Site",
+      "category": "heritage",
+      "osm": "node/6377172957",
+      "oldGameId": 86,
+      "text": "A protected prehistoric burial site near the Main Gate. Five burial sites here were excavated in 2004-05.",
+      "trivia": "Its standing stone, known as Menhir Rock, is dated to about 2000 BC.",
+      "sources": [
+        "https://telanganatoday.com/flora-and-fauna-in-harmony-at-university-of-hyderabad",
+        "https://en.wikipedia.org/wiki/University_of_Hyderabad"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "administration_building",
+      "name": "Administration Building",
+      "short": "Admin Building",
+      "category": "services",
+      "osm": "way/356004092",
+      "oldGameId": 36,
+      "text": "The university's administration building, just inside the Main Gate.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "health_centre",
+      "name": "Health Centre",
+      "category": "services",
+      "osm": "relation/5314381",
+      "oldGameId": 38,
+      "text": "The campus health centre. It gives 24x7 emergency care and runs an ambulance round the clock.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://uohyd.ac.in/health-centre/"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "lake_view_guest_house",
+      "name": "Lake View Guest House",
+      "short": "Lake View GH",
+      "category": "services",
+      "osm": "node/3887216188",
+      "oldGameId": null,
+      "text": "The first university guest house to be set up, with about 30 single and double rooms for visitors.",
+      "trivia": null,
+      "sources": [
+        "https://uohyd.ac.in/facilities/guest-house",
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "igm_library",
+      "name": "Indira Gandhi Memorial Library",
+      "short": "IGM Library",
+      "category": "library",
+      "osm": "relation/5314109",
+      "oldGameId": 51,
+      "text": "The main university library. Its print collection is around 4 lakh volumes.",
+      "trivia": "It was inaugurated on 21 October 1988.",
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://en.wikipedia.org/wiki/University_of_Hyderabad",
+        "https://igmlnet.uohyd.ac.in/Aboutlib2.htm"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "dst_auditorium",
+      "name": "Savitribai Phule DST Auditorium",
+      "short": "DST Auditorium",
+      "category": "hall",
+      "osm": "way/355996008",
+      "oldGameId": 47,
+      "text": "A large auditorium on Library Road, near the IGM Library.",
+      "trivia": "With about 700 seats, it is the largest auditorium on campus.",
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://en.wikipedia.org/wiki/University_of_Hyderabad",
+        "https://www.iitk.ac.in/icwm2010/How_to_reach_UoH.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "ambedkar_auditorium",
+      "name": "B.R. Ambedkar Auditorium",
+      "short": "Ambedkar Auditorium",
+      "category": "hall",
+      "osm": "node/3882846934",
+      "oldGameId": null,
+      "text": "One of the auditoriums in the academic core of North Campus.",
+      "trivia": null,
+      "sources": [
+        "https://en.wikipedia.org/wiki/University_of_Hyderabad",
+        "https://www.openstreetmap.org/node/3882846934"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "amphitheatre",
+      "name": "Amphitheatre",
+      "short": "Amphitheatre",
+      "category": "hall",
+      "osm": "way/1511551518",
+      "oldGameId": 21,
+      "text": "An open-air amphitheatre beside the main road between North Campus and South Campus.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://en.wikipedia.org/wiki/University_of_Hyderabad"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "lecture_hall_complex",
+      "name": "Lecture Hall Complex",
+      "short": "LHC",
+      "category": "academic",
+      "osm": "way/355996030",
+      "oldGameId": 46,
+      "text": "A building of lecture halls in the academic core, near Cup and Saucer Junction.",
+      "trivia": null,
+      "sources": [
+        "https://www.openstreetmap.org/way/355996030",
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "science_complex",
+      "name": "Science Complex",
+      "category": "academic",
+      "osm": "node/3709574434",
+      "oldGameId": 44,
+      "text": "A science building in the academic core. The C.V. Raman Auditorium, a hall of about 200 seats, is inside it.",
+      "trivia": "The auditorium is used for lectures, memorial talks and Campus Concert Series recitals.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/University_of_Hyderabad",
+        "https://herald.uohyd.ac.in/?p=8740",
+        "https://herald.uohyd.ac.in/?p=7652"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "scis",
+      "name": "School of Computer and Information Sciences",
+      "short": "SCIS",
+      "category": "academic",
+      "osm": "node/14459732601",
+      "oldGameId": 45,
+      "text": "SCIS, one of the university's 12 schools.",
+      "trivia": null,
+      "sources": [
+        "https://uohyd.ac.in/academics/schools-departments",
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "cil",
+      "name": "Central Instruments Laboratory",
+      "short": "CIL",
+      "category": "academic",
+      "osm": "way/356004083",
+      "oldGameId": 49,
+      "text": "A central facility for research instruments, such as a scanning electron microscope, an X-ray diffractometer and a confocal microscope.",
+      "trivia": null,
+      "sources": [
+        "https://uohyd.ac.in/central-instrumentations-lab/",
+        "https://rdc.uohyd.ac.in/facilities"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "social_sciences",
+      "name": "School of Social Sciences",
+      "short": "Social Sciences",
+      "category": "academic",
+      "osm": "relation/6170913",
+      "oldGameId": 48,
+      "text": "Home to the departments of Anthropology, History, Political Science, Sociology, and Education and Educational Technology.",
+      "trivia": "It also has seven centres, including the Centre for Folk Culture Studies and the Centre for Women's Studies.",
+      "sources": [
+        "https://uohyd.ac.in/academics/schools-departments",
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "management_studies",
+      "name": "School of Management Studies",
+      "short": "Management",
+      "category": "academic",
+      "osm": "relation/5363520",
+      "oldGameId": null,
+      "text": "One of the university's 12 schools. The 2026 campus directory calls it the School of Management.",
+      "trivia": null,
+      "sources": [
+        "https://uohyd.ac.in/academics/schools-departments",
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "school_of_chemistry",
+      "name": "School of Chemistry",
+      "short": "Chemistry",
+      "category": "academic",
+      "osm": "way/1428334513",
+      "oldGameId": 61,
+      "text": "One of the university's 12 schools, in East Campus.",
+      "trivia": null,
+      "sources": [
+        "https://uohyd.ac.in/academics/schools-departments",
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "sn_school",
+      "name": "Sarojini Naidu School of Arts and Communication",
+      "short": "S.N. School",
+      "category": "academic",
+      "osm": "way/356021519",
+      "oldGameId": 56,
+      "text": "The S.N. School, with departments of Communication, Theatre Arts, Dance, Fine Arts and Music.",
+      "trivia": "The university began at the Golden Threshold, the Hyderabad home of Sarojini Naidu, given by her family.",
+      "sources": [
+        "https://uohyd.ac.in/academics/schools-departments",
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://telanganatoday.com/golden-threshold-campus-of-uoh-to-be-renovated-restored"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "dept_communication",
+      "name": "Department of Communication",
+      "short": "Communication",
+      "category": "academic",
+      "osm": "way/356021381",
+      "oldGameId": 55,
+      "text": "The Department of Communication of the S.N. School.",
+      "trivia": "It runs Bol Hyderabad 90.4 FM, a community radio station broadcasting in English, Hindi, Telugu and Urdu.",
+      "sources": [
+        "https://uohyd.ac.in/academics/schools-departments",
+        "https://herald.uohyd.ac.in/bol-community-bol/",
+        "https://thebetterindia.com/4052/bol-hyderabad-campus-radio-to-achieve-social-good"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "school_of_physics",
+      "name": "School of Physics",
+      "short": "Physics",
+      "category": "academic",
+      "osm": "relation/19716198",
+      "oldGameId": null,
+      "text": "One of the university's 12 schools, on the hill in the north of campus.",
+      "trivia": "Its centres include CEOAS (earth, ocean and atmospheric sciences) and CASEST (electronics).",
+      "sources": [
+        "https://uohyd.ac.in/academics/schools-departments",
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "sest",
+      "name": "School of Engineering Sciences and Technology",
+      "short": "SEST",
+      "category": "academic",
+      "osm": "relation/19716199",
+      "oldGameId": null,
+      "text": "One of the university's 12 schools. The 2026 campus directory calls it the School of Engineering.",
+      "trivia": null,
+      "sources": [
+        "https://uohyd.ac.in/academics/schools-departments",
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "school_of_life_sciences",
+      "name": "School of Life Sciences",
+      "short": "SLS",
+      "category": "academic",
+      "osm": "relation/11965602",
+      "oldGameId": 3,
+      "text": "The School of Life Sciences on South Campus. It has five departments: Biochemistry, Plant Sciences, Animal Biology, Biotechnology & Bioinformatics, and Systems & Computational Biology.",
+      "trivia": null,
+      "sources": [
+        "https://uohyd.ac.in/academics/schools-departments",
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "cis",
+      "name": "College for Integrated Studies",
+      "short": "CIS",
+      "category": "academic",
+      "osm": "way/356005315",
+      "oldGameId": 5,
+      "text": "Runs five-year Integrated Master's programmes in science, humanities, economics and social science subjects.",
+      "trivia": "It was set up in 2006-07 as the Centre for Integrated Studies and renamed in 2014.",
+      "sources": [
+        "https://cis.uohyd.ac.in/",
+        "https://uohyd.ac.in/?p=9788",
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "nano_centre",
+      "name": "Centre for Nano Technology",
+      "short": "CNT",
+      "category": "academic",
+      "osm": "way/355996029",
+      "oldGameId": 7,
+      "text": "A university research centre on South Campus.",
+      "trivia": null,
+      "sources": [
+        "https://uohyd.ac.in/centres/",
+        "https://rdc.uohyd.ac.in/facilities"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "dia_coe",
+      "name": "DRDO Industry Academia - Centre of Excellence",
+      "short": "DIA-CoE",
+      "category": "academic",
+      "osm": "way/355996027",
+      "oldGameId": null,
+      "text": "A research centre under the School of Physics that works on high-energy materials. Until 2023 it was called ACRHEM.",
+      "trivia": "A 25-year agreement with DRDO, signed on 4 August 2023, gave it its new name.",
+      "sources": [
+        "https://herald.uohyd.ac.in/uoh-collaborates-with-drdo/",
+        "https://uohyd.ac.in/academics/schools-departments"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "sip_building",
+      "name": "Study in India Programme (SIP) Building",
+      "short": "SIP Building",
+      "category": "academic",
+      "osm": "relation/5314103",
+      "oldGameId": 84,
+      "text": "New international students report here, to the Office for International Affairs, on South Campus.",
+      "trivia": "The Study in India Programme began in 1998 with a group from the University of Pittsburgh.",
+      "sources": [
+        "https://uohyd.ac.in/basic-info/",
+        "https://oia.uohyd.ac.in/",
+        "https://herald.uohyd.ac.in/sip-program-selected-for-iie-andrew-heiskell-award/"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "mh_b",
+      "name": "Men's Hostel B",
+      "short": "Hostel B",
+      "category": "hostel",
+      "osm": "way/1444077868",
+      "oldGameId": null,
+      "text": "A men's hostel in the North Campus cluster near the Main Gate.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "mh_c",
+      "name": "Men's Hostel C",
+      "short": "Hostel C",
+      "category": "hostel",
+      "osm": "way/1444077866",
+      "oldGameId": 32,
+      "text": "A men's hostel in the North Campus cluster near the Main Gate.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "mh_d",
+      "name": "Men's Hostel D",
+      "short": "Hostel D",
+      "category": "hostel",
+      "osm": "node/3880434786",
+      "oldGameId": 35,
+      "text": "A men's hostel on North Campus.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "mh_h",
+      "name": "Men's Hostel H",
+      "short": "Hostel H",
+      "category": "hostel",
+      "osm": "relation/5314383",
+      "oldGameId": 34,
+      "text": "A men's hostel on North Campus, near the Indoor Stadium.",
+      "trivia": "UoH has 23 hostels, 13 for men and 10 for women, and about 90% of students live on campus.",
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://en.wikipedia.org/wiki/University_of_Hyderabad"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "nrs_hostel",
+      "name": "NRS Hostel (Men's Hostel E)",
+      "short": "NRS Hostel",
+      "category": "hostel",
+      "osm": "relation/19741171",
+      "oldGameId": null,
+      "text": "Men's Hostel E, known as NRS (New Research Scholars). It houses research scholars.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://cwo.uohyd.ac.in/?p=64",
+        "https://cwo.uohyd.ac.in/?p=1628"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "mh_f",
+      "name": "Men's Hostel F",
+      "short": "Hostel F",
+      "category": "hostel",
+      "osm": "relation/5314104",
+      "oldGameId": null,
+      "text": "A men's hostel on the main road, west of Cup and Saucer Junction.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "mh_g",
+      "name": "Men's Hostel G",
+      "short": "Hostel G",
+      "category": "hostel",
+      "osm": "way/360243940",
+      "oldGameId": null,
+      "text": "A men's hostel next to Men's Hostel F.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "tagore_international_house",
+      "name": "Tagore International House",
+      "short": "Tagore House",
+      "category": "hostel",
+      "osm": "node/3247468581",
+      "oldGameId": 10,
+      "text": "The residence for international students and scholars, on South Campus.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://oia.uohyd.ac.in/?p=786",
+        "https://en.wikipedia.org/wiki/University_of_Hyderabad"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "lh_7",
+      "name": "Ladies Hostel 7",
+      "short": "LH-7",
+      "category": "hostel",
+      "osm": "node/4631127992",
+      "oldGameId": 80,
+      "text": "A women's hostel on South Campus. It is one of the hostels for research scholars.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://cwo.uohyd.ac.in/?p=1628"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "lh_9",
+      "name": "Ladies Hostel 9",
+      "short": "LH-9",
+      "category": "hostel",
+      "osm": "way/722933285",
+      "oldGameId": 79,
+      "text": "A women's hostel at the south end of South Campus.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "mh_i",
+      "name": "Men's Hostel I",
+      "short": "Hostel I",
+      "category": "hostel",
+      "osm": "way/620504304",
+      "oldGameId": 12,
+      "text": "A men's hostel on South Campus, in the I to L cluster.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "mh_j",
+      "name": "Men's Hostel J",
+      "short": "Hostel J",
+      "category": "hostel",
+      "osm": "node/3247456264",
+      "oldGameId": 11,
+      "text": "A men's hostel on South Campus, in the I to L cluster.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "mh_k",
+      "name": "Men's Hostel K",
+      "short": "MH-K",
+      "category": "hostel",
+      "osm": "node/3247468579",
+      "oldGameId": 13,
+      "text": "A men's hostel on South Campus, in the I to L cluster. It houses research scholars.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://cwo.uohyd.ac.in/?p=1628"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "mh_l",
+      "name": "Men's Hostel L",
+      "short": "Hostel L",
+      "category": "hostel",
+      "osm": "way/620504259",
+      "oldGameId": 81,
+      "text": "A men's hostel on South Campus, in the I to L cluster.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "sukoon_canteen",
+      "name": "Sukoon Canteen",
+      "short": "Sukoon / Gops",
+      "category": "food",
+      "osm": "way/355996186",
+      "oldGameId": 59,
+      "text": "A campus canteen in the academic core, listed in the 2026 campus directory.",
+      "trivia": "Sukoon is also the name of the annual cultural festival, held each March by the Students' Union.",
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://en.wikipedia.org/wiki/University_of_Hyderabad"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "ugc_nrc_canteen",
+      "name": "UGC-NRC Canteen",
+      "short": "NRC Canteen",
+      "category": "food",
+      "osm": "way/475932864",
+      "oldGameId": 60,
+      "text": "A canteen in East Campus.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "south_shopping_complex",
+      "name": "South Shopping Complex",
+      "short": "South Shopcom",
+      "category": "shop",
+      "osm": "node/3887216193",
+      "oldGameId": 9,
+      "text": "One of the two campus shopping complexes, at the main junction of South Campus.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://en.wikipedia.org/wiki/University_of_Hyderabad"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "indoor_stadium",
+      "name": "Indoor Stadium and Gym",
+      "short": "Indoor Stadium",
+      "category": "sports",
+      "osm": "way/355996313",
+      "oldGameId": 30,
+      "text": "The indoor stadium and gym, with four synthetic badminton courts.",
+      "trivia": null,
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://uohyd.ac.in/sports/",
+        "https://uohyd.ac.in/?p=377"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "running_track",
+      "name": "Sports Complex Running Track",
+      "short": "Running Track",
+      "category": "sports",
+      "osm": "way/1442521737",
+      "oldGameId": null,
+      "text": "The running track of the main sports complex. The complex also has a cricket pavilion, a volleyball court, kho-kho and an open karate dojo.",
+      "trivia": "Floodlit \"Night Cup\" tournaments in cricket, football, basketball and volleyball are popular.",
+      "sources": [
+        "https://uohyd.ac.in/sports/",
+        "https://en.wikipedia.org/wiki/University_of_Hyderabad"
+      ],
+      "confidence": "single source"
+    },
+    {
+      "key": "buffalo_lake",
+      "name": "Buffalo Lake",
+      "category": "nature",
+      "osm": "way/989815631",
+      "oldGameId": 26,
+      "text": "One of the two most visited lakes on campus, with tall rocks beside it.",
+      "trivia": "Campus climbers call the rock face here the Buffalo Lake Cliff.",
+      "sources": [
+        "https://herald.uohyd.ac.in/?p=7156",
+        "https://telanganatoday.com/flora-and-fauna-in-harmony-at-university-of-hyderabad"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "peacock_lake",
+      "name": "Peacock Lake",
+      "category": "nature",
+      "osm": "way/318348330",
+      "oldGameId": 28,
+      "text": "A lake south of the academic core, with tall rocks beside it.",
+      "trivia": "Peacocks are the signature animal of the campus, which has hundreds of them.",
+      "sources": [
+        "https://herald.uohyd.ac.in/?p=7156",
+        "https://telanganatoday.com/flora-and-fauna-in-harmony-at-university-of-hyderabad"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "key": "mushroom_rock",
+      "name": "Mushroom Rock",
+      "category": "nature",
+      "osm": "node/6377169106",
+      "oldGameId": 27,
+      "text": "A balancing rock formation in the forest of the south-east part of campus. It is on Hyderabad's list of heritage rocks.",
+      "trivia": "In 1997 it was among the first nine rock formations proposed for protection by the Society to Save Rocks.",
+      "sources": [
+        "https://scis.uohyd.ac.in/~sip/2026/docs/UoH_Locations_QR_Directory_14-08-2026.pdf",
+        "https://saverocks.org/Preservation.html",
+        "https://telanganatoday.com/flora-and-fauna-in-harmony-at-university-of-hyderabad"
+      ],
+      "confidence": "confirmed"
+    }
+  ]
+}

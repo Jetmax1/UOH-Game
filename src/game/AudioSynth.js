@@ -1,6 +1,7 @@
 /**
- * 16-Bit Pokémon FireRed GBA-Style Chiptune Audio Synthesizer
- * Pure Web Audio API generating authentic square, triangle, and pulse wave retro sounds.
+ * Chiptune audio synthesizer.
+ * All sounds and tunes are original and generated at run time with the Web
+ * Audio API (square, triangle and noise voices); no audio files are used.
  */
 export class AudioSynth {
   constructor() {
@@ -17,6 +18,7 @@ export class AudioSynth {
   init() {
     if (this.initialized) return;
     try {
+      if (typeof window === 'undefined') return; // no audio outside a browser (e.g. tests)
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (!AudioContext) return;
       this.ctx = new AudioContext();
@@ -56,35 +58,41 @@ export class AudioSynth {
 
   // --- Retro Sound Effects ---
 
-  // Iconic FireRed 4-Note Discovery / Item Fanfare
+  // Discovery jingle (original): a leap up, a step back, then a held high
+  // note with a soft lower harmony. G5 D6 B5 | E6 over G5.
   playDiscovery() {
     if (!this.enabled) return;
     this.ensureContext();
     if (!this.ctx) return;
 
     const now = this.ctx.currentTime;
-    // C5, E5, G5, C6 (classic victory chime)
-    const notes = [523.25, 659.25, 783.99, 1046.50];
-    notes.forEach((freq, idx) => {
+    const notes = [
+      { f: 783.99, t: 0, d: 0.1, type: 'square', vol: 0.16 },
+      { f: 1174.66, t: 0.09, d: 0.1, type: 'square', vol: 0.16 },
+      { f: 987.77, t: 0.18, d: 0.1, type: 'square', vol: 0.16 },
+      { f: 1318.51, t: 0.3, d: 0.42, type: 'square', vol: 0.17 },
+      { f: 783.99, t: 0.3, d: 0.42, type: 'triangle', vol: 0.12 }
+    ];
+    notes.forEach(n => {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
 
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+      osc.type = n.type;
+      osc.frequency.setValueAtTime(n.f, now + n.t);
 
-      gain.gain.setValueAtTime(0, now + idx * 0.1);
-      gain.gain.linearRampToValueAtTime(0.2, now + idx * 0.1 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + (idx === 3 ? 0.45 : 0.15));
+      gain.gain.setValueAtTime(0, now + n.t);
+      gain.gain.linearRampToValueAtTime(n.vol, now + n.t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
 
       osc.connect(gain);
       gain.connect(this.sfxGain);
 
-      osc.start(now + idx * 0.1);
-      osc.stop(now + idx * 0.1 + 0.5);
+      osc.start(now + n.t);
+      osc.stop(now + n.t + n.d + 0.05);
     });
   }
 
-  // GBA Quest Complete Fanfare
+  // Quest complete fanfare
   playQuestComplete() {
     if (!this.enabled) return;
     this.ensureContext();
@@ -152,7 +160,7 @@ export class AudioSynth {
     osc.stop(now + 0.28);
   }
 
-  // Classic FireRed / NES A-button Select Blip
+  // Menu select blip
   playInteract() {
     if (!this.enabled) return;
     this.ensureContext();
@@ -345,7 +353,7 @@ export class AudioSynth {
     });
   }
 
-  // GBA Dialogue Typing Sound Blip
+  // Dialogue typing blip
   playTextBlip() {
     if (!this.enabled) return;
     this.ensureContext();
@@ -364,7 +372,7 @@ export class AudioSynth {
     osc.stop(now + 0.04);
   }
 
-  // GBA Door Warp Sound
+  // Door transition sound
   playDoorTransition() {
     if (!this.enabled) return;
     this.ensureContext();
@@ -486,7 +494,7 @@ export class AudioSynth {
   }
 
   startChiptuneExploration() {
-    // Upbeat GBA 8-note melody loop
+    // Upbeat exploration melody loop
     const melody = [
       523.25, 587.33, 659.25, 783.99,
       659.25, 783.99, 880.00, 1046.50,
@@ -575,7 +583,7 @@ export class AudioSynth {
   }
 
   startPartyChiptune() {
-    // Energetic GBA dance beat
+    // Party dance beat
     let step = 0;
     const bass = [110, 110, 146.83, 130.81];
 

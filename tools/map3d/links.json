@@ -1,0 +1,38 @@
+{
+  "_comment": "Links game locations (src/data/locations.json ids) and extra landmarks to OpenStreetMap objects in the North core. Positions are taken only from OSM (research_notes/.../data/osm/features.json), never from Google-derived pins. 'unlinked' lists game locations in this area with no OSM object yet: they need a ground survey or an OSM edit before they get a real position.",
+  "area": "north_core",
+  "linked": [
+    { "key": "buffalo_lake", "gameLocationId": 26, "osm": "way/989815631" },
+    { "key": "hostel_c", "gameLocationId": 32, "osm": "way/1444077866" },
+    { "key": "north_shop_complex", "gameLocationId": 33, "osm": "way/384659823" },
+    { "key": "hostel_h", "gameLocationId": 34, "osm": "relation/5314383" },
+    { "key": "hostel_d", "gameLocationId": 35, "osm": "node/3880434786" },
+    { "key": "science_complex", "gameLocationId": 44, "osm": "node/3709574434", "note": "CV Raman Auditorium is inside the Science Complex (Wikipedia); OSM has no separate auditorium object." },
+    { "key": "lecture_hall_complex", "gameLocationId": 46, "osm": "way/355996030" },
+    { "key": "dst_auditorium", "gameLocationId": 47, "osm": "way/355996008" },
+    { "key": "social_sciences", "gameLocationId": 48, "osm": "relation/6170913" },
+    { "key": "cil", "gameLocationId": 49, "osm": "way/356004083" },
+    { "key": "sbi_branch", "gameLocationId": 31, "osm": "node/4674754089", "note": "Just outside the campus polygon, by the Main Gate." },
+    { "key": "cup_and_saucer", "gameLocationId": null, "osm": "node/631489551" },
+    { "key": "igm_library", "gameLocationId": null, "osm": "relation/5314109", "note": "Not yet a game location in the main section." },
+    { "key": "administration_building", "gameLocationId": null, "osm": "way/356004092" },
+    { "key": "ambedkar_auditorium", "gameLocationId": null, "osm": "node/3882846934" }
+  ],
+  "fromRoads": [
+    { "key": "main_gate", "gameLocationId": null, "road": 354537957, "end": "first", "note": "The Main Gate has no OSM gate node; HCU Main Road begins at it." }
+  ],
+  "unlinked": [
+    { "gameLocationId": 37, "reason": "Academic & Examinations Section: no OSM object found; may be inside the Administration building. Needs survey." },
+    { "gameLocationId": 43, "reason": "Department of Music: no OSM object found." },
+    { "gameLocationId": 50, "reason": "CNCS: no OSM object found." },
+    { "gameLocationId": 52, "reason": "School of Humanities: only a Google-derived directory pin, which may not be used for geometry." },
+    { "gameLocationId": 53, "reason": "Department of Sanskrit Studies: no OSM object found." },
+    { "gameLocationId": 57, "reason": "VC Camp Office: no OSM object found." },
+    { "gameLocationId": 58, "reason": "Vice Chancellor's Residence: private residence; keep out of real-position scoring (research report)." },
+    { "gameLocationId": 72, "reason": "Silver Jubilee Guest House: no OSM object found." }
+  ],
+  "outsideArea": [
+    { "gameLocationId": 27, "reason": "Mushroom Rock is in the south-east lobe, about 1.5 km outside the North core." },
+    { "gameLocationId": 29, "reason": "Auroya Dam: real position not established; not in the North core." }
+  ]
+}

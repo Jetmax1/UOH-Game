@@ -5,9 +5,13 @@ import { TimeSystem } from './TimeSystem.js';
 import { DiscoverySystem } from './DiscoverySystem.js';
 import { QuestSystem } from './QuestSystem.js';
 import { SaveSystem } from './SaveSystem.js';
+import { buildSaveData, applySaveData } from './SaveData.js';
 import { InputManager } from './InputManager.js';
+import { createSeededRandom } from './Random.js';
 import { ParticleSystem } from './ParticleSystem.js';
 import { soundManager } from './AudioSynth.js';
+import { setLabelFocus } from './LabelFocus.js';
+import { isEnabled } from '../config/features.js';
 
 // Multiplayer & University RPG Subsystems
 import { UniversityProgression } from '../multiplayer/UniversityProgression.js';
@@ -17,7 +21,7 @@ import { ChatSystem } from '../multiplayer/ChatSystem.js';
 import { CampusEventSystem } from '../multiplayer/CampusEventSystem.js';
 import { NetworkManager } from '../multiplayer/NetworkManager.js';
 
-// Student Life Subsystems (University Simulator Integration)
+// Student-life systems (phone, schedule, academics, semester, social feed, stats)
 import { StudentStats } from '../studentlife/StudentStats.js';
 import { AcademicSystem } from '../studentlife/AcademicSystem.js';
 import { ScheduleSystem } from '../studentlife/ScheduleSystem.js';
@@ -31,15 +35,22 @@ import quizQuestionsData from '../data/quizQuestions.json';
 import npcsData from '../data/npcs.json';
 import gameConfigData from '../data/gameConfig.json';
 
+/** The Academic & Examinations Section, where a new student collects their ID and is allotted a hostel. */
+const ADMISSION_OFFICE_ID = 37;
+const INDUCTION_QUEST_ID = 'freshman_induction';
+import { version as GAME_VERSION } from '../../package.json';
+
 /**
  * Master Game Controller coordinating rendering, world physics, UI modals,
  * and Multiplayer University RPG subsystems.
  */
 export class Game {
-  constructor(canvas, uiManager) {
+  constructor(canvas, uiManager, seed = crypto.getRandomValues(new Uint32Array(1))[0]) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.uiManager = uiManager;
+    this.seed = seed;
+    this.random = createSeededRandom(seed);
 
     this.config = gameConfigData;
     this.locations = locationsData;
@@ -52,7 +63,9 @@ export class Game {
     this.particles = new ParticleSystem();
     this.timeSystem = new TimeSystem(this.config.time);
     this.interiors = new Interiors();
-    this.saveSystem = new SaveSystem();
+    this.saveSystem = new SaveSystem({ gameVersion: GAME_VERSION });
+    this.isRestoringSave = false;
+    this._saveWarningShown = false;
 
     // Multiplayer & RPG Subsystems
     this.progression = new UniversityProgression();
@@ -66,18 +79,15 @@ export class Game {
     this.academicSystem = new AcademicSystem();
     this.scheduleSystem = new ScheduleSystem();
     this.socialFeedSystem = new SocialFeedSystem();
-    this.semesterSystem = new SemesterSystem();
+    this.semesterSystem = new SemesterSystem({}, this.random);
     this.phoneSystem = new PhoneSystem(this);
-    this.clubSystem = new ClubSystem();
-    this.socialSystem = new SocialSystem();
-    this.chatSystem = new ChatSystem();
-    this.eventSystem = new CampusEventSystem(this);
 
     // Discovery & Quest Systems
     this.discoverySystem = new DiscoverySystem(this.locations, (loc, pts, totalScore) => {
       this.player.triggerExclamation();
       this.uiManager.showDiscoveryToast(loc, pts, totalScore);
       this.questSystem.onLocationVisited(loc.id);
+      if (loc.id === ADMISSION_OFFICE_ID) this.offerHostelChoice();
       this.particles.createStarBurst(loc.x + loc.width / 2, loc.y + loc.height / 2);
 
       // RPG Progression
@@ -111,7 +121,7 @@ export class Game {
     // Network Manager (Initializes after player & subsystems are ready)
     this.networkManager = new NetworkManager(this);
 
-    // GBA Camera Scale Factor (Authentic Handheld Zoom)
+    // Camera zoom factor
     this.zoom = 2.6;
     this.camera = {
       x: 0,
@@ -121,6 +131,7 @@ export class Game {
     };
 
     // State
+    this.hostelId = null; // the hostel the player was allotted (chosen at the Academic Section)
     this.currentInterior = null;
     this.lastExteriorCoords = null;
     this.isPaused = false;
@@ -133,15 +144,20 @@ export class Game {
     // Wire Progression Callbacks
     this.progression.onLevelUp = (lvl, title) => {
       soundManager.playLevelUp();
-      this.uiManager.showLevelUpModal(lvl, title);
+      // Early levels come fast; a blocking modal right after Start is disruptive, so toast them.
+      if (lvl < 5) {
+        this.uiManager.showToast(`🎉 Level Up! You are now Level ${lvl} · ${title}`, 'success');
+      } else {
+        this.uiManager.showLevelUpModal(lvl, title);
+      }
       this.particles.createStarBurst(this.player.x, this.player.y);
       this.chatSystem.addSystemMessage(`🎉 Congratulations! You reached Level ${lvl} (${title})!`);
       this.autoSave();
     };
 
-    this.progression.onReputationGain = (pts, total, reason) => {
-      soundManager.playReputationGain();
-      this.uiManager.showToast(`⭐ +${pts} Reputation! (${reason || 'Campus Standing'})`, 'success');
+    // Reputation is shown on the ID card. Every action that earns it already shows
+    // its own notification, so a second "+N Reputation" toast is just noise.
+    this.progression.onReputationGain = () => {
       this.autoSave();
     };
 
@@ -219,45 +235,41 @@ export class Game {
       window.visualViewport.addEventListener('resize', () => this.resizeCanvas());
     }
 
-    // Try loading saved game
+    // Load the saved game (if any). Autosave is held off while restoring so a
+    // half-restored state is never written over the good save.
     const saved = this.saveSystem.loadGame();
     if (saved) {
-      this.discoverySystem.loadState(saved.discovery);
-      this.questSystem.loadState(saved.quests);
-      if (saved.lastExteriorCoords) {
-        this.lastExteriorCoords = saved.lastExteriorCoords;
+      this.isRestoringSave = true;
+      try {
+        applySaveData(this, saved);
+      } finally {
+        this.isRestoringSave = false;
       }
-      if (saved.currentSection) {
-        this.worldMap.setSection(saved.currentSection);
-      }
-      if (saved.player) {
-        this.player.x = saved.player.x;
-        this.player.y = saved.player.y;
-        if (saved.player.currentInterior) {
-          this.enterInterior(saved.player.currentInterior, null, false);
-        }
-      }
-      if (saved.time) {
-        this.timeSystem.hour = saved.time.hour;
-        this.timeSystem.minute = saved.time.minute;
-        this.timeSystem.day = saved.time.day;
-      }
-      if (saved.progression) this.progression.deserialize(saved.progression);
-      if (saved.clubs) this.clubSystem.deserialize(saved.clubs);
-      if (saved.social) this.socialSystem.deserialize(saved.social);
-      if (saved.studentStats) this.studentStats.deserialize(saved.studentStats);
-      if (saved.academic) this.academicSystem.deserialize(saved.academic);
-      if (saved.semester) this.semesterSystem.deserialize(saved.semester);
-    } else {
-      this.discoverySystem.discoverLocation(36); // Admin Building (#36)
     }
+    // A new game grants nothing before the player presses Start: the first
+    // discovery happens on the first step, where the player can see it.
+
+    // Only the newest tab saves; an older tab is told to stop.
+    this.saveSystem.claimWriter(() => {
+      this.uiManager.showToast('⚠️ The game was opened in another tab. This tab will no longer save — keep playing in the new tab.', 'warning');
+    });
+    // Save when the player switches away or closes the tab, so position isn't lost.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.autoSave();
+    });
+    window.addEventListener('pagehide', () => this.autoSave());
 
     // Safe spawn check: If player spawned inside any collider, rescue to safe road
     this.verifyAndFixSafeSpawn();
 
+    // The world is paused until Start is pressed, so point the camera at the
+    // player now instead of waiting for the first update.
+    this.snapCameraToPlayer();
+
     // Connect UI
     this.uiManager.setGame(this);
     this.uiManager.updateHUD();
+    this.reportLoadStatus();
 
     // Start Game Loop
     requestAnimationFrame((t) => this.gameLoop(t));
@@ -281,8 +293,10 @@ export class Game {
     const delta = Math.min((currentTime - this.lastTime) / 1000, 0.1);
     this.lastTime = currentTime;
 
-    if (!this.isPaused && !this.isSleeping) {
+    if (this.isWorldRunning()) {
       this.update(delta);
+    } else {
+      this.updateWhilePaused();
     }
 
     this.render();
@@ -290,8 +304,46 @@ export class Game {
     requestAnimationFrame((t) => this.gameLoop(t));
   }
 
+  /**
+   * The world (clock, movement, events, other students) only runs while the
+   * player is actually playing: not on the title screen, not while asleep,
+   * and not while any window is open.
+   */
+  isWorldRunning() {
+    return !!this.uiManager.isGameStarted &&
+      !document.hidden &&
+      !this.isPaused &&
+      !this.isSleeping &&
+      !this.uiManager.modals?.isBlocking();
+  }
+
+  /** Key handling while paused: advance dialogue, let a menu's own key close it, drop the rest. */
+  updateWhilePaused() {
+    const input = this.input;
+    const modals = this.uiManager.modals;
+
+    if (modals && modals.top() === 'dialog-modal' && input.consumeInteract()) {
+      this.uiManager.dialogUI.advance();
+    }
+
+    if (modals) {
+      const closeKeys = {
+        'map-modal': input.consumeMap(),
+        'book-modal': input.consumeBook() | input.consumeQuest(),
+        'generic-modal': input.consumePhone() | input.consumeProfile() | input.consumeClubs() | input.consumeSocial()
+      };
+      if (closeKeys[modals.top()]) modals.closeTop();
+    }
+
+    input.clearPresses();
+  }
+
   update(delta) {
-    // 1. Time System
+    // 1. Time System (slowed until the induction quest is done, so the first
+    // session isn't cut short by offices closing and night falling)
+    this.timeSystem.speedMultiplier = this.questSystem.isQuestComplete(INDUCTION_QUEST_ID)
+      ? 1
+      : (this.config.time.inductionSpeedFactor ?? 1);
     this.timeSystem.update(delta);
 
     // 2. Audio Ambience
@@ -317,14 +369,18 @@ export class Game {
       );
     }
 
-    // 5. Update Student Life & Multiplayer Engines
-    this.studentStats.update(delta, this.player.isSprinting, this.timeSystem);
+    // 5. Update Student Life & Multiplayer Engines (unfinished ones are behind feature flags)
+    if (isEnabled('energyMeter')) {
+      this.studentStats.update(delta, this.player.isSprinting, this.timeSystem);
+    }
     this.socialSystem.update(delta);
-    this.eventSystem.update(delta);
+    if (isEnabled('campusEvents')) {
+      this.eventSystem.update(delta);
+    }
     this.networkManager.update(delta);
 
     // 6. Check Sprint Race Checkpoints
-    if (!this.currentInterior && this.eventSystem.activeEvent?.type === 'sprint') {
+    if (isEnabled('campusEvents') && !this.currentInterior && this.eventSystem.activeEvent?.type === 'sprint') {
       this.eventSystem.checkRaceCheckpoint(this.player.x, this.player.y, this.worldMap.currentSection);
     }
 
@@ -335,6 +391,7 @@ export class Game {
 
     // 8. Camera Follow (Smooth Centering on Player)
     if (!this.currentInterior) {
+      setLabelFocus(this.player.x + this.player.width / 2, this.player.y + this.player.height / 2);
       const targetCamX = this.player.x + this.player.width / 2 - this.camera.width / 2;
       const targetCamY = this.player.y + this.player.height / 2 - this.camera.height / 2 - (this.player.z || 0) * 0.3;
 
@@ -369,7 +426,7 @@ export class Game {
     if (this.input.consumePhone()) this.uiManager.showPhoneModal();
     if (this.input.consumeProfile()) this.uiManager.showStudentProfile();
     if (this.input.consumeClubs()) this.uiManager.showClubModal();
-    if (this.input.consumeSocial()) this.uiManager.showSocialModal();
+    if (this.input.consumeSocial() && isEnabled('squads')) this.uiManager.showSocialModal();
     if (this.input.consumeEmote()) this.uiManager.toggleEmoteBar();
     if (this.input.consumeMap()) this.uiManager.toggleCampusMap();
     if (this.input.consumeBook()) this.uiManager.toggleDiscoveryBook();
@@ -428,54 +485,9 @@ export class Game {
     requestAnimationFrame(fadeOutStep);
   }
 
-  fastTravelTo(locationId) {
-    const loc = this.locations.find(l => l.id === locationId);
-    if (!loc) {
-      console.warn(`Location #${locationId} not found for fast travel.`);
-      return false;
-    }
-
-    soundManager.playDoorTransition();
-
-    // 1. If inside an interior, exit back to exterior first
-    if (this.currentInterior) {
-      this.exitInterior();
-    }
-
-    // 2. Target section & spawn coordinates
-    const targetSection = loc.section || 'main';
-    const spawnX = Math.round(loc.x + loc.width / 2 - this.player.width / 2);
-    const spawnY = Math.round(loc.y + loc.height + 24);
-
-    // 3. Switch section if different
-    if (this.worldMap.currentSection !== targetSection) {
-      this.worldMap.setSection(targetSection);
-    }
-
-    // 4. Set player position
-    this.player.x = Math.max(20, Math.min(spawnX, this.worldMap.width - 40));
-    this.player.y = Math.max(20, Math.min(spawnY, this.worldMap.height - 40));
-    this.player.direction = 'down';
-
-    // 5. Update camera
-    this.camera.x = Math.max(0, Math.min(this.player.x + this.player.width / 2 - this.camera.width / 2, this.worldMap.width - this.camera.width));
-    this.camera.y = Math.max(0, Math.min(this.player.y + this.player.height / 2 - this.camera.height / 2, this.worldMap.height - this.camera.height));
-
-    // 6. Discover location if undiscovered
-    this.discoverySystem.discoverLocation(loc.id);
-
-    // 7. Inform user
-    this.uiManager.showToast(`🚀 Fast traveled to #${loc.id} ${loc.shortName || loc.name}!`, 'success');
-    this.autoSave();
-
-    return true;
-  }
-
   updateAudioAmbience() {
     if (this.currentInterior) {
       soundManager.setAmbientMode(this.currentInterior.ambientAudio || 'office');
-    } else if (this.timeSystem.isSouthPartyActive() && this.worldMap.currentSection === 'south') {
-      soundManager.setAmbientMode('party');
     } else if (this.isNearAnyLake(160)) {
       soundManager.setAmbientMode('lake');
     } else if (this.timeSystem.ambientMode === 'night') {
@@ -566,9 +578,15 @@ export class Game {
   handleInteraction(interactable) {
     soundManager.playInteract();
 
-    // 1. Student Interaction Card
+    // 1. Scripted campus students (NPCs)
     if (interactable.type === 'student') {
       const student = interactable.data;
+      // With squads and events switched off, talking is the only thing to do,
+      // so skip the action menu and go straight to the conversation.
+      if (!isEnabled('squads') && !isEnabled('campusEvents')) {
+        this.uiManager.showStudentDialogue(student);
+        return;
+      }
       this.uiManager.showStudentInteractionModal(student, {
         onTalk: () => {
           this.uiManager.showStudentDialogue(student);
@@ -658,6 +676,22 @@ export class Game {
     if (interactable.type === 'location') {
       const loc = interactable.data;
 
+      if (loc.isAmphitheatre && this.timeSystem.isOpenMicActive()) {
+        this.uiManager.nightActivitiesUI.showOpenMic();
+        return;
+      }
+
+      if (loc.isNightCanteen && this.timeSystem.isNightCanteenOpen() &&
+          (!loc.openingHours || this.timeSystem.hour < loc.openingHours.close)) {
+        this.uiManager.nightActivitiesUI.showCanteen(loc.name, (item) => {
+          this.discoverySystem.addDirectScore(item.points, `Canteen: ${item.name}`);
+          this.questSystem.onActionCompleted('night_canteen_visited');
+          this.progression.addXp(60, `Canteen Treat: ${item.name}`);
+          this.autoSave();
+        });
+        return;
+      }
+
       if (loc.hasInterior && loc.interiorType) {
         // Opening Hours Verification
         if (loc.openingHours && (loc.openingHours.open !== 0 || loc.openingHours.close !== 24)) {
@@ -669,16 +703,6 @@ export class Game {
           }
         }
         this.enterInterior(loc.interiorType, loc);
-        return;
-      }
-
-      if (loc.isNightCanteen && this.timeSystem.isNightCanteenOpen()) {
-        this.uiManager.showNightCanteenModal((item) => {
-          this.discoverySystem.addDirectScore(item.points || 40, `Canteen: ${item.name}`);
-          this.questSystem.onActionCompleted('night_canteen_visited');
-          this.progression.addXp(60, `Canteen Treat: ${item.name}`);
-          this.autoSave();
-        });
         return;
       }
 
@@ -717,6 +741,7 @@ export class Game {
     if (targetLocId) {
       this.discoverySystem.discoverLocation(targetLocId);
       this.questSystem.onLocationVisited(targetLocId);
+      if (targetLocId === ADMISSION_OFFICE_ID && animate) this.offerHostelChoice();
     }
 
     this.autoSave();
@@ -764,6 +789,60 @@ export class Game {
     });
   }
 
+  /**
+   * Record the player's hostel: give it a room with a bed and point the
+   * induction quest's last objective at it. Returns true on success.
+   */
+  setHostel(locationId) {
+    const loc = this.locations.find(l => l.id === locationId);
+    if (!loc || loc.category !== 'residential') return false;
+    this.hostelId = loc.id;
+    loc.hasInterior = true;
+    loc.interiorType = this.interiors.ensureHostelRoom(loc);
+    this.questSystem.setObjectiveTarget(
+      INDUCTION_QUEST_ID,
+      'checkin_hostel',
+      loc.id,
+      `Check in at your hostel: ${loc.shortName || loc.name} (Building ${loc.id})`
+    );
+    return true;
+  }
+
+  /** Ask which hostel the player was allotted (once; re-offered at the Academic Section if skipped). */
+  offerHostelChoice() {
+    if (this.hostelId || this._hostelChoicePending) return;
+    const choices = (this.config.newGame?.hostelChoices || [])
+      .map(id => this.locations.find(l => l.id === id))
+      .filter(Boolean);
+    if (choices.length === 0) return;
+
+    this._hostelChoicePending = true;
+    // Let the discovery card show first, and don't stack on another window.
+    const tryOpen = () => {
+      if (this.uiManager.modals?.isBlocking()) {
+        setTimeout(tryOpen, 500);
+        return;
+      }
+      this.uiManager.showHostelChooser(choices, (loc) => {
+        this._hostelChoicePending = false;
+        if (!loc) {
+          this.uiManager.showToast('🏠 No problem. Come back to the Academic Section (Building 37) when you are ready to choose your hostel.', 'info');
+          return;
+        }
+        this.setHostel(loc.id);
+        this.uiManager.showToast(`🏠 You have been allotted ${loc.shortName || loc.name}. Head there to check in!`, 'success');
+        this.autoSave();
+      });
+    };
+    setTimeout(tryOpen, 900);
+  }
+
+  snapCameraToPlayer() {
+    if (this.currentInterior) return;
+    this.camera.x = Math.max(0, Math.min(this.player.x + this.player.width / 2 - this.camera.width / 2, this.worldMap.width - this.camera.width));
+    this.camera.y = Math.max(0, Math.min(this.player.y + this.player.height / 2 - this.camera.height / 2, this.worldMap.height - this.camera.height));
+  }
+
   verifyAndFixSafeSpawn() {
     const isStuck = this.currentInterior
       ? this.interiors.checkInteriorCollision(this.currentInterior, this.player.getBounds())
@@ -807,9 +886,17 @@ export class Game {
     this.autoSave();
   }
 
+  /**
+   * Teleport to a place. Only places already discovered on foot are allowed
+   * (unless the fastTravelToUndiscovered flag is on). Returns true on success.
+   */
   fastTravelTo(locationId) {
     const loc = this.locations.find(l => l.id === locationId);
-    if (!loc) return;
+    if (!loc) return false;
+    if (!isEnabled('fastTravelToUndiscovered') && !this.discoverySystem.isDiscovered(loc.id)) {
+      this.uiManager.showToast(`🔒 You haven't found ${loc.shortName || loc.name} yet. Explore on foot to unlock fast travel there.`, 'info');
+      return false;
+    }
 
     if (this.currentInterior) {
       this.currentInterior = null;
@@ -838,27 +925,54 @@ export class Game {
     this.uiManager.showZoneBanner(this.worldMap.getCurrentSector(this.player.x, this.player.y));
     this.uiManager.showToast(`🚀 Fast traveled to ${loc.shortName || loc.name} (${loc.section.toUpperCase()})!`, 'info');
     this.autoSave();
+    return true;
   }
 
+  /**
+   * Save now. Returns true if the save was written.
+   * Safe to call often; does nothing while a save is being restored.
+   */
   autoSave() {
-    this.saveSystem.saveGame({
-      currentSection: this.worldMap.currentSection,
-      lastExteriorCoords: this.lastExteriorCoords,
-      player: this.player,
-      timeSystem: this.timeSystem,
-      discoverySystem: this.discoverySystem,
-      questSystem: this.questSystem,
-      progression: this.progression,
-      clubSystem: this.clubSystem,
-      socialSystem: this.socialSystem
-    });
+    if (this.isRestoringSave) return false;
+    const result = this.saveSystem.saveGame(buildSaveData(this));
+    if (result.ok) this.uiManager.flashSaved?.();
+    else this.reportSaveFailure(result.reason);
+    return result.ok;
+  }
+
+  reportSaveFailure(reason) {
+    // other_tab was already announced when the other tab took over.
+    if (this._saveWarningShown || reason === 'other_tab' || reason === 'suspended') return;
+    const messages = {
+      quota: '⚠️ Could not save: browser storage is full. Free some space, or export your save from Settings.',
+      newer_save: '⚠️ Not saving: your save was made by a newer version of the game. Reload to get the latest version.',
+      unavailable: '⚠️ This browser is blocking storage, so progress will not be saved.',
+      error: '⚠️ Could not save your progress.'
+    };
+    this._saveWarningShown = true;
+    this.uiManager.showToast(messages[reason] || messages.error, 'warning');
+  }
+
+  reportLoadStatus() {
+    const messages = {
+      backup: '💾 Your last save was damaged, so the previous one was restored.',
+      migrated: '💾 Your save was updated to the new save format.',
+      corrupt: '⚠️ Your save could not be read, so a new game was started. A copy of the damaged save was kept.',
+      newer: '⚠️ Your save was made by a newer version of the game. Reload to get the latest version; this tab will not save.',
+      unavailable: '⚠️ This browser is blocking storage, so progress will not be saved.'
+    };
+    const msg = messages[this.saveSystem.lastLoadStatus];
+    if (msg) {
+      const type = msg.startsWith('⚠️') ? 'warning' : 'info';
+      setTimeout(() => this.uiManager.showToast(msg, type), 1500);
+    }
   }
 
   render() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
     this.ctx.save();
-    // Apply GBA Handheld Camera Scaling
+    // Apply camera zoom
     this.ctx.scale(this.zoom, this.zoom);
     this.ctx.imageSmoothingEnabled = false;
 

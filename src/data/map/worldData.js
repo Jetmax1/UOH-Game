@@ -23,7 +23,7 @@ export const sectionConfigs = {
   main: {
     id: 'main',
     name: 'NORTH / MAIN CAMPUS',
-    sub: 'Academic Core: Social Sciences, Humanities, Admission Office, Buffalo Lake & Masoom Rock',
+    sub: 'Academic Core: Social Sciences, Humanities, Academic Section, Buffalo Lake & Mushroom Rock',
     themeColor: '#10b981',
     width: 1700,
     height: 1350,
@@ -105,12 +105,12 @@ export const sectionConfigs = {
       [940, 550, 1240, 540, 14, true],
       [1240, 540, 1380, 620, 14, true],  // North-East Nature Path
       [1080, 690, 1080, 760, 14, true],
-      [1080, 760, 1260, 820, 14, true],  // Trail to Masoom's Rock
-      [1260, 820, 1360, 940, 14, true],  // Masoom's Rock to Southern Grove
-      [1140, 940, 1360, 940, 14, true],  // Connecting Library Avenue to Masoom's Trail
+      [1080, 760, 1260, 820, 14, true],  // Trail to Mushroom Rock
+      [1260, 820, 1360, 940, 14, true],  // Mushroom Rock to Southern Grove
+      [1140, 940, 1360, 940, 14, true],  // Connecting Library Avenue to Mushroom Rock Trail
       [1080, 760, 1020, 820, 14, true],  // Buffalo Lake Western Shoreline
       [1020, 820, 1120, 860, 14, true],  // Buffalo Lake Southern Loop
-      [1120, 860, 1260, 820, 14, true],  // Buffalo Lake Loop to Masoom Rock
+      [1120, 860, 1260, 820, 14, true],  // Buffalo Lake Loop to Mushroom Rock
       [880, 1110, 980, 1180, 14, true],  // Trail to Auroya Dam
       [980, 1180, 1120, 1100, 14, true], // Auroya Dam East Trail
       [980, 1180, 820, 1220, 14, true],  // Auroya Dam West Wetlands Trail
@@ -123,7 +123,7 @@ export const sectionConfigs = {
       { x: 760, y: 860, w: 140, h: 70 },  // Library Square
       { x: 910, y: 500, w: 110, h: 60 },  // SCIS Plaza
       { x: 550, y: 270, w: 90, h: 50 },   // North Shopping Quad
-      { x: 1220, y: 790, w: 100, h: 60 }, // Masoom Rock Overlook Plaza
+      { x: 1220, y: 790, w: 100, h: 60 }, // Mushroom Rock Overlook Plaza
       { x: 1020, y: 740, w: 90, h: 50 }   // Buffalo Lake Shoreline Garden
     ],
     zebraCrossings: [
@@ -163,10 +163,10 @@ export const sectionConfigs = {
       { x: 130, y: 220, text: 'CHECKPOINT — Westbound to Indoor Stadium & Gate 3' },
       { x: 210, y: 780, text: 'CHECKPOINT — Southbound to School of Life Sciences & Hostels' },
       { x: 1510, y: 500, text: 'CHECKPOINT — Eastbound to Science Valley & Sukoon Canteen' },
-      { x: 720, y: 220, text: 'NORTH PLAZA — Admission Office & University Guest House' },
+      { x: 720, y: 220, text: 'NORTH PLAZA — Academic Section & University Guest House' },
       { x: 960, y: 510, text: 'CENTRAL GROVE — School of Humanities & Social Sciences' },
       { x: 820, y: 860, text: 'CENTRAL AVENUE — Westbound to Sports Stadium / Eastbound to IGM Library' },
-      { x: 1240, y: 800, text: 'NATURAL MONUMENT — Protected The Masoom’s Rock' }
+      { x: 1240, y: 800, text: 'HERITAGE ROCK — Mushroom Rock' }
     ],
     streetLamps: [
       { x: 200, y: 235 }, { x: 480, y: 235 }, { x: 700, y: 235 }, { x: 880, y: 235 },
@@ -534,10 +534,10 @@ export const sectionConfigs = {
       [1980, 960, 2220, 1260, 32, false],
       [2220, 1260, 2380, 1540, 32, false],
 
-      // Highway Secondary Branches (To Kondapur, Sai Baba Temple & Indian Immunologicals)
+      // Highway Secondary Branches (To Kondapur, Woodland Overlook & Indian Immunologicals)
       [1720, 680, 2060, 840, 24, false], // To Indian Immunologicals
-      [1440, 420, 1800, 180, 24, false], // To Kondapur / Sai Baba Temple
-      [1800, 180, 2000, 200, 22, false], // To Sai Baba Temple
+      [1440, 420, 1800, 180, 24, false], // To Kondapur / Woodland Overlook
+      [1800, 180, 2000, 200, 22, false], // To Woodland Overlook
       [1800, 180, 1840, 80, 22, false],  // To RV Panchajanya
 
       // 2. MAIN WEST-EAST ACADEMIC SPINE (UoH Monument -> SCIS -> Sukoon -> CR Rao)
@@ -600,11 +600,11 @@ export const sectionConfigs = {
       [1020, 760, 1200, 840, 14, true],
       [1200, 840, 1360, 860, 14, true],
       [1360, 860, 1480, 980, 14, true],
-      // Forest trails around rocks & temples
+      // Forest trails around rocks and overlooks
       [1360, 860, 1420, 760, 14, true],   // To Cherry Rock & Aquarium Rock
       [1420, 760, 1620, 760, 14, true],
       [1750, 260, 1950, 240, 14, true],   // Trail around Kondapur Lake
-      [1440, 420, 1680, 320, 14, true],   // Nature path to Sai Baba Temple
+      [1440, 420, 1680, 320, 14, true],   // Nature path to Woodland Overlook
       [1680, 320, 1950, 240, 14, true],
       [240, 100, 440, 40, 14, true],       // Trail to SATG shooting track
       [1850, 1420, 1860, 1540, 14, true],  // Trail to Mushroom Rock
@@ -628,7 +628,7 @@ export const sectionConfigs = {
       { x: 500, y: 840, w: 160, h: 75 },   // Library Lake Promenade
       { x: 980, y: 740, w: 140, h: 70 },   // Sukoon Canteen Courtyard
       { x: 1580, y: 940, w: 180, h: 80 },  // CR Rao Science Square
-      { x: 1960, y: 180, w: 140, h: 70 },  // Sai Baba Temple Courtyard
+      { x: 1960, y: 180, w: 140, h: 70 },  // Woodland Overlook Clearing
       { x: 1560, y: 1280, w: 160, h: 75 }, // Balayogi Sports Plaza
       { x: 1800, y: 1380, w: 180, h: 75 }  // Gachibowli Stadium Gateway
     ],
@@ -672,15 +672,15 @@ export const sectionConfigs = {
       { x: 1000, y: 130, text: 'NORTH QUAD — Administration Headquarters & Central Dome' },
       { x: 1000, y: 320, text: 'HEALTH CENTER — 24x7 Emergency Medical Care' },
       { x: 740, y: 610, text: 'SCIS — School of Computer and Information Sciences' },
-      { x: 540, y: 850, text: 'IGM LIBRARY — 400,000 Reference Volumes & Lakeshore Study' },
+      { x: 540, y: 850, text: 'IGM LIBRARY — Around 4 Lakh Volumes & Lakeshore Study' },
       { x: 1020, y: 750, text: 'SUKOON GLADE — Chai, Samosas & Scholar Gathering' },
       { x: 1620, y: 960, text: 'CR RAO AIMSCS — Advanced Mathematical Sciences' },
       { x: 1440, y: 420, text: 'EAST GATE — HCU Small Gate to Gachibowli Road' },
       { x: 1940, y: 1070, text: 'CAMPUS UTILITY — Overhead Water Tank Tower' },
       { x: 1600, y: 1280, text: 'SPORTS ENCLAVE — GMC Balayogi Sports Complex' },
       { x: 1850, y: 1380, text: 'ATHLETIC ARENA — Gachibowli Stadium' },
-      { x: 1040, y: 1280, text: 'ECOLOGICAL GEM — Peacock Lake Wetland Sanctuary' },
-      { x: 2000, y: 170, text: 'HERITAGE SANCTUARY — Sri Sai Baba Temple' },
+      { x: 1040, y: 1280, text: 'ECOLOGICAL GEM — Peacock Lake Wetland' },
+      { x: 2000, y: 170, text: 'WOODLAND OVERLOOK' },
       { x: 120, y: 50, text: 'MARKSMANSHIP GROUNDS — SATG Shooting Ranges' },
       { x: 2060, y: 810, text: 'BIOTECH ENCLAVE — Indian Immunologicals Limited' }
     ],
@@ -734,7 +734,7 @@ export const sectionConfigs = {
   amphi_valley: {
     id: 'amphi_valley',
     name: 'AMPHI VALLEY & NATURE CORRIDOR',
-    sub: 'Amphitheatre UoH, Amphi Lake, Secret Lake & Chief Warden\'s Pavilion',
+    sub: 'Amphitheatre UoH, Amphi Lake, Secret Lake & Nature Pavilion',
     themeColor: '#059669',
     width: 1600,
     height: 1200,
@@ -814,9 +814,9 @@ export const sectionConfigs = {
     signposts: [
       { x: 1420, y: 200, text: 'CHECKPOINT — Northbound to Main Campus & Library' },
       { x: 150, y: 860, text: 'CHECKPOINT — Southbound to School of Life Sciences & Hostels' },
-      { x: 780, y: 600, text: 'AMPHI VALLEY — Amphitheatre UoH & Chief Warden’s Office' },
+      { x: 780, y: 600, text: 'AMPHI VALLEY — Amphitheatre UoH & Nature Pavilion' },
       { x: 1180, y: 340, text: 'NATURE TRAIL — Amphi Lake' },
-      { x: 1220, y: 840, text: 'ECOLOGICAL GEM — Secret Lake Sanctuary' }
+      { x: 1220, y: 840, text: 'ECOLOGICAL GEM — Secret Lake' }
     ],
     streetLamps: [
       { x: 200, y: 860 }, { x: 450, y: 730 }, { x: 700, y: 610 }, { x: 950, y: 480 },
@@ -846,7 +846,7 @@ export const sectionConfigs = {
   checkdam_buffer: {
     id: 'checkdam_buffer',
     name: 'CHECK DAM BASIN & ROCKY WOODS',
-    sub: 'Check Dam UoH, Globe Rock, Temple & Deccan Water Basin',
+    sub: 'Check Dam UoH, Globe Rock, Overlook & Deccan Water Basin',
     themeColor: '#0284c7',
     width: 1600,
     height: 1200,
@@ -891,15 +891,15 @@ export const sectionConfigs = {
       // Check Dam Weir Loop
       [600, 360, 580, 340, 16, true],
       [580, 340, 420, 340, 14, true],
-      // Globe Rock, Temple & Tamarind Trails
+      // Globe Rock, Overlook & Tamarind Trails
       [600, 360, 920, 340, 14, true],   // To Globe Rock
-      [920, 340, 940, 520, 14, true],   // To Temple
+      [920, 340, 940, 520, 14, true],   // To Check Dam Overlook
       [940, 520, 780, 680, 14, true],   // To Tamarind Tree
       [780, 680, 600, 800, 14, true]    // To Main Road
     ],
     plazas: [
       { x: 540, y: 310, w: 120, h: 70 },  // Check Dam Overlook Plaza
-      { x: 900, y: 490, w: 90, h: 60 }    // Temple Courtyard
+      { x: 900, y: 490, w: 90, h: 60 }    // Check Dam Overlook Clearing
     ],
     zebraCrossings: [
       { x: 590, y: 350, w: 22, h: 24, isVertical: false },
@@ -927,7 +927,7 @@ export const sectionConfigs = {
       { x: 630, y: 1050, text: 'CHECKPOINT — Southbound to School of Life Sciences & SLS Road' },
       { x: 520, y: 320, text: 'NATURE BASIN — Check Dam UoH & Wetland Aquifer' },
       { x: 900, y: 320, text: 'GEOLOGICAL MONUMENT — Globe Rock' },
-      { x: 920, y: 500, text: 'HERITAGE HILLOCK — Chinna Gudi Temple' }
+      { x: 920, y: 500, text: 'CHECK DAM OVERLOOK' }
     ],
     streetLamps: [
       { x: 600, y: 180 }, { x: 600, y: 360 }, { x: 600, y: 580 },

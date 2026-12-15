@@ -10,9 +10,9 @@ export const UOH_DEPARTMENTS = [
     icon: '💻',
     buildingName: 'SCIS Building (#45)',
     courses: [
-      { id: 'cs101', name: 'Data Structures & Algorithms', code: 'CS101', credits: 4, prof: 'Dr. Ramesh Rao' },
-      { id: 'cs202', name: 'Operating Systems & Networks', code: 'CS202', credits: 4, prof: 'Prof. S. K. Mitra' },
-      { id: 'cs303', name: 'Artificial Intelligence & Neural Nets', code: 'CS303', credits: 3, prof: 'Dr. Priya Sharma' }
+      { id: 'cs101', name: 'Data Structures & Algorithms', code: 'CS101', credits: 4, prof: 'Mentor Ishan' },
+      { id: 'cs202', name: 'Operating Systems & Networks', code: 'CS202', credits: 4, prof: 'Mentor Sachi' },
+      { id: 'cs303', name: 'Artificial Intelligence & Neural Nets', code: 'CS303', credits: 3, prof: 'Mentor Tarini' }
     ]
   },
   {
@@ -23,32 +23,35 @@ export const UOH_DEPARTMENTS = [
     icon: '🔬',
     buildingName: 'School of Life Sciences (#3)',
     courses: [
-      { id: 'bio101', name: 'Genomics & Plant Biochemistry', code: 'BIO101', credits: 4, prof: 'Prof. Manjula Sridharan' },
-      { id: 'bio202', name: 'Microbiology & Wetland Ecology', code: 'BIO202', credits: 3, prof: 'Dr. Ramesh Babu' }
+      { id: 'bio101', name: 'Genomics & Plant Biochemistry', code: 'BIO101', credits: 4, prof: 'Mentor Vasudha' },
+      { id: 'bio202', name: 'Microbiology & Wetland Ecology', code: 'BIO202', credits: 3, prof: 'Mentor Mohit' }
     ]
   },
   {
     id: 'sms',
     name: 'School of Management Studies',
     shortName: 'Management',
-    locationId: 72,
+    // Not on the map yet (it used to point at #72, the guest house).
+    locationId: null,
     icon: '📈',
-    buildingName: 'School of Management (#72)',
+    buildingName: 'School of Management Studies (not on the map yet)',
     courses: [
-      { id: 'mgt101', name: 'Corporate Strategy & Innovation', code: 'MGT101', credits: 3, prof: 'Prof. K. V. Sharma' },
-      { id: 'mgt202', name: 'Financial Markets & Analytics', code: 'MGT202', credits: 3, prof: 'Dr. Ananya Sen' }
+      { id: 'mgt101', name: 'Corporate Strategy & Innovation', code: 'MGT101', credits: 3, prof: 'Mentor Tejal' },
+      { id: 'mgt202', name: 'Financial Markets & Analytics', code: 'MGT202', credits: 3, prof: 'Mentor Bina' }
     ]
   },
   {
     id: 'physics_math',
-    name: 'School of Physics & Mathematics',
+    // UoH has separate Schools of Physics and of Mathematics & Statistics;
+    // neither is on the map yet (this used to point at #36, the Administration Building).
+    name: 'Schools of Physics and of Mathematics & Statistics',
     shortName: 'Physics & Math',
-    locationId: 36,
+    locationId: null,
     icon: '⚛️',
-    buildingName: 'Science Complex (#36)',
+    buildingName: 'Physics / Maths buildings (not on the map yet)',
     courses: [
-      { id: 'phy101', name: 'Quantum Physics & Relativity', code: 'PHY101', credits: 4, prof: 'Dr. V. Ramanathan' },
-      { id: 'mat201', name: 'Linear Algebra & Calculus', code: 'MAT201', credits: 4, prof: 'Prof. G. Swaminathan' }
+      { id: 'phy101', name: 'Quantum Physics & Relativity', code: 'PHY101', credits: 4, prof: 'Mentor Kiran' },
+      { id: 'mat201', name: 'Linear Algebra & Calculus', code: 'MAT201', credits: 4, prof: 'Mentor Keshav' }
     ]
   }
 ];

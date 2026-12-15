@@ -2,7 +2,6 @@ import { soundManager } from '../game/AudioSynth.js';
 
 /**
  * 5-Question Interactive Classroom Quiz Modal
- * Retro NES Arcade style matching peteroravec.com
  */
 export class QuizUI {
   constructor(uiManager) {

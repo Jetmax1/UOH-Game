@@ -17,7 +17,7 @@ export const SECTION_OFFSETS = {
  * Legacy ID Migration Map ensuring 100% safe save data & discovery migration.
  */
 export const LOCATION_ID_MIGRATIONS = {
-  98: 27, // Old Mushroom Rock -> Canonical #27 The Masoom's Rock
+  98: 27, // Old duplicate entry -> #27 Mushroom Rock
   'mushroom_rock': 27,
   'old_admin': 36,
   'gachibowli_stadium_dup': 93,

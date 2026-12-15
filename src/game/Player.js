@@ -1,7 +1,7 @@
 import { pixelEngine } from './PixelArtEngine.js';
 
 /**
- * Player Entity with Pokémon FireRed GBA-Style Pixel Sprite & Movement Animations
+ * The player: movement, collision, walk animation and emotes.
  */
 export class Player {
   constructor(x, y, config = {}) {
@@ -37,7 +37,7 @@ export class Player {
     this.currentInterior = null;
     this.nearbyInteractable = null;
 
-    // GBA "!" Exclamation Emote Pop
+    // "!" emote bubble
     this.exclamationTimer = 0;
 
     // Dust particles
@@ -198,11 +198,11 @@ export class Player {
       ctx.globalAlpha = 0.55;
     }
 
-    // Draw GBA Trainer Pixel Sprite (Scaled up from 16x20 to 24x30 for crisp pixel aesthetics)
+    // Draw the player sprite (scaled up from 16x20 to 24x30)
     const spriteCanvas = pixelEngine.getTrainerSprite(this.direction, this.walkFrame, this.isSprinting);
     ctx.drawImage(spriteCanvas, 0, 0, 16, 20, screenX, elevatedY, 24, 30);
 
-    // GBA "!" Exclamation Emote Pop
+    // "!" emote bubble
     if (this.exclamationTimer > 0) {
       const popBounce = Math.sin(this.exclamationTimer * 10) * 3;
       const bubble = pixelEngine.getExclamationBubble();

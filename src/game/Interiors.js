@@ -1,9 +1,7 @@
 import { pixelEngine } from './PixelArtEngine.js';
 
 /**
- * Enhanced UoH Enterprise Building & Interior System
- * 
- * Provides authentic Pokémon FireRed GBA-style indoor architecture with:
+ * Building interiors. Each has:
  * - Rich custom floor tiles (parquet, checkerboard, high-tech lab tiles, sports hardwood)
  * - Atmospheric architectural walls, windows with natural daylight, and exit mats
  * - Comprehensive furniture (desks, computers, bookshelves, samovars, beds, medical units, server racks)
@@ -47,8 +45,8 @@ export class Interiors {
             noticeTitle: 'Indira Gandhi Memorial Library Notice',
             noticeSubtitle: 'Digital Archives & Study Timings',
             noticeText: [
-              '• 24/7 Air-conditioned reading halls remain open for all registered university scholars.',
-              '• Borrowing limit: 6 books for Master students, 10 books for PhD research scholars.',
+              '• The main library is open round the clock Monday to Saturday; the Annex Reading Hall is open 24/7.',
+              '• Borrowing: postgraduate students 5 books for 14 days; PhD scholars 6 books for 14 days.',
               '• IEEE, Springer, and JSTOR digital portals accessible via campus intranet terminals on the north wall.',
               '• Maintain pin-drop silence in the reading carrels and study alcoves.'
             ]
@@ -90,7 +88,7 @@ export class Interiors {
             label: '📚 Physics & Quantum Math',
             isBook: true,
             bookTitle: 'Deccan Geological History & Quantum Dynamics',
-            bookText: 'Detailed analytical exploration of the 2.5-billion-year-old Archean granite outcrops across the Hyderabad plateau. Features field surveys of The Masoom’s Rock and the campus check dam aquifers.'
+            bookText: 'A field guide to the ancient granite outcrops of the Hyderabad plateau, with survey notes on Mushroom Rock and the other campus rocks.'
           },
           {
             type: 'shelf',
@@ -101,8 +99,8 @@ export class Interiors {
             color: '#583818',
             label: '📚 Life Sciences & BioNEST',
             isBook: true,
-            bookTitle: 'Flora, Fauna & Ecological Sanctuary of UoH',
-            bookText: 'Over 734 plant species, 220 bird varieties including vibrant Indian Peafowl, and diverse aquatic life thrive inside the protected university ecosystem surrounding Peacock Lake and Amphi Lake.'
+            bookTitle: 'Flora & Fauna of the UoH Campus',
+            bookText: 'Estimates put the campus at around 700 plant species and about 200 bird species, including hundreds of Indian peafowl, plus spotted deer, porcupines and monitor lizards around its lakes and rocks.'
           },
 
           // Bookshelves Right Wing (Humanities & Social Sciences)
@@ -159,11 +157,11 @@ export class Interiors {
             y: 370,
             name: 'Librarian Radhika',
             type: 'senior',
-            role: 'Chief Reference Librarian',
+            role: 'Library Help Desk',
             avatar: '📚',
             dialogue: [
               'Welcome to the Indira Gandhi Memorial Library, student!',
-              'We house over 400,000 volumes across three spacious reading floors.',
+              'We hold around 4 lakh volumes, and the Annex Reading Hall never closes.',
               'You can read any of the curated book volumes on the shelves, or step up to the north Heritage Terminal to test your campus knowledge!'
             ]
           },
@@ -182,11 +180,11 @@ export class Interiors {
         ]
       },
 
-      // 2. Central Administration Building (#36)
+      // 2. Administration Building (#36)
       admin_building: {
         id: 'admin_building',
         locationId: 36,
-        name: 'Central Administration Building',
+        name: 'Administration Building',
         floorLabel: '1F · Registrar & Secretariat Quad',
         width: 740,
         height: 520,
@@ -229,7 +227,7 @@ export class Interiors {
 
           // Office Cubicles & Workstations Right
           { type: 'workstation', x: 510, y: 100, w: 160, h: 48, color: '#334155', label: 'Registrar Secretariat' },
-          { type: 'workstation', x: 510, y: 190, w: 160, h: 48, color: '#334155', label: 'Dean of Students Welfare' },
+          { type: 'workstation', x: 510, y: 190, w: 160, h: 48, color: '#334155', label: 'Student Support Desk' },
           { type: 'workstation', x: 510, y: 280, w: 160, h: 48, color: '#334155', label: 'Public Relations & Media' },
 
           // Waiting Lounge Sofas
@@ -246,10 +244,10 @@ export class Interiors {
             y: 330,
             name: 'Officer Jagmohan',
             type: 'prof',
-            role: 'Administrative Officer',
+            role: 'Administration Desk',
             avatar: '🏛️',
             dialogue: [
-              'Greetings! Welcome to the Central Administration Building.',
+              'Greetings! Welcome to the Administration Building.',
               'This building houses the Vice Chancellor Secretariat, Registrar, and Finance branches.',
               'Be sure to check the official circulars board on the north wall for the latest convocation and fellowship announcements.'
             ]
@@ -259,7 +257,7 @@ export class Interiors {
             y: 200,
             name: 'Staff Meenakshi',
             type: 'senior',
-            role: 'Academic Section Coordinator',
+            role: 'Academic Desk',
             avatar: '📋',
             dialogue: [
               'Hello student! If you need your migration certificate, grade sheets, or hostel allotment order, our counters are open throughout the week.'
@@ -268,11 +266,11 @@ export class Interiors {
         ]
       },
 
-      // 3. Admission Office (#37)
+      // 3. Academic & Examinations Section (#37)
       admission_office: {
         id: 'admission_office',
         locationId: 37,
-        name: 'Admission Office',
+        name: 'Academic & Examinations Section',
         floorLabel: '1F · Scholar Verification Center',
         width: 680,
         height: 500,
@@ -296,12 +294,12 @@ export class Interiors {
             h: 30,
             color: '#0284c7',
             label: '📋 Admission Guidelines Board',
-            noticeTitle: 'Central Admissions Office',
-            noticeSubtitle: 'Enrollment & ID Smart Card Guidelines',
+            noticeTitle: 'Academic & Examinations Section',
+            noticeSubtitle: 'New Student Registration',
             noticeText: [
-              '• Step 1: Submit national entrance scorecard and verification token at Counter 1.',
-              '• Step 2: Biometric photo capture for University RFID Smart Identity Card.',
-              '• Step 3: Collect hostel allotment slip for MHK, LH, or Mega Hostels.',
+              '• Step 1: Show your admission letter and documents at Counter 1.',
+              '• Step 2: Get your photo taken for your student ID card.',
+              '• Step 3: Collect your hostel allotment slip.',
               '• Welcome to the UoH family — your academic adventure begins today!'
             ]
           },
@@ -319,11 +317,11 @@ export class Interiors {
             y: 320,
             name: 'Counselor Arvind',
             type: 'prof',
-            role: 'Admissions Officer',
+            role: 'Admissions Desk',
             avatar: '🎓',
             dialogue: [
               'Welcome, newcomer! Have you checked in your documents and entrance token?',
-              'Once your admission is confirmed here, head south to MHK Hostel (Pin 13) to claim your dorm room!'
+              'Once your registration is done here, head to your hostel and claim your room!'
             ]
           }
         ]
@@ -382,10 +380,10 @@ export class Interiors {
             w: 60,
             h: 110,
             color: '#020617',
-            label: '⚡ Param-Ganga HPC Rack',
+            label: '⚡ SCIS GPU Cluster',
             isExamine: true,
-            examineTitle: 'Param-Ganga High-Performance Cluster',
-            examineText: '128-node compute cluster with 4,096 CPU cores delivering 1.2 PetaFLOPS for climate modeling, molecular dynamics, and quantum circuit simulations.'
+            examineTitle: 'SCIS GPU Cluster (fictional)',
+            examineText: 'A rack of GPU servers that students queue up on for deep-learning coursework and research projects. (This machine is made up for the game.)'
           },
           {
             type: 'rack',
@@ -428,9 +426,9 @@ export class Interiors {
           {
             x: 380,
             y: 130,
-            name: 'Prof. Sharma',
+            name: 'Mentor Ishan',
             type: 'prof',
-            role: 'Dean, SCIS',
+            role: 'Computing Mentor',
             avatar: '👨‍🏫',
             dialogue: [
               'Welcome to the School of Computer and Information Sciences (SCIS)!',
@@ -552,9 +550,9 @@ export class Interiors {
           {
             x: 370,
             y: 130,
-            name: 'Prof. Manjula Sridharan',
+            name: 'Mentor Vasudha',
             type: 'prof',
-            role: 'Dean, School of Life Sciences',
+            role: 'Life Sciences Mentor',
             avatar: '👩‍🔬',
             dialogue: [
               'Welcome to the School of Life Sciences (SLS)!',
@@ -565,10 +563,12 @@ export class Interiors {
         ]
       },
 
-      // 6. School of Management Studies (SMS) (#72)
+      // 6. School of Management Studies (SMS). Not placed on the map yet: it was
+      // wired to #72, which is the guest house. Add a location for it in the remap.
       sms_dept: {
         id: 'sms_dept',
-        locationId: 72,
+        locationId: null,
+        notOnMapYet: true,
         name: 'School of Management Studies (SMS)',
         floorLabel: '1F · Executive Strategy & Business Center',
         width: 700,
@@ -638,9 +638,9 @@ export class Interiors {
           {
             x: 350,
             y: 130,
-            name: 'Prof. Rao',
+            name: 'Mentor Tejal',
             type: 'prof',
-            role: 'Dean, Management Studies',
+            role: 'Management Mentor',
             avatar: '📈',
             dialogue: [
               'Welcome to the School of Management Studies (SMS)!',
@@ -704,10 +704,10 @@ export class Interiors {
             h: 26,
             color: '#d97706',
             label: '📋 Cultural Notice Board',
-            noticeTitle: 'Sukoon Cultural Jam Corner',
+            noticeTitle: 'Amphitheatre Open Mic',
             noticeSubtitle: 'Open Mic & Music Sessions',
             noticeText: [
-              '• Acoustic Jam Session: Friday 07:30 PM under the banyan tree lights.',
+              '• Open Mic: 7:00–9:00 PM daily at the Amphitheatre (Pin 21).',
               '• Poetry Slam & Stand-up Comedy: Registration open for all hostel students.',
               '• Night Canteen: Open after 10:00 PM every night serving hot snacks.'
             ]
@@ -728,7 +728,7 @@ export class Interiors {
             y: 60,
             name: 'Raju Bhai',
             type: 'vendor',
-            role: 'Sukoon Canteen Master',
+            role: 'Canteen Cook',
             avatar: '☕',
             dialogue: [
               'Bhaiya, namaste! Welcome to Sukoon Canteen!',
@@ -744,7 +744,7 @@ export class Interiors {
             role: 'MA Communication Scholar',
             avatar: '🎸',
             dialogue: [
-              'Zakir Complex and Sukoon are the best spots in all of Hyderabad.',
+              'Sukoon Canteen (everyone calls it Gops) is the best chai spot on campus.',
               'Every great film idea and coding breakthrough here starts over a cup of chai!'
             ]
           }
@@ -805,7 +805,7 @@ export class Interiors {
             y: 60,
             name: 'Chai Master Saleem',
             type: 'vendor',
-            role: 'South Complex Master',
+            role: 'Canteen Cook',
             avatar: '☕',
             dialogue: [
               'Salam bhai! Special cardamom tea and hot Mysore bondas are ready!',
@@ -983,9 +983,9 @@ export class Interiors {
           {
             x: 345,
             y: 320,
-            name: 'Dr. Ananya',
+            name: 'Clinician Neela',
             type: 'prof',
-            role: 'Chief Medical Officer',
+            role: 'Clinic Staff',
             avatar: '🩺',
             dialogue: [
               'Hello! Welcome to the University Health Centre.',
@@ -1083,7 +1083,7 @@ export class Interiors {
             y: 120,
             name: 'Coach Vikram',
             type: 'senior',
-            role: 'Director of Physical Education',
+            role: 'Sports Coach',
             avatar: '🏃',
             dialogue: [
               'Welcome to the Indoor Stadium and Gym!',
@@ -1100,7 +1100,34 @@ export class Interiors {
     return this.interiorScenes[interiorId] || null;
   }
 
-  drawInterior(ctx, interior, player, camera, timeSystem = null) {
+  /**
+   * Make sure the hostel the player chose has a room with a bed, by copying
+   * the MH-K room. Returns the interior id to use for that hostel.
+   */
+  ensureHostelRoom(loc) {
+    if (!loc) return null;
+    const template = this.interiorScenes.mhk_hostel;
+    if (loc.id === template.locationId) return template.id;
+
+    const id = `hostel_room_${loc.id}`;
+    if (!this.interiorScenes[id]) {
+      const label = loc.shortName || loc.name;
+      const safeLabel = JSON.stringify(label).slice(1, -1);
+      const room = JSON.parse(
+        JSON.stringify(template).replaceAll('MHK Hostel', safeLabel).replaceAll('MHK', safeLabel)
+      );
+      room.id = id;
+      room.locationId = loc.id;
+      room.name = `${label} — Your Room`;
+      room.section = loc.section;
+      room.exitX = Math.round(loc.x + loc.width / 2);
+      room.exitY = Math.round(loc.y + loc.height + 20);
+      this.interiorScenes[id] = room;
+    }
+    return id;
+  }
+
+  drawInterior(ctx, interior, player, camera, timeSystem = null, remotePlayers = []) {
     ctx.imageSmoothingEnabled = false;
 
     // 1. Dark Outer Letterbox Screen

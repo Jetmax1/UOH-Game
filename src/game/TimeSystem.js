@@ -7,7 +7,12 @@ export class TimeSystem {
     this.hour = config.startHour !== undefined ? config.startHour : 8;
     this.minute = config.startMinute !== undefined ? config.startMinute : 30;
     this.day = 1;
+    this.nightCanteenOpenHour = config.nightCanteenOpenHour ?? 22;
+    this.openMicStartHour = config.openMicStartHour ?? 19;
+    this.openMicEndHour = config.openMicEndHour ?? 21;
     this.paused = false;
+    /** Multiplies the clock speed; the game slows the clock during the induction quest. */
+    this.speedMultiplier = 1;
     this.ambientLightColor = 'rgba(0, 0, 0, 0)';
     this.ambientMode = 'day'; // 'day', 'evening', 'night'
     this.onTimeChangedCallbacks = [];
@@ -16,7 +21,7 @@ export class TimeSystem {
   update(deltaSeconds) {
     if (this.paused) return;
 
-    this.minute += this.minutesPerSecond * deltaSeconds;
+    this.minute += this.minutesPerSecond * this.speedMultiplier * deltaSeconds;
     if (this.minute >= 60) {
       const addedHours = Math.floor(this.minute / 60);
       this.minute = this.minute % 60;
@@ -72,13 +77,11 @@ export class TimeSystem {
   }
 
   isNightCanteenOpen() {
-    // Unlocks after 10:00 PM (22:00) until 05:00 AM
-    return this.hour >= 22 || this.hour < 5;
+    return this.hour >= this.nightCanteenOpenHour;
   }
 
-  isSouthPartyActive() {
-    // Active from 21:00 to 04:00
-    return this.hour >= 21 || this.hour < 4;
+  isOpenMicActive() {
+    return this.hour >= this.openMicStartHour && this.hour < this.openMicEndHour;
   }
 
   sleepUntilMorning() {
@@ -118,7 +121,7 @@ export class TimeSystem {
       period: this.getTimePeriodName(),
       ambientMode: this.ambientMode,
       isNightCanteenOpen: this.isNightCanteenOpen(),
-      isSouthPartyActive: this.isSouthPartyActive()
+      isOpenMicActive: this.isOpenMicActive()
     };
     this.onTimeChangedCallbacks.forEach(cb => cb(timeData));
   }

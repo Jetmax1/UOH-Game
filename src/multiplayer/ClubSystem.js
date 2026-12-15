@@ -14,8 +14,8 @@ export const UOH_CLUBS = [
     leadNpc: 'Priya Sharma (Nature Lead)',
     ranks: ['Junior Shutterbug', 'Field Photographer', 'Senior Chronicler', 'Club President'],
     missions: [
-      { id: 'photo_m1', title: 'Monolith Heritage', desc: 'Visit Masoom\'s Rock (#27) and Globbo Rock (#17)', targetCount: 2, currentCount: 0, rewardXp: 180, rewardRep: 60 },
-      { id: 'photo_m2', title: 'Lakeside Serenity', desc: 'Photograph Peacock Lake shoreline and Buffalo Lake', targetCount: 2, currentCount: 0, rewardXp: 220, rewardRep: 80 },
+      { id: 'photo_m1', title: 'Monolith Heritage', desc: 'Visit Mushroom Rock (#27) and Globbo Rock (#17)', targetCount: 2, currentCount: 0, rewardXp: 180, rewardRep: 60 },
+      { id: 'photo_m2', title: 'Lakeside Serenity', desc: 'Photograph Peacock Lake (#28) and Buffalo Lake (#26)', targetCount: 2, currentCount: 0, rewardXp: 220, rewardRep: 80 },
       { id: 'photo_m3', title: 'Wildlife Spotting', desc: 'Encounter 3 roaming peacocks or deer across campus', targetCount: 3, currentCount: 0, rewardXp: 250, rewardRep: 90 }
     ]
   },
@@ -32,7 +32,7 @@ export const UOH_CLUBS = [
     ranks: ['Code Novice', 'Algorithm Dev', 'Systems Architect', 'Lead Hacker'],
     missions: [
       { id: 'code_m1', title: 'Lab Inspection', desc: 'Enter SCIS (#45) and inspect the AI Research Notice Board', targetCount: 1, currentCount: 0, rewardXp: 150, rewardRep: 50 },
-      { id: 'code_m2', title: 'Shuttle Telemetry', desc: 'Observe autonomous campus e-shuttles on Main Avenue', targetCount: 2, currentCount: 0, rewardXp: 180, rewardRep: 60 },
+      { id: 'code_m2', title: 'Shuttle Telemetry', desc: 'Spot the campus electric shuttles on Main Avenue', targetCount: 2, currentCount: 0, rewardXp: 180, rewardRep: 60 },
       { id: 'code_m3', title: 'Tech Library Sprint', desc: 'Read a Computer Science research volume in IGM Library', targetCount: 1, currentCount: 0, rewardXp: 200, rewardRep: 75 }
     ]
   },
@@ -42,13 +42,13 @@ export const UOH_CLUBS = [
     shortName: 'Athletics & Sports',
     icon: '🏆',
     badgeColor: '#f59e0b',
-    hqLocationId: 92, // Balayogi Sports Complex
-    hqName: 'GMC Balayogi Sports Complex (#92)',
+    hqLocationId: 30, // Indoor Stadium and Gym (on campus; #92 is the state stadium next door)
+    hqName: 'Indoor Stadium and Gym (#30)',
     description: 'Track & field sprints, volleyball, football tournaments, and campus fitness marathons.',
     leadNpc: 'Vikram Singh (Sports Captain)',
     ranks: ['Varsity Trainee', 'Active Athlete', 'Team Captain', 'Sports Legend'],
     missions: [
-      { id: 'sports_m1', title: 'Stadium Lap', desc: 'Sprint around the Gachibowli Stadium Track (#93)', targetCount: 1, currentCount: 0, rewardXp: 200, rewardRep: 70 },
+      { id: 'sports_m1', title: 'Warm-Up', desc: 'Check in at the Indoor Stadium and Gym (#30)', targetCount: 1, currentCount: 0, rewardXp: 200, rewardRep: 70 },
       { id: 'sports_m2', title: 'Court Challenge', desc: 'Visit the Volleyball Court (#16) and Tennis Court (#63)', targetCount: 2, currentCount: 0, rewardXp: 180, rewardRep: 60 },
       { id: 'sports_m3', title: 'Cross-Campus Run', desc: 'Travel from Gate 1 Checkpoint to South Campus Check Dam', targetCount: 1, currentCount: 0, rewardXp: 260, rewardRep: 100 }
     ]
@@ -62,7 +62,7 @@ export const UOH_CLUBS = [
     hqLocationId: 51, // IGM Library
     hqName: 'Indira Gandhi Memorial Library (#51)',
     description: 'University trivia tournaments, philosophical debates, archival campus research, and poetry slams.',
-    leadNpc: 'Dr. Ananya Sen (Quizmaster)',
+    leadNpc: 'Ananya Sen (Quizmaster)',
     ranks: ['Trivia Initiate', 'Debate Fellow', 'Quizmaster', 'Grand Chancellor'],
     missions: [
       { id: 'lit_m1', title: 'Library Archives', desc: 'Explore both 1F and 2F of IGM Library (#51)', targetCount: 2, currentCount: 0, rewardXp: 160, rewardRep: 60 },
@@ -82,7 +82,7 @@ export const UOH_CLUBS = [
     leadNpc: 'Dr. Ramesh Babu (Biotech Lead)',
     ranks: ['Lab Apprentice', 'Biotech Researcher', 'Senior Investigator', 'Chief Scientist'],
     missions: [
-      { id: 'bio_m1', title: 'Greenhouse Flora', desc: 'Visit the South Campus Botanical Greenhouse (#2)', targetCount: 1, currentCount: 0, rewardXp: 180, rewardRep: 60 },
+      { id: 'bio_m1', title: 'Greenhouse Flora', desc: 'Visit the Greenhouse & Botanical Research Nursery (#4)', targetCount: 1, currentCount: 0, rewardXp: 180, rewardRep: 60 },
       { id: 'bio_m2', title: 'Wetland Ecology', desc: 'Examine the Check Dam wetland ecosystem (#1)', targetCount: 1, currentCount: 0, rewardXp: 200, rewardRep: 75 },
       { id: 'bio_m3', title: 'Herbarium Archives', desc: 'Inspect specimen books inside the School of Life Sciences', targetCount: 1, currentCount: 0, rewardXp: 240, rewardRep: 85 }
     ]
@@ -207,17 +207,17 @@ export class ClubSystem {
 
     if (this.joinedClubId === 'photography') {
       if (locationId === 27 || locationId === 17) this.progressMission('photo_m1');
-      if (locationId === 49 || locationId === 69) this.progressMission('photo_m2');
+      if (locationId === 28 || locationId === 26) this.progressMission('photo_m2');
     } else if (this.joinedClubId === 'coding') {
       if (locationId === 45) this.progressMission('code_m1');
     } else if (this.joinedClubId === 'sports') {
-      if (locationId === 93) this.progressMission('sports_m1');
+      if (locationId === 30) this.progressMission('sports_m1');
       if (locationId === 16 || locationId === 63) this.progressMission('sports_m2');
     } else if (this.joinedClubId === 'literary') {
       if (locationId === 51) this.progressMission('lit_m1');
       if (locationId === 86) this.progressMission('lit_m2');
     } else if (this.joinedClubId === 'biotech') {
-      if (locationId === 2) this.progressMission('bio_m1');
+      if (locationId === 4) this.progressMission('bio_m1');
       if (locationId === 1) this.progressMission('bio_m2');
     }
   }

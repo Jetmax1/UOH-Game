@@ -15,8 +15,13 @@ export class DiscoverySystem {
   loadState(savedData) {
     if (!savedData) return;
     if (savedData.discoveredIds && Array.isArray(savedData.discoveredIds)) {
+      // Map old IDs to current ones and drop any place that no longer exists,
+      // so removed places can't inflate the "discovered" count.
+      const knownIds = new Set(this.locations.map(l => l.id));
       this.discoveredIds = new Set(
-        savedData.discoveredIds.map(id => locationRegistry.migrateId(id)).filter(Boolean)
+        savedData.discoveredIds
+          .map(id => locationRegistry.migrateId(id))
+          .filter(id => knownIds.has(id))
       );
     }
     if (typeof savedData.score === 'number') {
@@ -63,7 +68,7 @@ export class DiscoverySystem {
 
   getDiscoveryStats() {
     const total = this.locations.length;
-    const discovered = this.discoveredIds.size;
+    const discovered = this.locations.filter(loc => this.discoveredIds.has(loc.id)).length;
     const percent = total > 0 ? Math.round((discovered / total) * 100) : 0;
 
     const categories = {};

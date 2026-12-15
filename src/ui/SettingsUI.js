@@ -2,7 +2,6 @@ import { soundManager } from '../game/AudioSynth.js';
 
 /**
  * Settings, Controls Guide, CRT Scanlines Toggle, Manual Save & Reset Modal
- * Retro NES Pixel art styling matching peteroravec.com
  */
 export class SettingsUI {
   constructor(uiManager) {
@@ -60,8 +59,20 @@ export class SettingsUI {
                   <span style="color: #cbd5e1; font-size: 7px;">Campus Discovery Book</span>
                 </div>
                 <div style="background: #1e293b; border: 2px solid #000; padding: 8px;">
+                  <span style="color: #facc15; font-size: 8px; display: block;">Q</span>
+                  <span style="color: #cbd5e1; font-size: 7px;">Quest Log</span>
+                </div>
+                <div style="background: #1e293b; border: 2px solid #000; padding: 8px;">
+                  <span style="color: #facc15; font-size: 8px; display: block;">H / P</span>
+                  <span style="color: #cbd5e1; font-size: 7px;">Student Phone</span>
+                </div>
+                <div style="background: #1e293b; border: 2px solid #000; padding: 8px;">
                   <span style="color: #facc15; font-size: 8px; display: block;">U</span>
                   <span style="color: #cbd5e1; font-size: 7px;">Unstuck / Safe Road Warp</span>
+                </div>
+                <div style="background: #1e293b; border: 2px solid #000; padding: 8px;">
+                  <span style="color: #facc15; font-size: 8px; display: block;">ESC</span>
+                  <span style="color: #cbd5e1; font-size: 7px;">Close Window / Open Settings</span>
                 </div>
               </div>
             </div>
@@ -84,6 +95,13 @@ export class SettingsUI {
                 <button type="button" class="nes-btn is-primary" id="btn-manual-save">
                   💾 Save Game Now
                 </button>
+                <button type="button" class="nes-btn" id="btn-export-save">
+                  📤 Export Save File
+                </button>
+                <button type="button" class="nes-btn" id="btn-import-save">
+                  📥 Import Save File
+                </button>
+                <input type="file" id="input-import-save" accept=".json,application/json" hidden>
                 <button type="button" class="nes-btn is-warning" id="btn-unstuck-player">
                   🧭 Unstuck Player
                 </button>
@@ -123,9 +141,52 @@ export class SettingsUI {
     });
 
     document.getElementById('btn-manual-save')?.addEventListener('click', () => {
-      this.uiManager.game.autoSave();
-      soundManager.playQuizCorrect();
-      this.uiManager.showToast('💾 Progress saved to local storage!', 'success');
+      // autoSave() shows its own warning when the save fails.
+      if (this.uiManager.game.autoSave()) {
+        soundManager.playQuizCorrect();
+        this.uiManager.showToast('💾 Progress saved in this browser.', 'success');
+      }
+    });
+
+    document.getElementById('btn-export-save')?.addEventListener('click', () => {
+      const game = this.uiManager.game;
+      game.autoSave();
+      const text = game.saveSystem.exportSave();
+      if (!text) {
+        this.uiManager.showToast('Nothing to export yet: no save was found.', 'info');
+        return;
+      }
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `uoh-campus-save-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.uiManager.showToast('📤 Save file downloaded. Keep it to restore your progress later.', 'success');
+    });
+
+    const importInput = document.getElementById('input-import-save');
+    document.getElementById('btn-import-save')?.addEventListener('click', () => importInput?.click());
+    importInput?.addEventListener('change', async () => {
+      const file = importInput.files && importInput.files[0];
+      if (!file) return;
+      if (!confirm('Replace your current progress with this save file?')) return;
+      const saveSystem = this.uiManager.game.saveSystem;
+      const result = saveSystem.importSave(await file.text());
+      if (result.ok) {
+        saveSystem.suspend(); // don't let the save-on-close write the old state back
+        window.location.reload();
+      } else {
+        const reasons = {
+          corrupt: 'That file is not a valid save for this game.',
+          newer_save: 'That save was made by a newer version of the game.',
+          quota: 'Browser storage is full.'
+        };
+        this.uiManager.showToast(`⚠️ Import failed: ${reasons[result.reason] || 'the save could not be written.'}`, 'warning');
+      }
     });
 
     document.getElementById('btn-unstuck-player')?.addEventListener('click', () => {
@@ -135,7 +196,9 @@ export class SettingsUI {
 
     document.getElementById('btn-reset-game')?.addEventListener('click', () => {
       if (confirm('Are you sure you want to reset all discoveries and score to start a new game?')) {
-        this.uiManager.game.saveSystem.clearSave();
+        const saveSystem = this.uiManager.game.saveSystem;
+        saveSystem.suspend(); // don't let the save-on-close write the old state back
+        saveSystem.clearSave();
         window.location.reload();
       }
     });

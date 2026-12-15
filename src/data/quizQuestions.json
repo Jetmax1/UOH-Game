@@ -1,7 +1,7 @@
 {
   "computer_science": {
     "title": "Computer Science & AI Pop Quiz",
-    "department": "School of Computer Science & Information Sciences",
+    "department": "School of Computer and Information Sciences",
     "passScore": 3,
     "questions": [
       {
@@ -140,7 +140,7 @@
         "explanation": "The University of Hyderabad was founded in 1974 as a premier Central University."
       },
       {
-        "question": "What famous balancing rock formation on campus is a protected national geological monument?",
+        "question": "Which balancing granite formation on campus is one of its best-known heritage rocks?",
         "options": [
           "Diamond Rock",
           "Mushroom Rock",
@@ -148,18 +148,18 @@
           "Sunset Peak"
         ],
         "correctIndex": 1,
-        "explanation": "Mushroom Rock is a famous natural balancing granite boulder protected for its geological rarity."
+        "explanation": "Mushroom Rock, a wide granite cap balanced on a narrow stem, is one of the heritage rocks of the campus."
       },
       {
-        "question": "Which scenic natural water body is located right in the heart of the central campus?",
+        "question": "Which of these lakes is on the University of Hyderabad campus?",
         "options": [
-          "Gundla Kunta",
+          "Buffalo Lake",
           "Hussain Sagar",
           "Osman Sagar",
           "Durgam Cheruvu"
         ],
         "correctIndex": 0,
-        "explanation": "Gundla Kunta is the iconic central lake of UoH, loved for serene walks and bird watching."
+        "explanation": "Buffalo Lake is on the main campus. Hussain Sagar, Osman Sagar and Durgam Cheruvu are elsewhere in Hyderabad."
       },
       {
         "question": "What is the name of the main central library on campus?",
@@ -170,7 +170,7 @@
           "Deccan Research Archives"
         ],
         "correctIndex": 1,
-        "explanation": "The Indira Gandhi Memorial Library (IGML) houses over 400,000 volumes."
+        "explanation": "The Indira Gandhi Memorial Library (IGML) holds around 4 lakh volumes."
       },
       {
         "question": "What popular student cultural festival is celebrated with music and theatre across the campus?",
@@ -182,6 +182,68 @@
         ],
         "correctIndex": 0,
         "explanation": "Sukoon is the beloved annual cultural festival celebrated with grandeur across the Open Air Theatre and campus grounds."
+      }
+    ]
+  },
+  "life_sciences": {
+    "title": "Life Sciences Lecture Quiz",
+    "department": "School of Life Sciences",
+    "passScore": 3,
+    "questions": [
+      {
+        "question": "Which molecule carries the genetic instructions of most living organisms?",
+        "options": [
+          "ATP",
+          "DNA",
+          "Glucose",
+          "Cellulose"
+        ],
+        "correctIndex": 1,
+        "explanation": "DNA (deoxyribonucleic acid) stores the genetic instructions of most organisms."
+      },
+      {
+        "question": "In which part of the cell does most aerobic respiration take place?",
+        "options": [
+          "Ribosome",
+          "Golgi apparatus",
+          "Mitochondrion",
+          "Nucleolus"
+        ],
+        "correctIndex": 2,
+        "explanation": "Mitochondria produce most of the cell's ATP through aerobic respiration."
+      },
+      {
+        "question": "Which pigment lets plants capture light for photosynthesis?",
+        "options": [
+          "Chlorophyll",
+          "Haemoglobin",
+          "Melanin",
+          "Keratin"
+        ],
+        "correctIndex": 0,
+        "explanation": "Chlorophyll absorbs mainly red and blue light, which is why leaves look green."
+      },
+      {
+        "question": "Which enzyme copies DNA before a cell divides?",
+        "options": [
+          "Amylase",
+          "Pepsin",
+          "Lipase",
+          "DNA polymerase"
+        ],
+        "correctIndex": 3,
+        "explanation": "DNA polymerase builds the new strand when DNA is replicated."
+      },
+      {
+        "question": "Which bird, India's national bird, is a common sight on the campus?",
+        "options": [
+          "House sparrow",
+          "Indian peafowl",
+          "Common myna",
+          "Rock pigeon"
+        ],
+        "correctIndex": 1,
+        "explanation": "The Indian peafowl is India's national bird, and hundreds of them live on the campus."
       }
     ]
   }

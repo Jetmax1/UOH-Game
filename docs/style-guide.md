@@ -1,0 +1,163 @@
+# UoH campus game: style guide
+
+_First draft, 2026-12-14. Step 1 of [3d-prototype-plan.md](3d-prototype-plan.md). Every colour and number the 3D game uses lives in `campus/src/look.js`; this guide says why they are what they are. Change the guide first, then `look.js`._
+
+## The idea in one line
+
+**A clear Deccan winter morning on a red-earth campus:** cream and grey buildings among olive neem canopies, dusty laterite paths, granite underfoot, a dry pale-blue sky with warm haze at the horizon.
+
+It must read as *UoH*, not as a generic green campus and not as Stanford Simulator. Where the two would look alike (soft two-tone light, flat colour), the colours, the earth and the buildings make the difference.
+
+## Sources
+
+Visual reference only: nothing below is traced or imported, and no photo ships with the game.
+
+- Wikimedia Commons, [Category:University of Hyderabad](https://commons.wikimedia.org/wiki/Category:University_of_Hyderabad), looked at on 2026-12-14. In particular the photos of the School of Social Sciences, the IGM Library, the DST Auditorium, the DCIS AI Lab entrance, and "Trees Along a Campus Road".
+- The research notes (`research_notes/.../uoh_student_life_nature_culture.md`): Deccan rock formations, two perennial and three seasonal lakes, neem, cluster fig and gum arabic trees, scrub, peacocks.
+- Wikidata names the campus architect as Walter Ferner.
+
+**Still needed:** students and staff who know the campus. The checklist at the end lists what to ask them. Photos people take for the project themselves are better than anything above.
+
+## Buildings
+
+What the photos show: plain reinforced-concrete buildings from the 1980s onward. Painted frames (columns, slabs, parapets) in cream or white, with infill panels that are either a khaki-ochre plaster or rough grey granite cladding. Flat roofs with parapets, often curved or arched at the top. Deep window recesses with grilles. Big round arches at entrances (IGM Library, DCIS). An occasional maroon band. Nothing is glassy or shiny.
+
+| Role | Colour | From |
+|---|---|---|
+| Cream plaster (most common wall) | `#e6dcc4` | School of Social Sciences frame |
+| White plaster | `#e9ebe8` | IGM Library, DCIS |
+| Khaki infill | `#c8b78c` | School of Social Sciences panels |
+| Granite cladding | `#9a9790` | DST Auditorium, IGM Library panels |
+| Trim, parapet bands | `#f0eadb` | painted cornices and slab edges |
+| Accent band (rare) | `#8e3d36` | DCIS maroon roof band |
+| Base course (grime and splash at the foot of walls) | `#a49480` | every photo: red dust on the lower wall |
+| Flat roof | `#b3ada2` | weathered concrete |
+| Window | `#4e555c` | deep, dark recesses behind grilles; not reflective |
+
+Each building gets **one** wall family, chosen per building and stable across reloads: cream 45%, white 20%, khaki 20%, granite 15%, each with a little lightness variation. Landmarks (step 3) can be more specific.
+
+## Ground
+
+The campus is mostly not lawn. It is dry scrub on red-brown laterite with granite outcrops, and the lawns are patchy.
+
+| Role | Colour | Notes |
+|---|---|---|
+| Base ground (scrub earth) | `#a89d6e` | olive-tan: dry grass over dusty earth. A first try with the bare-earth tan of the photo (`#b49d74`) read as desert once the whole campus was covered in it |
+| Red-earth patches | `rgba(152, 80, 48, 0.20)`, `rgba(150, 82, 52, 0.14)` | large soft patches (25–115 m) painted on the bare ground only, under lawns and roads: laterite showing through |
+| Dry-grass and dust patches | `rgba(104, 118, 58, 0.14)`, `rgba(196, 176, 130, 0.10)` | |
+| Lawn (grass) | `#8f9c5a` | olive, never emerald |
+| Park, garden | `#839654` | |
+| Wood, scrub | `#6f7c48` | |
+| Pitch | `#97a35e` | |
+| Paving, parking | `#c6bba8` | grey-tan concrete |
+| Road (asphalt) | `#76736e` | |
+| Footpath (red earth, brick) | `#b07a58` | the laterite paths under the trees |
+| Steps | `#c5bba9` | |
+| Water | `#5f8784` | Buffalo and Peacock Lake read green-grey, not blue |
+
+## Trees
+
+Neem, rain trees and cluster figs: broad, dense, olive-green crowns on dark red-brown trunks. No conifers grow here, so the toolkit's pine is replaced by a tall, narrow broadleaf (ashoka and the like), about one tree in eight.
+
+**Trees are everywhere.** OpenStreetMap maps almost none of the campus's trees, and without them the map reads as desert. So the whole campus outline gets a sparse, clustered scatter (a 24 m jittered grid thinned by low-frequency noise into groves and clearings), kept off roads, water and buildings: about 24,000 trees. They are drawn out to 1 km (the toolkit's 1,600 m suits a 1–2 km map); fog covers the rest. Real tree positions, where someone maps them, always win over the scatter.
+
+| Role | Colour |
+|---|---|
+| Crowns (per tree, one of) | `#5f7b3e`, `#6f8946`, `#7b9350` |
+| Narrow tall trees | `#4f6a3a` |
+| Trunks | `#5c3b2b` |
+
+## Rocks and scrub
+
+The campus sits on Deccan granite: rounded, weathered boulders piled into tors, often one balanced on another, broad low "whaleback" domes, and boulder fields with low scrub between them. The climbers' rocks (Mushroom Rock, Cone Rock complex, Horizon Rock and others in the research notes) are landmarks for step 3. Everything here is generic.
+
+| Role | Colour |
+|---|---|
+| Granite (one per boulder, then a little lightness and hue jitter) | `#a69d93`, `#b0a497` (pinkish), `#9d9890`, `#8f8a80` (weathered, lichen) |
+| Scrub (per bush, jittered) | `#6e6f3f`, `#7a7446`, `#5f6a3a`, `#857a52` (dry) |
+
+**Where they go.** Generic, never traced from imagery: outcrops on a 45 m jittered grid, kept where a slow noise field plus the *local relief* of our Copernicus terrain is high, because tors stand on rises. Each outcrop is one core boulder (2–7.5 m, mostly small), often a second one leaning on it, sometimes one resting off-centre on top (rarely two), and 5–15 smaller boulders around it, with scrub huddled at the foot. More scrub is scattered thinly across the campus, denser where it is rocky. Nothing goes on roads, paths, water, inside buildings or outside the campus boundary; trees keep clear of rocks. About 17,000 boulders and 25,000 bushes.
+
+**Shape.** Three lumpy boulder shapes (an icosphere pushed in and out by a few seeded waves, with a flatter base), stretched per boulder, leaning a little (under 0.15 rad). Per-face speckle gives the weathered look; the lower part is darker (dust).
+
+**You can climb them.** The player stands on exactly the drawn surface (a height map read off each boulder shape: median error 3 cm, 95% within 0.21 m). Walks up gentle granite and small ledges; steeper rock blocks like a wall and is climbed by jumping from boulder to boulder. The campus has a climbing culture ("Sunday Climbers"), so this is worth keeping.
+
+## Distance and haze
+
+Fog density 0.00025 (phones 0.0003): about 22% at 1 km and 50% at 3 km, capped at 85%. Anything drawn only to a set distance (trees, rocks, scrub) must use `solidMaterial({ far })`, which dissolves it over the last 15% of that distance; never just switch a mesh off where the player can see it. The ground near the player is a sharp texture (4 px/m) that follows them; new ground markings must be painted by `paintRect()` in `ground.js` so both ground layers show them.
+
+## Interface
+
+The game is **UOH Stories**. Its screens should feel like the campus, not like a generic game menu: warm paper, dark ink, and one red-earth accent.
+
+| Role | Value |
+|---|---|
+| Names and headings | Space Grotesk 500/700 |
+| Reading text | Inter 400/600, 13–17 px |
+| Ink | `#2b2622` |
+| Panels | cream `#f4f0e6`, 14 px corners, a soft shadow |
+| The one action that matters (Start, Back to the walk) | laterite `#a4502f`, white text, pill shape |
+| Secondary actions | cream with an ink outline |
+| Focus ring | olive `#6f7c48` |
+
+Rules: buttons at least 44 px tall (thumbs); every panel closes with Esc and has one primary button; the HUD hides while a panel is open; panel text is selectable (the credits get copied); the disclaimer is on the title screen as well as the About page. Fonts are bundled, not loaded from a font CDN.
+
+## Landmarks
+
+Hand-built, one file each in `campus/src/landmarks/`, one draw call each, from ground photos used only as visual reference. Nothing is traced or imported. **Leave out the university's marks**: no logo, no name lettering, no crest. This is an unofficial fan map.
+
+| Landmark | File | Sources | What it is in the game |
+|---|---|---|---|
+| IGM Library | `igm-library.js` (replaces OSM relation 5314109) | Commons, Category:Indira Gandhi Memorial Library (3 photos) | Two storeys of white plaster (`#ebece8`) with round-arched upper windows, plain lower windows, tall blue-grey granite-clad panels (`#8c949c`), around two courtyards. In front, the map's 10 × 23 m tongue becomes the entrance: a 13 m portal with a big round arch between granite piers and smaller arches beside it, then an arched passage, shaded inside, to the doors. ~4.3k triangles. |
+| Main Gate | `main-gate.js` (placed at `data.markers.main_gate`, the start of HCU Main Road) | Commons "HCU.jpg", "University of Hyderabad.jpg", "University Of Hyderabad.jpg"; UoH Herald and Telangana Today on the carved rock (2021) | A grey granite name wall on a paved forecourt (blank), a 28 m flagpole with the national flag, a row of palms, and the rock carved with the university logo in front of the gate (blank, on a planted kerb). The photos show no arch or gatehouse. Where each piece stands is an estimate. ~1.5k triangles. |
+
+**Still to build** (no usable reference yet): the Cup and Saucer junction (OSM names a junction there; nothing says what stands at it), the Administration building (OSM way 356004092, "Adminsitrative Block" in OSM), and the edge of Buffalo Lake (the Buffalo Lake Cliff the climbers name).
+
+## Sky and light
+
+A clear winter morning, the default time of day. At 17.5° N in December the sun stands about 50° high at noon; mid-morning it sits lower in the south-east.
+
+| Role | Value |
+|---|---|
+| Sky top | `#6ea2d6` |
+| Sky middle | `#a9c7e2` |
+| Horizon (away from the sun) | `#e4dfd2`, warm dusty haze |
+| Horizon (toward the sun) | `#f2e4c8` |
+| Sun | `#fff2d8` |
+| Sun elevation, azimuth | 40°, 140° (south-east, mid-morning) |
+| Sun tint (lit = albedo × tint) | 1.0, 0.96, 0.89 |
+| Shade multiplier | 0.63, 0.66, 0.76 (cool sky in shade, a little warmer than the toolkit default) |
+| Bounce onto walls | 0.10, 0.06, 0.03 (red earth reflects warm) |
+| Fog | distance 0.00012, height 0.00005, falloff 1/40 m, max 0.85; desaturation 0.12 |
+
+The fog is lighter than the toolkit's default because the map is about 5 km across, not 1–2 km. There should still be a soft haze by the far edge: Hyderabad's winter air is dusty.
+
+## Cost
+
+All in the browser pane, GPU-synced (`toolkit.bench`), against the toolkit's 10 ms budget.
+
+### Rocks and scrub
+
+Measured at 760 × 995 px: 4.4 ms at the Main Gate (3.3 ms with them hidden), 5.0 ms at a tor, 5.6 ms in a wide aerial; load about 1.2 s; JavaScript heap about 106 MB (was ~76 MB). To get there: detailed boulders (320 triangles) only within 160 m and an 80-triangle shape out to 1 km, small boulders within 320 m, scrub within 260 m. Again over the toolkit's "0.5 ms per addition" rule (+1.1 ms), accepted for the same reason as the trees.
+
+### Phones
+
+`LOW` in `look.js`, applied on touch-first devices: trees and big rocks to 650 m, detailed boulders within 100 m, small rocks within 200 m, scrub within 170 m, pixel ratio at most 1.5. What is near the player looks the same; the far view thins out sooner into the haze. In the browser pane at 375 × 812 (pixel ratio 1.5): 3.0 ms a frame at the Main Gate. Not yet measured on a real phone.
+
+### Trees
+
+Measured at 653 × 995 px after this look went in: 2.9–4.3 ms per frame (2.3 ms before), about 1.2 s to load. The scattered trees are almost all of the difference. That is within the toolkit's 10 ms budget but over its "0.5 ms per addition" rule, accepted because trees are most of what makes the campus look like itself. Cheaper far trees (a lower-detail crown past ~300 m) are the first thing to try if phones struggle.
+
+## Later, not yet
+
+- **Seasons.** Monsoon (July–September): lawns and scrub turn green, the lakes fill, the sky is grey-white. A second palette, switched by date or by choice.
+- **Time of day.** Golden hour and night (the night photo shows warm sodium-orange lamps against a deep blue sky). This needs the sun to move, which the toolkit does not do yet.
+- **Rocks and scrub as objects** are step 2 of the plan, not colours.
+
+## Ask people who know the campus
+
+1. Which buildings are cream, which white, which khaki or stone-clad? (The default spread above is a guess from five photos.)
+2. Are the main roads asphalt everywhere, or are some red-earth or concrete?
+3. What colour is the ground most of the year, away from lawns: more red, or more tan?
+4. What do Buffalo Lake and Peacock Lake look like in December?
+5. What is the one view that makes people say "that's UoH"? Build that first.
