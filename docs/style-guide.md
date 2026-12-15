@@ -120,6 +120,10 @@ All in the browser pane, GPU-synced (`toolkit.bench`), against the toolkit's 10 
 
 Measured at 760 × 995 px: 4.4 ms at the Main Gate (3.3 ms with them hidden), 5.0 ms at a tor, 5.6 ms in a wide aerial; load about 1.2 s; JavaScript heap about 106 MB (was ~76 MB). To get there: detailed boulders (320 triangles) only within 160 m and an 80-triangle shape out to 1 km, small boulders within 320 m, scrub within 260 m. Again over the toolkit's "0.5 ms per addition" rule (+1.1 ms), accepted for the same reason as the trees.
 
+### Phones
+
+`LOW` in `look.js`, applied on touch-first devices: trees and big rocks to 650 m, detailed boulders within 100 m, small rocks within 200 m, scrub within 170 m, pixel ratio at most 1.5. What is near the player looks the same; the far view thins out sooner into the haze. In the browser pane at 375 × 812 (pixel ratio 1.5): 3.0 ms a frame at the Main Gate. Not yet measured on a real phone.
+
 ### Trees
 
 Measured at 653 × 995 px after this look went in: 2.9–4.3 ms per frame (2.3 ms before), about 1.2 s to load. The scattered trees are almost all of the difference. That is within the toolkit's 10 ms budget but over its "0.5 ms per addition" rule, accepted because trees are most of what makes the campus look like itself. Cheaper far trees (a lower-detail crown past ~300 m) are the first thing to try if phones struggle.

@@ -12,9 +12,11 @@ import { buildTrees } from './trees.js';
 import { buildRocks } from './rocks.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
+import { installTouch } from './touch.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { toPts, inside, area } from './geom.js';
+import { palette, LOW } from './look.js';
 
 const $ = id => document.getElementById(id);
 const bar = (p, text) => { $('bar').style.transform = `scaleX(${p})`; if (text) $('status').textContent = text; };
@@ -37,15 +39,22 @@ async function load(name) { // streamed, so the bar moves while the file downloa
 async function main() {
   const canvas = $('view');
   if (!canvas.getContext('webgl2')) fail('This needs WebGL 2. Try a recent Chrome, Firefox or Safari.');
-  const name = new URLSearchParams(location.search).get('data') || 'uoh_campus';
+  const params = new URLSearchParams(location.search), name = params.get('data') || 'uoh_campus';
+  // UoH: phones get shorter draw distances and a capped pixel ratio (look.js LOW). ?quality=low|high overrides.
+  const quality = params.get('quality') || (matchMedia('(pointer: coarse)').matches ? 'low' : 'high');
+  if (quality === 'low') Object.assign(palette, LOW);
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
   const credits = data.credits || [];
-  $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
+  const full = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
+  // UoH: on narrow screens a one-line credit that opens to the full text when tapped (the OSM credit always shows)
+  $('credit').innerHTML = '<span class="short">© OpenStreetMap contributors · Copernicus DEM <u>more</u></span><span class="full"></span>';
+  $('credit').querySelector('.full').textContent = full;
+  $('credit').addEventListener('click', () => $('credit').classList.toggle('open'));
   const slow = setTimeout(() => bar(0.6, 'Still building: big campuses take a while'), 12000);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, palette.maxPixelRatio ?? 2));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.3, 9000);
 
   bar(0.45, 'Terrain and ground'); await tick();
@@ -77,6 +86,12 @@ async function main() {
     if (!buildings.grid.at(x, z).some(b => inside(b.rings, x, z))) { player.go(x, z); break; }
   }
   if (sp.yaw != null) player.look(sp.yaw);
+  const touch = installTouch({ player, dom: canvas, hint: $('hint') });
+  // the hint fades once the player has walked a little, or after 20 s
+  const start = { x: player.pos.x, z: player.pos.z }, born = performance.now();
+  const hintCheck = setInterval(() => {
+    if (Math.hypot(player.pos.x - start.x, player.pos.z - start.z) > 12 || performance.now() - born > 20000) { $('hint').classList.add('gone'); clearInterval(hintCheck); }
+  }, 500);
 
   // place names: the smallest named area under the player, at most 4 times a second
   const named = data.areas.filter(a => a.name).map(a => ({ name: a.name, rings: a.rings.map(toPts) })).map(a => ({ ...a, size: Math.abs(area(a.rings[0])) })).sort((a, b) => a.size - b.size);
@@ -101,7 +116,7 @@ async function main() {
     place(performance.now());
     renderer.render(scene, camera);
   };
-  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats };
+  const info = { name, quality, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
   console.info('toolkit: built', info);

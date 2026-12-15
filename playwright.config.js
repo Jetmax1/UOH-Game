@@ -8,6 +8,7 @@ import { defineConfig } from '@playwright/test';
  * (installed by `npx playwright install --with-deps chromium`).
  */
 const PORT = 4173;
+export const CAMPUS_PORT = 4174;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -23,10 +24,19 @@ export default defineConfig({
     viewport: { width: 1366, height: 768 },
     trace: 'retain-on-failure'
   },
-  webServer: {
-    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
-    url: `http://127.0.0.1:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000
-  }
+  webServer: [
+    {
+      command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+      url: `http://127.0.0.1:${PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000
+    },
+    {
+      // the new 3D game (campus/): e2e/campus-*.spec.js
+      command: `npm run campus:build && npx vite preview --config campus/vite.config.js --host 127.0.0.1 --port ${CAMPUS_PORT} --strictPort`,
+      url: `http://127.0.0.1:${CAMPUS_PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000
+    }
+  ]
 });

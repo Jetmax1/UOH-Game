@@ -10,6 +10,8 @@
 // - The step phase advances by distance walked, not by time, so the feet never slide whatever the speed.
 // - The camera sits over the shoulder at ~4.5 m and pulls in when a building or the ground is in the way (a short
 //   march along the view ray against the same footprints), snapping in fast and easing back out.
+// - UoH: touch (touch.js) drives the same player through setMove / setRun / jump / lookBy: an analog stick (its
+//   push scales the walking speed) and drag-to-look. Pointer lock is only asked for by a mouse.
 // Replace the capsule with your own character; keep the distance-driven phase.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -21,7 +23,7 @@ const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55, ST
 export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = null }) {
   const groundAt = surfaceAt ? (x, z) => Math.max(heightAt(x, z), surfaceAt(x, z)) : heightAt;
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
-  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false };
+  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, stick: [0, 0], run: false };
   const keys = new Set();
 
   // character: body + head + a pack on the back (shows facing) merged into one mesh; two feet animate with the phase
@@ -37,15 +39,16 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
   rig.add(body, ...feet);
 
   // ---- input
-  addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space' && st.ground) { st.vy = 5; st.ground = false; } });
+  const jump = () => { if (st.ground) { st.vy = 5; st.ground = false; } };
+  const lookBy = (dx, dy) => { st.camYaw -= dx; st.camPitch = Math.min(0.9, Math.max(-1.2, st.camPitch - dy)); };
+  addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space') jump(); });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
   // pointer lock can be refused (embedded frames, some phones): keep playing with the keys instead of throwing
-  dom.addEventListener('click', () => { try { dom.requestPointerLock?.()?.catch?.(() => {}); } catch { /* refused */ } });
+  dom.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; try { dom.requestPointerLock?.()?.catch?.(() => {}); } catch { /* refused */ } });
   addEventListener('mousemove', e => {
     if (document.pointerLockElement !== dom) return;
-    st.camYaw -= e.movementX * 0.0025;
-    st.camPitch = Math.min(0.9, Math.max(-1.2, st.camPitch - e.movementY * 0.0025));
+    lookBy(e.movementX * 0.0025, e.movementY * 0.0025);
   });
 
   // ---- collision: push the circle out of nearby footprint edges (only below the roof)
@@ -76,10 +79,16 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
     if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(fwd);
     if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
     if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
-    st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight') || st.run;
+    // the touch stick: x right, y forward, its length (0..1) scales the speed, so a light push walks slowly
+    let push = 1;
+    if (move.lengthSq() === 0 && (st.stick[0] || st.stick[1])) {
+      move.addScaledVector(fwd, st.stick[1]).addScaledVector(right, st.stick[0]);
+      push = Math.min(1, Math.hypot(st.stick[0], st.stick[1]));
+    }
     const x0 = pos.x, z0 = pos.z;
     if (move.lengthSq() > 0) {
-      move.normalize().multiplyScalar((st.sprint ? SPRINT : WALK) * dt);
+      move.normalize().multiplyScalar((st.sprint ? SPRINT : WALK * push) * dt);
       pos.add(move);
       const want = Math.atan2(-move.x, -move.z); // turn toward where it walks
       st.yaw += Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw)) * Math.min(1, dt * 12);
@@ -127,5 +136,9 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
     rig, pos, state: st, update,
     go(x, z) { pos.set(x, groundAt(x, z), z); st.vy = 0; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
+    // touch and other on-screen controls
+    setMove(x, y) { st.stick[0] = x; st.stick[1] = y; },
+    setRun(on) { st.run = on; },
+    jump, lookBy,
   };
 }

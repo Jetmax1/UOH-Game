@@ -16,8 +16,6 @@ import { part } from './trees.js';
 import { toPts, inside, rng, Grid } from './geom.js';
 
 const CELL = 250;
-const ROCK_FAR = palette.rockFar ?? 1000, SCRUB_FAR = palette.scrubFar ?? 260, SMALL_FAR = palette.smallRockFar ?? 320;
-const ROCK_NEAR = palette.rockNear ?? 160; // closer: the detailed boulder (320 triangles); beyond: an 80-triangle one
 const SMALL = 1.3;       // boulders smaller than this (largest radius, m) count as small and are only drawn near
 
 // A lumpy unit boulder: an icosphere pushed in and out by a few seeded waves, smooth-shaded, flat-ish underneath.
@@ -74,6 +72,9 @@ function scrub() {
 }
 
 export function buildRocks(data, heightAt, buildings, ground) {
+  // draw distances, read at build time so the phone preset in main.js applies
+  const ROCK_FAR = palette.rockFar ?? 1000, SCRUB_FAR = palette.scrubFar ?? 260, SMALL_FAR = palette.smallRockFar ?? 320;
+  const ROCK_NEAR = palette.rockNear ?? 160; // closer: the detailed boulder (320 triangles); beyond: an 80-triangle one
   const r = rng(7331);
   const campus = data.areas.filter(a => a.k === 'campus').map(a => a.rings.map(toPts));
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));

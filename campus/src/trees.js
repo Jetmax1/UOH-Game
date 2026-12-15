@@ -13,7 +13,6 @@ import { palette, solidMaterial } from './look.js';
 import { toPts, inside, rng } from './geom.js';
 
 const CELL = 250;
-const FAR = palette.treeFar ?? 1600; // UoH: shorter on the 5 km campus map (docs/style-guide.md); fog hides the rest
 
 // color = per-vertex shade; aTint = how much the per-tree colour applies (crown 1, trunk 0)
 export function part(geo, color, tint, smoothFrom = null) {
@@ -98,6 +97,7 @@ export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
     triangles += list.length * protos[kind].attributes.position.count / 3;
     group.add(mesh);
   });
+  const FAR = palette.treeFar ?? 1600; // UoH: shorter on the 5 km campus map and on phones (main.js); fog hides the rest
   const update = cam => { for (const m of group.children) m.visible = m.boundingSphere.center.distanceTo(cam) - m.boundingSphere.radius < FAR; };
   return { group, update, stats: { trees: pts.length, drawCalls: group.children.length, triangles } };
 }
