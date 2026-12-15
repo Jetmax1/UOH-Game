@@ -17,7 +17,9 @@
  * The classification rules (road widths, building heights, land-cover kinds) follow the
  * toolkit's tools/fetch_campus.py (MIT), so its shaders and facade grammar behave as designed.
  *
- * Also writes `spawn`: the Main Gate end of HCU Main Road, facing into the campus.
+ * Also writes `spawn`: the Main Gate end of HCU Main Road, facing into the campus, and `markers`: points that
+ * placed landmarks (campus/src/landmarks/index.js) stand on. markers.main_gate is HCU Main Road's first node (the
+ * gate itself has no OSM node), with yaw facing into the campus.
  *
  * Offline. Usage: npm run campus:data  (or node tools/map3d/bake-kit.mjs --area north_core)
  */
@@ -272,6 +274,7 @@ export function bake(AREA = AREAS.campus) {
       'Elevation: Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA'
     ],
     spawn: { x: r1(spawn[0]), z: r1(spawn[1]), yaw: +yaw.toFixed(3), label: 'Main Gate' },
+    markers: { main_gate: { x: r1(main[0][0]), z: r1(main[0][1]), yaw: +Math.atan2(-(main[1][0] - main[0][0]), -(main[1][1] - main[0][1])).toFixed(3) } },
     terrain,
     buildings,
     paths,

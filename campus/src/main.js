@@ -55,7 +55,7 @@ async function main() {
 
   bar(0.6, 'Buildings'); await tick();
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
-  const landmarks = buildLandmarks(buildings.records, heightAt);
+  const landmarks = buildLandmarks(buildings.records, heightAt, data.markers);
   scene.add(buildings.group, landmarks.group);
 
   bar(0.7, 'Rocks and scrub'); await tick();

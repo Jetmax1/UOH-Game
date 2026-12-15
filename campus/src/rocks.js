@@ -21,7 +21,7 @@ const ROCK_NEAR = palette.rockNear ?? 160; // closer: the detailed boulder (320 
 const SMALL = 1.3;       // boulders smaller than this (largest radius, m) count as small and are only drawn near
 
 // A lumpy unit boulder: an icosphere pushed in and out by a few seeded waves, smooth-shaded, flat-ish underneath.
-function boulder(seed, detail = 2) {
+export function boulder(seed, detail = 2) {
   const r = rng(seed), waves = [];
   for (let i = 0; i < 5; i++) waves.push([new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(), 1.5 + r() * 3, r() * 6.3, 0.05 + r() * 0.06]);
   let g = new THREE.IcosahedronGeometry(1, detail);

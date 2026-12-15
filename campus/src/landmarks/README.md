@@ -18,6 +18,15 @@ Most buildings are extruded from their map footprint by `src/buildings.js`. The 
 4. **Check it**: `toolkit.info.landmarks` lists what was built (a builder that throws only logs a warning), then put
    the camera where a real photo was taken and `await toolkit.snap('library-front', 30)`.
 
+## UoH additions
+
+- `PLACES` in `index.js`: landmarks that are not buildings (the Main Gate). The bake writes a point for each into
+  `data.markers` (`{ x, z, yaw }`, yaw facing into the campus), and the builder receives it as `at` instead of
+  `building`. Placed landmarks are not solid: collision covers buildings and rocks only.
+- `kit.js`: shared helpers that follow a real footprint edge by edge (`ringEdges`, `onEdge`, `extrude`, `cap`,
+  `archWindow`, `archedWall`, `clipRing`, `merge`). Build boxes from their base, not their centre.
+- Never model the university's logo, crest or name lettering: this is an unofficial fan map.
+
 ## Budget and rules
 
 - At most **20k triangles** and **3 draw calls** per landmark: merge everything, share materials. The example is

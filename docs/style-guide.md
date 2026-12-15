@@ -82,6 +82,17 @@ The campus sits on Deccan granite: rounded, weathered boulders piled into tors, 
 
 **You can climb them.** The player stands on exactly the drawn surface (a height map read off each boulder shape: median error 3 cm, 95% within 0.21 m). Walks up gentle granite and small ledges; steeper rock blocks like a wall and is climbed by jumping from boulder to boulder. The campus has a climbing culture ("Sunday Climbers"), so this is worth keeping.
 
+## Landmarks
+
+Hand-built, one file each in `campus/src/landmarks/`, one draw call each, from ground photos used only as visual reference. Nothing is traced or imported. **Leave out the university's marks**: no logo, no name lettering, no crest. This is an unofficial fan map.
+
+| Landmark | File | Sources | What it is in the game |
+|---|---|---|---|
+| IGM Library | `igm-library.js` (replaces OSM relation 5314109) | Commons, Category:Indira Gandhi Memorial Library (3 photos) | Two storeys of white plaster (`#ebece8`) with round-arched upper windows, plain lower windows, tall blue-grey granite-clad panels (`#8c949c`), around two courtyards. In front, the map's 10 × 23 m tongue becomes the entrance: a 13 m portal with a big round arch between granite piers and smaller arches beside it, then an arched passage, shaded inside, to the doors. ~4.3k triangles. |
+| Main Gate | `main-gate.js` (placed at `data.markers.main_gate`, the start of HCU Main Road) | Commons "HCU.jpg", "University of Hyderabad.jpg", "University Of Hyderabad.jpg"; UoH Herald and Telangana Today on the carved rock (2021) | A grey granite name wall on a paved forecourt (blank), a 28 m flagpole with the national flag, a row of palms, and the rock carved with the university logo in front of the gate (blank, on a planted kerb). The photos show no arch or gatehouse. Where each piece stands is an estimate. ~1.5k triangles. |
+
+**Still to build** (no usable reference yet): the Cup and Saucer junction (OSM names a junction there; nothing says what stands at it), the Administration building (OSM way 356004092, "Adminsitrative Block" in OSM), and the edge of Buffalo Lake (the Buffalo Lake Cliff the climbers name).
+
 ## Sky and light
 
 A clear winter morning, the default time of day. At 17.5° N in December the sun stands about 50° high at noon; mid-morning it sits lower in the south-east.
