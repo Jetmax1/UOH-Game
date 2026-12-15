@@ -72,7 +72,8 @@ export function installUI({ player, credits = [], discovery = null, onStart = ()
         ${credits.filter(c => !/OpenStreetMap/.test(c)).map(c => `<li>${esc(c)}</li>`).join('')}
         <li>Built on the campus-toolkit starter (MIT licence, © 2026 Stanford Simulator contributors).</li>
         <li>3D engine: three.js (MIT licence). Fonts: Space Grotesk and Inter (SIL Open Font Licence).</li>
-        <li>Buildings, landmarks, rocks and trees are our own models. Reference photos: Wikimedia Commons contributors (looked at, never copied into the game).</li>
+        <li>The player, their animations, and the close-up trees, bushes, grass and flowers: Quaternius (Universal Base Characters, Universal Animation Library, Stylized Nature MegaKit), CC0 public domain, <a href="https://quaternius.com" target="_blank" rel="noopener noreferrer">quaternius.com</a>. Thank you.</li>
+        <li>Buildings, landmarks, rocks, the bicycle and the distant trees are our own models. Reference photos: Wikimedia Commons contributors (looked at, never copied into the game).</li>
         <li>Rocks, trees and scrub are placed by the game, not surveyed: they show the kind of land, not where each boulder really is.</li>
       </ul>
       <div class="actions"><button type="button" class="primary" data-act="close-about">Close</button></div>

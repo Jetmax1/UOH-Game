@@ -32,8 +32,9 @@ function rod(a, b, r, hex) {
   return piece(g, hex);
 }
 
-function buildBike(material) {
-  const frame = col('bikeFrame', '#b8402f'), dark = '#2a2a2b', steel = '#a7a9ab';
+// UoH: exported so bikes.js can park bicycles (of other colours) in the world
+export function buildBike(material, frameHex = null) {
+  const frame = frameHex || col('bikeFrame', '#b8402f'), dark = '#2a2a2b', steel = '#a7a9ab';
   const { rear, front, bb, seat, bars } = BIKE;
   const head = [0, 0.86, -0.38], seatTop = [0, 0.84, 0.19];
   const bike = new THREE.Group();

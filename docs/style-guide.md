@@ -73,6 +73,8 @@ Neem, rain trees and cluster figs: broad, dense, olive-green crowns on dark red-
 
 **Streets.** Roads 6 m and wider have a 1.8 m pavement on each side and a light kerb line. Markings, drawn on the near ground only: a dashed white centre line on roads 7 to 9.9 m, white edge lines from 8 m, and on the widest roads (10 m and up) a planted median with kerbs instead of a centre line. Roads 7 m and wider have street lamps every ~36 m, alternating sides, on the pavement, never on another road's carriageway (`streets.js`).
 
+**Close-up greenery (2026-12-15, `campus/src/nature.js`).** Within 90 m (phones 50 m) every tree is a detailed CC0 model (Quaternius Stylized Nature MegaKit: the three lighter broadleaf trees, 3.2–4.1k triangles), the same size, turn and crown colour as its simple stand-in; the two cross-dissolve with one dither over the last 10% so a pixel shows exactly one. Leaves keep the texture's light and shade but take our crown colours, so near and far trees match. Grass tufts and flowers fill the lawns, low plants line the building walls, and bushes ring the lawns' edge, all near the player only. Everything is drawn from pools refilled with only what is near the camera (never whole cells). Beyond 220 m (phones 150 m) the simple trees switch to a ~30-triangle crown. The campus has about 53,000 trees: the real UoH is mostly tree cover.
+
 **Greenery.** Buildings of 150 m² and more sit in a 7 m tended lawn with a soft edge; lake shores have a 9 m belt of grass and reeds. Roads 6 m and wider are lined with trees on both sides every ~15 m, with gaps; about one in six is flowering (gulmohar orange, amaltas yellow, jacaranda purple, tabebuia pink). These are placed by the game to give the campus its tree-lined feel, not surveyed.
 
 ## Rocks and scrub
@@ -96,9 +98,13 @@ Fog density 0.00025 (phones 0.0003): about 22% at 1 km and 50% at 3 km, capped a
 
 ## The player and the bicycle (2026-12-15)
 
-The player is a low-poly student of our own design (`campus/src/avatar.js`): about 1.75 m, warm brown skin, short dark hair, a teal T-shirt, navy trousers, white trainers and a mustard backpack. Simple faceted shapes, no textures, the same two-tone light as the world. The walk cycle is driven by the distance walked (knees bend, arms swing opposite the legs), with a breathing idle and a tuck in the air. Never copy another game's character.
+**Since 2026-12-15 the player is a modelled person** (`campus/src/person.js`): Quaternius' CC0 Universal Base Characters male body, slimmed to 0.9 × 0.96 (the free kit only has superhero builds), with one hairstyle tinted dark and clothes painted by bone (spine and upper arm to the elbow: T-shirt; pelvis and legs: trousers; feet: trainers), animated with the Universal Animation Library (idle, walk, jog, sprint, jump; a seated clip on the bike, with IK putting the feet on the pedals and the hands on the grips). It loads in the background; until then, or if it cannot load, the figure below stands in. See `tools/assets/README.md` for how the packs are prepared.
+
+The stand-in figure is a low-poly student of our own design (`campus/src/avatar.js`): about 1.75 m, warm brown skin, short dark hair, a teal T-shirt, navy trousers, white trainers and a mustard backpack. Simple faceted shapes, no textures, the same two-tone light as the world. The walk cycle is driven by the distance walked (knees bend, arms swing opposite the legs), with a breathing idle and a tuck in the air. Never copy another game's character.
 
 The bicycle is a plain red roadster with spoked wheels that roll with distance and a crank the feet stay on (two-bone IK). E on a keyboard, or the 🚲 button on a phone, hops on and off anywhere. On the bike: 8.5 m/s cruising, 13 m/s sprinting (walking is 4.2), speed eases up and down, it turns more slowly and leans forward, and the camera pulls back a little and widens with speed. Running into something stops it.
+
+**Bike stands** (`bikes.js`): about twenty, one by the Main Gate where the player starts and others on the pavement nearest each hostel, the library, canteens, shops and sports grounds (never closer than 40 m to each other). Each is a steel hoop rack with three parked bikes in blue, green, yellow or red, and a blue sign with two white wheels. Within ~5 m on foot, a prompt offers the ride ("E Ride a bike", or "Tap 🚲 to ride a bike" on a phone). Trees and lamps keep 4.5 m clear of a stand. The bike can still be taken anywhere with E or 🚲.
 
 ## Interface
 

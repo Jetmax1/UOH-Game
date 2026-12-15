@@ -52,7 +52,7 @@ On touch screens, the joystick is on the left, the RUN and E buttons are on the 
 
 ## Running it
 
-You need Node.js 20 (the version the deploy workflow uses) and npm.
+You need Node.js 20 (the version the test workflow uses) and npm.
 
 ```bash
 npm install
@@ -61,7 +61,7 @@ npm run build      # production build in dist/
 npm run preview    # serve the build
 ```
 
-Pushes to `main` run the unit and browser tests before deploying to GitHub Pages. The site puts **UOH Stories** (the 3D game in `campus/`) at the main URL and this 2D game at `/classic/`; `npm run site:build` builds both into `site/` the same way. **The live site is hosted on Vercel**, which builds from `main` with the settings in [`vercel.json`](vercel.json) (`npm run site:build`, publishing `site/`); without that file Vercel builds only the 2D game. See [the deploy workflow](.github/workflows/deploy.yml).
+The live site is **https://uoh-game.vercel.app/**. It puts **UOH Stories** (the 3D game in `campus/`) at the main URL and this 2D game at `/classic/`; `npm run site:build` builds both into `site/` the same way. **The live site is hosted on Vercel**, which builds from `main` with the settings in [`vercel.json`](vercel.json) (`npm run site:build`, publishing `site/`); without that file Vercel builds only the 2D game. Every push and pull request runs the unit and browser tests on GitHub ([the test workflow](.github/workflows/ci.yml)); it does not deploy.
 
 ## Tests
 

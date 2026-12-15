@@ -1,4 +1,4 @@
-// The published site, assembled as GitHub Pages serves it (npm run site:build): UOH Stories at the main URL, the
+// The published site, assembled as Vercel serves it (npm run site:build, vercel.json): UOH Stories at the main URL, the
 // earlier 2D game at /classic/, each loading its own files from its own folder.
 import { test, expect } from '@playwright/test';
 

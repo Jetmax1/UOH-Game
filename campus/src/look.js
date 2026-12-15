@@ -9,7 +9,7 @@ import * as THREE from 'three';
 
 // Lighter settings for phones (main.js applies them when the device is touch-first or ?quality=low). Draw distances
 // only: what is near the player looks the same everywhere.
-export const LOW = { treeFar: 650, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048,
+export const LOW = { treeFar: 650, treeLod: 150, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048, modelTreeNear: 50, coverFar: 40, bushFar: 80,
   fog: [0.0003, 0.00005, 1 / 40, 0.85] }; // trees stop at 650 m on phones: a little more haze
 
 export const palette = {
@@ -51,14 +51,17 @@ export const palette = {
   // UoH (polish): flowering crowns (gulmohar, amaltas, jacaranda, pink tabebuia), mostly along the avenues
   blooms: ['#c9532f', '#d6ad38', '#9479b4', '#d77a96'], bloomShare: 0.16, avenueStep: 15,
   lampStep: 36, lampFar: 320,
+  // UoH (greenery, nature.js): model trees within this distance, then trees.js's simple ones; ground cover nearer still
+  modelTreeNear: 90, coverFar: 70, bushFar: 140,
   // granite tors and scrub (rocks.js): boulder colours (one per boulder, then jittered), scrub colours, placement
   granite: ['#a69d93', '#b0a497', '#9d9890', '#8f8a80'], scrub: ['#6e6f3f', '#7a7446', '#5f6a3a', '#857a52'],
   rockStep: 45, rockKeep: 0.3, rockReliefWeight: 0.06, scrubStep: 16, scrubKeep: 0.25,
   rockNear: 160, rockFar: 1000, smallRockFar: 320, scrubFar: 260, // draw distances (m); see docs/style-guide.md, Cost
-  campusTreeStep: 24, campusTreeKeep: 0.0, // polish: a little denser than before (0.08) // sparse trees over the whole campus (OSM maps hardly any): grid step (m), threshold
-  treeFar: 1000,                           // draw trees out to this distance (m); the toolkit's 1600 suits a 1-2 km map
+  campusTreeStep: 13, campusTreeKeep: -0.1, // greenery: about twice as many as the polish pass (24, 0.0); UoH is mostly tree cover // sparse trees over the whole campus (OSM maps hardly any): grid step (m), threshold
+  treeFar: 750, treeLod: 220,                           // draw trees out to this distance (m); the toolkit's 1600 suits a 1-2 km map
   // the player (identity is step 5 of the plan)
   body: '#f0ebe2', accent: '#2f5d8a',
+  shirt: '#2f7d78', trousers: '#36435c', shoes: '#efe9df', hair: '#2a1d16', // the player's clothes and hair (avatar.js, person.js)
   // sky and light: winter mid-morning, sun in the south-east
   skyTop: '#6ea2d6', skyMid: '#a9c7e2', horizon: '#e4dfd2', horizonSun: '#f2e4c8', sun: '#fff2d8',
   sunElevation: 40, sunAzimuth: 140,      // degrees; azimuth from north, clockwise
@@ -126,10 +129,13 @@ vec3 fog(vec3 col, vec3 wp) {
 // UoH (step 7): solidMaterial({ far }) dissolves the object over the last 15% before `far` metres (a screen-door
 // dither), so trees and rocks drawn to a set distance fade out instead of popping. Materials with the same `far`
 // setting share one program.
-export function solidMaterial({ far = 0 } = {}) {
+// UoH (greenery): solidMaterial({ near }) does the opposite inside `near` metres: it dissolves IN over the same band
+// where nature.js's model trees dissolve OUT, with the same dither, so each pixel shows exactly one of the two.
+// near starts at 0 (off) and is set once the models have loaded (material.uniforms.uNear).
+export function solidMaterial({ far = 0, near = null } = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...U, uFar: { value: far } },
-    defines: far ? { FADE: 1 } : {},
+    uniforms: { ...U, uFar: { value: far }, uNear: { value: near ?? 0 } },
+    defines: { ...(far ? { FADE: 1 } : {}), ...(near !== null ? { FADEIN: 1 } : {}) },
     vertexColors: true,
     vertexShader: /* glsl */`
       varying vec3 vCol, vN, vWorld;
@@ -151,13 +157,66 @@ export function solidMaterial({ far = 0 } = {}) {
       }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
       varying vec3 vCol, vN, vWorld;
-      uniform float uFar;
+      uniform float uFar, uNear;
       void main() {
+        float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
         #ifdef FADE
         float k = smoothstep(uFar * 0.85, uFar, distance(vWorld, cameraPosition));
-        if (k > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < k) discard;
+        if (k > 0.0 && dither < k) discard;
+        #endif
+        #ifdef FADEIN
+        if (uNear > 0.0 && dither >= smoothstep(uNear * 0.9, uNear, distance(vWorld, cameraPosition))) discard;
         #endif
         gl_FragColor = vec4(fog(twoTone(vCol, normalize(vN), 1.0), vWorld), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+// UoH (greenery): the material for the Quaternius nature models (nature.js): a base-colour texture (leaves, grass,
+// flowers; alpha-tested cut-outs) or a flat colour (bark), per-instance tint, two-tone light, fog, and a dissolve out
+// over the band before `far` metres (FADE, the mirror of solidMaterial's FADEIN). Shares one program per kind.
+export function natureMaterial({ map = null, color = '#ffffff', far = 0, alphaTest = 0.5, recolor = false } = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...U, map: { value: map }, uColor: { value: new THREE.Color(color) }, uFar: { value: far }, uAlphaTest: { value: alphaTest } },
+    defines: { ...(map ? { USE_TEX: 1 } : {}), ...(far ? { FADE: 1 } : {}), ...(recolor ? { RECOLOR: 1 } : {}) },
+    side: THREE.DoubleSide,
+    vertexShader: /* glsl */`
+      varying vec2 vUv; varying vec3 vN, vWorld, vTint;
+      void main() {
+        mat4 m = modelMatrix;
+        #ifdef USE_INSTANCING
+        m = m * instanceMatrix;
+        #endif
+        vTint = vec3(1.0);
+        #ifdef USE_INSTANCING_COLOR
+        vTint = instanceColor;
+        #endif
+        vUv = uv;
+        vec4 wp = m * vec4(position, 1.0); vWorld = wp.xyz;
+        vN = normalize(mat3(m) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */`${LIGHT}${FOG}
+      uniform sampler2D map; uniform vec3 uColor; uniform float uFar, uAlphaTest;
+      varying vec2 vUv; varying vec3 vN, vWorld, vTint;
+      void main() {
+        #ifdef FADE
+        float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        if (dither < smoothstep(uFar * 0.9, uFar, distance(vWorld, cameraPosition))) discard;
+        #endif
+        vec3 col = uColor;
+        #ifdef USE_TEX
+        vec4 t = texture2D(map, vUv);
+        if (t.a < uAlphaTest) discard;
+        #ifdef RECOLOR
+        col *= 0.55 + 0.9 * dot(t.rgb, vec3(0.299, 0.587, 0.114)) / 0.45; // the texture's light and shade, our colour
+        #else
+        col *= t.rgb;
+        #endif
+        #endif
+        vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+        gl_FragColor = vec4(fog(twoTone(col * vTint, n, 1.0), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });

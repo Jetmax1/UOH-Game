@@ -40,7 +40,7 @@ export default defineConfig({
       timeout: 120_000
     },
     {
-      // the published site as GitHub Pages serves it (npm run site:build): e2e/site.spec.js
+      // the published site as Vercel serves it (npm run site:build): e2e/site.spec.js
       command: `npm run site:build && npx vite preview --outDir site --host 127.0.0.1 --port ${SITE_PORT} --strictPort`,
       url: `http://127.0.0.1:${SITE_PORT}`,
       reuseExistingServer: !process.env.CI,
