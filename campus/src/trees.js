@@ -72,6 +72,28 @@ export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
     else if (a.k === 'campus') scatter(a.rings.map(toPts), palette.campusTreeStep || 22, palette.campusTreeKeep ?? 0.05, 0.12);
   }
 
+  // UoH (polish): avenues. Roads 6 m and wider are lined on both sides, just beyond the pavement, every ~15 m with
+  // gaps, as the campus's main roads are; some of them flowering. A 6 m occupancy grid keeps junctions from crowding.
+  const taken = new Set(), cellOf = (x, z) => `${Math.round(x / 6)},${Math.round(z / 6)}`;
+  let avenue = 0;
+  if (palette.avenueStep) for (const p of data.paths) {
+    if (p.k !== 'road' || p.w < 6) continue;
+    const line = toPts(p.p), off = p.w / 2 + (palette.pavementWidth ?? 0) + 2.8; // clear of the tree mask's road margin (~2.5 m pixels)
+    for (let i = 1; i < line.length; i++) {
+      const [ax, az] = line[i - 1], [bx, bz] = line[i], L = Math.hypot(bx - ax, bz - az);
+      if (L < 1) continue;
+      const ux = (bx - ax) / L, uz = (bz - az) / L;
+      for (let d = r() * palette.avenueStep; d < L; d += palette.avenueStep * (0.85 + r() * 0.3)) for (const side of [-1, 1]) {
+        if (r() < 0.12) continue; // a gap now and then
+        const o = off + r() * 0.8, x = ax + ux * d - uz * o * side, z = az + uz * d + ux * o * side;
+        const c = cellOf(x, z);
+        if (taken.has(c) || !free(x, z)) continue;
+        taken.add(c); avenue++;
+        pts.push([x, z, 0, r() < (palette.bloomShare ?? 0) ? 1 : 0]); // [x, z, prototype, flowering]
+      }
+    }
+  }
+
   // one InstancedMesh per prototype per cell
   const FAR = palette.treeFar ?? 1600; // UoH: shorter on the 5 km campus map and on phones (main.js); trees dissolve before it
   const protos = prototypes(), material = solidMaterial({ far: FAR }), cells = new Map();
@@ -82,16 +104,17 @@ export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
   }
   const group = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
   const crowns = palette.crowns.map(c => new THREE.Color(c)), conifer = new THREE.Color(palette.conifer);
+  const blooms = (palette.blooms || []).map(c => new THREE.Color(c));
   let triangles = 0;
   for (const lists of cells.values()) lists.forEach((list, kind) => {
     if (!list.length) return;
     const mesh = new THREE.InstancedMesh(protos[kind], material, list.length);
-    list.forEach(([x, z], i) => {
+    list.forEach(([x, z, , bloom], i) => {
       const s = 0.75 + r() * 0.55;
       q.setFromAxisAngle(up, r() * Math.PI * 2);
       m4.compose(new THREE.Vector3(x, heightAt(x, z) - 0.15, z), q, new THREE.Vector3(s, s * (0.9 + r() * 0.25), s));
       mesh.setMatrixAt(i, m4);
-      col.copy(kind ? conifer : crowns[Math.floor(r() * crowns.length)]).offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
+      col.copy(kind ? conifer : bloom && blooms.length ? blooms[Math.floor(r() * blooms.length)] : crowns[Math.floor(r() * crowns.length)]).offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
       mesh.setColorAt(i, col);
     });
     mesh.computeBoundingSphere();
@@ -99,5 +122,5 @@ export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
     group.add(mesh);
   });
   const update = cam => { for (const m of group.children) m.visible = m.boundingSphere.center.distanceTo(cam) - m.boundingSphere.radius < FAR; };
-  return { group, update, stats: { trees: pts.length, drawCalls: group.children.length, triangles } };
+  return { group, update, stats: { trees: pts.length, avenue, drawCalls: group.children.length, triangles } };
 }

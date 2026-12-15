@@ -3,7 +3,7 @@
 // - Left half of the screen: a floating stick. It appears where the thumb lands; how far you push it sets the
 //   walking speed, and pushing it to the rim (RUN_AT) runs.
 // - Right half: drag to look around. Several fingers work at once (one walking, one looking).
-// - A Jump button, bottom right.
+// - A Jump button, bottom right, and above it a Bike button that hops on and off the bicycle (UoH).
 // Pointer Events throughout, so it works for touch and pen alike and ignores the mouse (the mouse keeps pointer lock
 // and WASD). The controls only show once the device reports a coarse pointer or the first touch arrives, so desktop
 // players never see them.
@@ -17,7 +17,8 @@ export function installTouch({ player, dom, hint }) {
   ui.innerHTML = `
     <div class="stick-zone"></div>
     <div class="stick" hidden><div class="knob"></div></div>
-    <button class="jump" type="button" aria-label="Jump">Jump</button>`;
+    <button class="jump" type="button" aria-label="Jump">Jump</button>
+    <button class="bike" type="button" aria-label="Bicycle" aria-pressed="false">🚲</button>`;
   document.body.append(ui);
   const zone = ui.querySelector('.stick-zone'), stick = ui.querySelector('.stick'), knob = ui.querySelector('.knob'), jumpBtn = ui.querySelector('.jump');
 
@@ -26,7 +27,7 @@ export function installTouch({ player, dom, hint }) {
     if (shown) return;
     shown = true;
     ui.classList.add('on');
-    if (hint) hint.textContent = 'Left thumb: walk (push to the edge to run) · Right thumb: look · Jump button';
+    if (hint) hint.textContent = 'Left thumb: walk (push to the edge to run) · Right thumb: look · 🚲 to ride';
   };
   if (matchMedia('(pointer: coarse)').matches) show();
 
@@ -80,6 +81,10 @@ export function installTouch({ player, dom, hint }) {
     el.addEventListener('pointercancel', up);
   }
   jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); show(); player.jump(); jumpBtn.classList.add('down'); });
+  const bikeBtn = ui.querySelector('.bike');
+  const syncBike = () => bikeBtn.setAttribute('aria-pressed', String(!!player.state.riding));
+  bikeBtn.addEventListener('pointerdown', e => { e.preventDefault(); show(); player.ride(); syncBike(); });
+  addEventListener('keydown', e => { if (e.code === 'KeyE') setTimeout(syncBike); }); // E on a keyboard keeps it in step
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) jumpBtn.addEventListener(t, () => jumpBtn.classList.remove('down'));
   // a phone call, an app switch or a rotation must not leave the player walking
   addEventListener('blur', () => { endStick(); looks.clear(); });

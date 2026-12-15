@@ -36,6 +36,8 @@ test.describe('on a phone', () => {
     await touch('touchMove', [{ x: 80, y: 560, id: 1 }]);
     await touch('touchMove', [{ x: 80, y: 560, id: 1 }, { x: 300, y: 400, id: 2 }]);
     await touch('touchMove', [{ x: 80, y: 560, id: 1 }, { x: 340, y: 400, id: 2 }]);
+    // touch input reaches the page asynchronously (later when the page is busy): wait until the look has turned
+    await expect.poll(() => page.evaluate(() => window.toolkit.player.state.camYaw), { timeout: 5000 }).not.toBeCloseTo(yaw0, 2);
     await step(page, 30);
     const p2 = await pos(page);
     expect(Math.hypot(p2[0] - p1[0], p2[2] - p1[2])).toBeGreaterThan(7);

@@ -46,6 +46,8 @@
   #touch .stick.run .knob { background: #f2e4c8; }
   #touch .jump { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(34px, calc(env(safe-area-inset-bottom) + 18px)); width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .6); background: rgb(255 255 255 / .3); color: #222; font: 600 14px system-ui, sans-serif; touch-action: none; }
   #touch .jump.down { background: rgb(255 255 255 / .7); }
+  #touch .bike { position: fixed; right: max(30px, calc(env(safe-area-inset-right) + 12px)); bottom: max(124px, calc(env(safe-area-inset-bottom) + 108px)); width: 56px; height: 56px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .6); background: rgb(255 255 255 / .3); font: 24px system-ui, sans-serif; touch-action: none; }
+  #touch .bike[aria-pressed="true"] { background: var(--laterite); border-color: #fff; }
   @media (pointer: coarse) { #hint { bottom: auto; top: 96px; left: 50%; transform: translateX(-50%); text-align: center; max-width: 80vw; } }
   /* title, menu, about (src/ui.js) */
   body:not([data-ui="play"]) #place, body:not([data-ui="play"]) #hint, body:not([data-ui="play"]) #touch { display: none; }
@@ -96,7 +98,7 @@
 <body>
 <canvas id="view" tabindex="0"></canvas>
 <div id="place" class="hud"></div>
-<div id="hint" class="hud">Click to look around · WASD to walk · Shift to run · Space to jump</div>
+<div id="hint" class="hud">Click to look around · WASD to walk · Shift to run · Space to jump · E to ride a bike</div>
 <div id="credit" class="hud">© OpenStreetMap contributors</div>
 <div id="loading"><div class="name">UOH Stories</div><div class="track"><div id="bar"></div></div><div id="status">Loading</div></div>
 <script type="module" src="src/main.js"></script>

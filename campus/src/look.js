@@ -17,7 +17,19 @@ export const palette = {
   // guide first, then this.
   // buildings (extruded OSM footprints): each building picks ONE wall family by its id (cream, white, khaki infill,
   // granite cladding), weighted, then jitters its lightness a little
-  walls: [['#e6dcc4', 0.45], ['#e9ebe8', 0.20], ['#c8b78c', 0.20], ['#9a9790', 0.15]],
+  walls: [['#e6dcc4', 0.45], ['#e9ebe8', 0.20], ['#c8b78c', 0.20], ['#9a9790', 0.15]], // fallback when schemes is empty
+  // UoH (polish): colour schemes, [wall, accent, floor bands 0/1, weight]. The accent paints the cornice, the plinth
+  // and (with bands) a slab band at every floor: the painted-band look of Indian campus buildings
+  schemes: [
+    ['#e6dcc4', '#a9553a', 1, 0.22], // cream, terracotta bands
+    ['#ebe8df', '#5d7c97', 0, 0.12], // white, blue-grey cornice
+    ['#e8d6a2', '#8e3d36', 1, 0.14], // pale yellow, maroon bands
+    ['#d9c59a', '#6e5a44', 0, 0.12], // buff, brown
+    ['#b65a3e', '#efe8da', 1, 0.12], // red brick, white bands
+    ['#e6c4a6', '#f4efe4', 1, 0.10], // peach, white bands
+    ['#cfd0c8', '#a24b32', 0, 0.10], // light grey, brick red
+    ['#9a9790', '#d8d2c4', 0, 0.08], // granite cladding, light trim
+  ],
   wall: '#e6dcc4',        // fallback and landmark default: cream plaster
   wallJitter: 0.04,
   roof: '#b3ada2',        // flat roofs: weathered concrete
@@ -27,17 +39,23 @@ export const palette = {
   glass: '#4e555c',       // deep window recesses behind grilles, not reflective
   accentBand: '#8e3d36',  // the occasional maroon band (DCIS); for landmarks
   // ground paint
-  ground: '#a89d6e', grass: '#8f9c5a', park: '#839654', wood: '#6f7c48', pitch: '#97a35e',
-  water: '#5f8784', path: '#b07a58', road: '#76736e', steps: '#c5bba9', paving: '#c6bba8',
+  ground: '#a39f6b', grass: '#8f9c5a', park: '#839654', wood: '#6f7c48', pitch: '#97a35e',
+  water: '#5f8784', path: '#b07a58', road: '#6f6c68', steps: '#c5bba9', paving: '#c6bba8',
+  // UoH (polish): streets and lawns. Pavements line roads 6 m and wider; markings show on the near ground only
+  pavement: '#bdb3a1', pavementWidth: 1.8, kerb: '#dcd6ca', marking: '#f1eee6', median: '#7f9450',
+  lawn: '#86a04f', lawnWidth: 7, lawnMinArea: 150, shore: '#7c9850', shoreWidth: 9,
   // big soft patches painted over the ground: laterite showing through, dry grass
   groundPatches: ['rgba(152, 80, 48, 0.20)', 'rgba(150, 82, 52, 0.14)', 'rgba(104, 118, 58, 0.14)', 'rgba(196, 176, 130, 0.10)'],
   // trees: neem, rain tree, cluster fig. Crowns pick one of these, then jitter hue and value per tree
   crowns: ['#5f7b3e', '#6f8946', '#7b9350'], conifer: '#4f6a3a', trunk: '#5c3b2b',
+  // UoH (polish): flowering crowns (gulmohar, amaltas, jacaranda, pink tabebuia), mostly along the avenues
+  blooms: ['#c9532f', '#d6ad38', '#9479b4', '#d77a96'], bloomShare: 0.16, avenueStep: 15,
+  lampStep: 36, lampFar: 320,
   // granite tors and scrub (rocks.js): boulder colours (one per boulder, then jittered), scrub colours, placement
   granite: ['#a69d93', '#b0a497', '#9d9890', '#8f8a80'], scrub: ['#6e6f3f', '#7a7446', '#5f6a3a', '#857a52'],
   rockStep: 45, rockKeep: 0.3, rockReliefWeight: 0.06, scrubStep: 16, scrubKeep: 0.25,
   rockNear: 160, rockFar: 1000, smallRockFar: 320, scrubFar: 260, // draw distances (m); see docs/style-guide.md, Cost
-  campusTreeStep: 24, campusTreeKeep: 0.08, // sparse trees over the whole campus (OSM maps hardly any): grid step (m), threshold
+  campusTreeStep: 24, campusTreeKeep: 0.0, // polish: a little denser than before (0.08) // sparse trees over the whole campus (OSM maps hardly any): grid step (m), threshold
   treeFar: 1000,                           // draw trees out to this distance (m); the toolkit's 1600 suits a 1-2 km map
   // the player (identity is step 5 of the plan)
   body: '#f0ebe2', accent: '#2f5d8a',
