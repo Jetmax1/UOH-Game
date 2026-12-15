@@ -32,8 +32,9 @@ function rod(a, b, r, hex) {
   return piece(g, hex);
 }
 
-function buildBike(material) {
-  const frame = col('bikeFrame', '#b8402f'), dark = '#2a2a2b', steel = '#a7a9ab';
+// UoH: exported so bikes.js can park bicycles (of other colours) in the world
+export function buildBike(material, frameHex = null) {
+  const frame = frameHex || col('bikeFrame', '#b8402f'), dark = '#2a2a2b', steel = '#a7a9ab';
   const { rear, front, bb, seat, bars } = BIKE;
   const head = [0, 0.86, -0.38], seatTop = [0, 0.84, 0.19];
   const bike = new THREE.Group();
@@ -71,6 +72,45 @@ function buildBike(material) {
   ], material));
   bike.add(...wheels, crank);
   return { bike, wheels, crank };
+}
+
+// UoH: a motor scooter of our own design (not modelled on any brand): front leg shield, floorboard, seat over the
+// rear body, small wheels, headlight and mirrors. Same layout conventions as the bicycle (ground y = 0, faces -z).
+export const SCOOTER = { seat: [0, 0.8, 0.3], feet: [0.13, 0.3, -0.16], grips: [0.32, 1.06, -0.47], wheel: 0.24 };
+export function buildScooter(material, bodyHex = null) {
+  const body = bodyHex || col('scooter', '#c3c9cf'), dark = '#26272a', trim = '#8d9298', light = '#f3eedc', red = '#b3261e';
+  const W = SCOOTER.wheel, box = (w, h, d, x, y, z, hex, rx = 0) => piece(new THREE.BoxGeometry(w, h, d).rotateX(rx).translate(x, y, z), hex);
+  const scooter = new THREE.Group();
+  scooter.add(merged([
+    box(0.44, 0.36, 0.72, 0, 0.5, 0.4, body),                        // rear body under the seat
+    box(0.38, 0.1, 0.66, 0, 0.73, 0.32, dark),                       // seat
+    box(0.4, 0.1, 0.12, 0, 0.62, 0.79, body),                        // tail
+    box(0.18, 0.06, 0.02, 0, 0.6, 0.86, red),                        // tail light
+    box(0.36, 0.07, 0.46, 0, 0.27, -0.14, trim),                     // floorboard
+    box(0.46, 0.72, 0.1, 0, 0.62, -0.45, body, -0.18),               // front leg shield
+    box(0.3, 0.22, 0.2, 0, 0.28, -0.4, body),                        // lower front
+    rod([0, 0.95, -0.47], [0, 1.08, -0.5], 0.035, trim),             // steering column
+    rod([-SCOOTER.grips[0], SCOOTER.grips[1], SCOOTER.grips[2]], [SCOOTER.grips[0], SCOOTER.grips[1], SCOOTER.grips[2]], 0.02, trim), // handlebar
+    rod([-0.36, 1.06, -0.47], [-0.26, 1.06, -0.47], 0.025, dark), rod([0.26, 1.06, -0.47], [0.36, 1.06, -0.47], 0.025, dark), // grips
+    box(0.26, 0.14, 0.12, 0, 1.08, -0.55, body),                     // headset
+    box(0.16, 0.1, 0.03, 0, 1.08, -0.62, light),                     // headlight
+    rod([-0.2, 1.08, -0.48], [-0.26, 1.24, -0.46], 0.01, dark), rod([0.2, 1.08, -0.48], [0.26, 1.24, -0.46], 0.01, dark), // mirror stalks
+    box(0.08, 0.05, 0.02, -0.27, 1.26, -0.46, dark), box(0.08, 0.05, 0.02, 0.27, 1.26, -0.46, dark),
+    rod([0, 0.42, -0.5], [0, W, -0.62], 0.03, trim),                  // front fork
+    box(0.14, 0.04, 0.34, 0, W + 0.24, -0.62, body),                  // front mudguard
+  ], material));
+  const wheel = z => {
+    const g = new THREE.Group(); g.position.set(0, W, z);
+    g.add(merged([
+      piece(new THREE.TorusGeometry(W - 0.05, 0.055, 6, 18).rotateY(Math.PI / 2), dark),
+      piece(new THREE.CylinderGeometry(W - 0.07, W - 0.07, 0.09, 12).rotateZ(Math.PI / 2), trim),
+      piece(new THREE.BoxGeometry(0.095, 0.03, (W - 0.08) * 2), '#5d6166'),
+    ], material));
+    return g;
+  };
+  const wheels = [wheel(0.55), wheel(-0.62)];
+  scooter.add(...wheels);
+  return { scooter, wheels };
 }
 
 export function buildAvatar(material) {
@@ -137,6 +177,7 @@ export function buildAvatar(material) {
   const { bike, wheels, crank } = buildBike(material);
   bike.visible = false;
   root.add(bike);
+  const sc = buildScooter(material); sc.scooter.visible = false; root.add(sc.scooter);
 
   // two-bone IK in the leg's own y/z plane: angles that put the sole at (dy, dz) from the hip pivot
   const reach = (leg, dy, dz) => {
@@ -156,7 +197,16 @@ export function buildAvatar(material) {
 
   /** Sets every joint. s: { phase 0..1, speed 0..1 (of walking pace), ground, riding, moved (m this frame), t (s) } */
   function pose(s) {
-    bike.visible = s.riding;
+    const onScooter = s.riding && s.vehicle === 'scooter';
+    bike.visible = s.riding && !onScooter; sc.scooter.visible = onScooter;
+    if (onScooter) { // seated, feet on the floorboard, hands on the bars
+      for (const w of sc.wheels) w.rotation.x -= s.moved / SCOOTER.wheel;
+      body.position.set(0, SCOOTER.seat[1] - HIP + 0.05, SCOOTER.seat[2]);
+      torso.rotation.x = -0.12; torso.position.y = HIP;
+      legs.forEach(leg => reach(leg, SCOOTER.feet[1] + 0.05 - SCOOTER.seat[1] - 0.05, SCOOTER.feet[2] - SCOOTER.seat[2]));
+      arms.forEach(a => { a.rotation.x = 1.1; });
+      return;
+    }
     if (s.riding) {
       roll += s.moved / WHEEL; pedal -= s.moved / (WHEEL * 2.4); // gear ratio: the crank turns slower than the wheels
       for (const w of wheels) w.rotation.x = -roll;
@@ -187,5 +237,5 @@ export function buildAvatar(material) {
     body.position.y = -Math.abs(Math.sin(s.phase * Math.PI * 2)) * 0.02 * run; // the stride's dip
   }
 
-  return { root, pose, bike, parts: { legs, arms, torso, crank, wheels } }; // parts: for tests and tweaking
+  return { root, pose, bike, scooter: sc.scooter, parts: { legs, arms, torso, crank, wheels } }; // parts: for tests and tweaking
 }

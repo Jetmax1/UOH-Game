@@ -8,6 +8,10 @@ import * as THREE from 'three';
 import { makeHeightField, buildTerrain } from './terrain.js';
 import { paintGround } from './ground.js';
 import { buildStreets } from './streets.js';
+import { buildBikeStands } from './bikes.js';
+import { loadPerson } from './person.js';
+import { loadNature } from './nature.js';
+import { buildSigns, buildingNames, nearestBuilding } from './signs.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildRocks } from './rocks.js';
@@ -41,10 +45,16 @@ async function load(name) { // streamed, so the bar moves while the file downloa
 
 async function main() {
   const canvas = $('view');
-  if (!canvas.getContext('webgl2')) fail('This needs WebGL 2. Try a recent Chrome, Firefox or Safari.');
+  const gl = canvas.getContext('webgl2');
+  if (!gl) fail('This needs WebGL 2. Try a recent Chrome, Firefox or Safari.');
   const params = new URLSearchParams(location.search), name = params.get('data') || 'uoh_campus';
+  // UoH: a computer drawing in software (no usable graphics card: SwiftShader, llvmpipe; also CI machines) gets the
+  // light settings, a low resolution and no close-up model greenery, so it stays playable. ?nature=1 forces it on.
+  const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  const software = /swiftshader|llvmpipe|softpipe|software/i.test(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '');
   // UoH: phones get shorter draw distances and a capped pixel ratio (look.js LOW). ?quality=low|high overrides.
-  const quality = params.get('quality') || (matchMedia('(pointer: coarse)').matches ? 'low' : 'high');
+  const quality = params.get('quality') || (software || matchMedia('(pointer: coarse)').matches ? 'low' : 'high');
+  if (software) palette.maxPixelRatio = 0.6;
   if (quality === 'low') { Object.assign(palette, LOW); U.uFog.value.set(...palette.fog); } // U was built before LOW
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
@@ -76,12 +86,14 @@ async function main() {
   scene.add(rocks.group);
 
   bar(0.8, 'Trees and sky'); await tick();
-  const trees = buildTrees(data, heightAt, buildings, ground, rocks.occupied);
+  // UoH: bike stands first, so trees and lamps keep clear of them
+  const bikes = buildBikeStands(data, heightAt, buildings); // bike stands with a ride prompt
+  const trees = buildTrees(data, heightAt, buildings, ground, (x, z) => rocks.occupied(x, z) || bikes.occupied(x, z));
   const sky = buildSky();
-  const streets = buildStreets(data, heightAt, buildings); // UoH (polish): street lamps
-  scene.add(trees.group, sky.mesh, streets.group);
+  const streets = buildStreets(data, heightAt, buildings, bikes.occupied); // UoH (polish): street lamps
+  scene.add(trees.group, sky.mesh, streets.group, bikes.group);
 
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, surfaceAt: rocks.surfaceAt });
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, surfaceAt: rocks.surfaceAt, trunkAt: trees.trunkAt });
   scene.add(player.rig);
   // spawn at data.spawn (UoH: just inside the Main Gate) or the origin, at the nearest point outside every
   // building (spiral search)
@@ -92,6 +104,20 @@ async function main() {
   }
   if (sp.yaw != null) player.look(sp.yaw);
   const touch = installTouch({ player, dom: canvas, hint: $('hint') });
+  // UoH: the modelled person (CC0, Quaternius) loads in the background and replaces the simple figure when ready
+  // UoH: the modelled trees and ground cover (CC0, Quaternius) load in the background too
+  let nature = null;
+  const inBuildingAt = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
+  const natureReady = software && params.get('nature') !== '1' ? Promise.resolve(false) : loadNature({ data, heightAt, buildings, trees,
+    free: (x, z) => !ground.blocked(x, z) && !inBuildingAt(x, z) && !rocks.occupied(x, z) && !bikes.occupied(x, z) })
+    .then(n => { nature = n; scene.add(n.group); info.nature = n.stats; return true; })
+    .catch(e => { console.warn('nature models not loaded; keeping the simple trees', e); return false; });
+  // UoH: name boards, direction signs and warning signs (text drawn once the font has loaded)
+  const names = buildingNames(data);
+  const signsReady = buildSigns({ data, heightAt, buildings, free: (x, z) => !inBuildingAt(x, z) && !trees.trunkAt(x, z, 1) && !bikes.occupied(x, z) && !rocks.occupied(x, z) })
+    .then(s => { scene.add(s.group); info.signs = s.stats; return s; })
+    .catch(e => { console.warn('signs not built', e); return null; });
+  const personReady = loadPerson().then(p => { player.setAvatar(p); return true; }).catch(e => { console.warn('person model not loaded; keeping the simple figure', e); return false; });
   // UOH Stories: the title screen first (a slow flyover behind it), then the walk. ?title=0 skips it (tests, dev).
   let started = params.get('title') === '0';
   let ui = null;
@@ -110,8 +136,21 @@ async function main() {
   let placeAt = 0;
   const place = t => {
     if (t - placeAt < 250) return; placeAt = t;
-    const p = player.pos, b = buildings.grid.at(p.x, p.z).find(b => b.name && inside(b.rings, p.x, p.z));
-    $('place').textContent = b?.name || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
+    // UoH: the building beside the player by its real name (unnamed ones, only when right next to them, as what they
+    // are), else the named area around them
+    const p = player.pos, nb = nearestBuilding(buildings, names, p.x, p.z, 18);
+    const label = nb?.name || (nb && nearestBuilding(buildings, names, p.x, p.z, 6) ? 'University building' : '');
+    $('place').textContent = label || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
+  };
+
+  // UoH: at a bike stand, on foot, while playing: offer a ride
+  let promptAt = 0, promptShown = '';
+  const prompt = t => {
+    if (t - promptAt < 200) return; promptAt = t;
+    const at = started && ui.state === 'play' && !player.state.riding ? bikes.near(player.pos.x, player.pos.z) : null;
+    const html = at ? (touch.active ? 'Tap <kbd>🚲</kbd> bicycle or <kbd>🛵</kbd> scooter' : '<kbd>E</kbd> Bicycle &nbsp; <kbd>R</kbd> Scooter') : '';
+    if (html === promptShown) return;
+    promptShown = html; $('prompt').innerHTML = html; $('prompt').hidden = !html;
   };
 
   const resize = () => {
@@ -130,17 +169,23 @@ async function main() {
       const x = 40 + Math.cos(orbit) * 420, z = 20 + Math.sin(orbit) * 420;
       camera.position.set(x, heightAt(x, z) + 150, z); camera.lookAt(40, heightAt(40, 20) + 10, 20);
     }
-    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); streets.update(camera.position); terrain.userData.update(camera.position);
+    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); streets.update(camera.position); bikes.update(camera.position); nature?.update(camera.position); terrain.userData.update(camera.position);
     place(performance.now());
+    prompt(performance.now());
     if (started && ui.state === 'play') discovery.update(performance.now());
     if (draw) renderer.render(scene, camera);
   };
-  const info = { name, quality, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats };
+  const info = { name, quality, software, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
   window.toolkit.ui = ui;       // ui.start() skips the title from a script
   window.toolkit.discovery = discovery;
   window.toolkit.terrain = terrain;
+  window.toolkit.bikes = bikes;
+  window.toolkit.personReady = personReady;
+  window.toolkit.natureReady = natureReady;
+  window.toolkit.signsReady = signsReady;
+  window.toolkit.layers = () => ({ trees: trees.group, rocks: rocks.group, nature: nature?.group, streets: streets.group, buildings: buildings.group }); // debug: switch layers off to measure them
   console.info('toolkit: built', info);
 
   let last = performance.now();

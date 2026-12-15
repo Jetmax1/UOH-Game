@@ -73,6 +73,8 @@ Neem, rain trees and cluster figs: broad, dense, olive-green crowns on dark red-
 
 **Streets.** Roads 6 m and wider have a 1.8 m pavement on each side and a light kerb line. Markings, drawn on the near ground only: a dashed white centre line on roads 7 to 9.9 m, white edge lines from 8 m, and on the widest roads (10 m and up) a planted median with kerbs instead of a centre line. Roads 7 m and wider have street lamps every ~36 m, alternating sides, on the pavement, never on another road's carriageway (`streets.js`).
 
+**Close-up greenery (2026-12-15, `campus/src/nature.js`).** Within 90 m (phones 50 m) every tree is a detailed CC0 model (Quaternius Stylized Nature MegaKit: the three lighter broadleaf trees, 3.2–4.1k triangles), the same size, turn and crown colour as its simple stand-in; the two cross-dissolve with one dither over the last 10% so a pixel shows exactly one. Leaves keep the texture's light and shade but take our crown colours, so near and far trees match. Grass tufts and flowers fill the lawns, low plants line the building walls, and bushes ring the lawns' edge, all near the player only. Everything is drawn from pools refilled with only what is near the camera (never whole cells). Beyond 220 m (phones 150 m) the simple trees switch to a ~30-triangle crown. The campus has about 53,000 trees: the real UoH is mostly tree cover.
+
 **Greenery.** Buildings of 150 m² and more sit in a 7 m tended lawn with a soft edge; lake shores have a 9 m belt of grass and reeds. Roads 6 m and wider are lined with trees on both sides every ~15 m, with gaps; about one in six is flowering (gulmohar orange, amaltas yellow, jacaranda purple, tabebuia pink). These are placed by the game to give the campus its tree-lined feel, not surveyed.
 
 ## Rocks and scrub
@@ -92,13 +94,29 @@ The campus sits on Deccan granite: rounded, weathered boulders piled into tors, 
 
 ## Distance and haze
 
+A computer drawing in software (no usable graphics card: SwiftShader, llvmpipe; GitHub's test machines too) is detected at start-up and gets the phone settings, a 0.6 pixel ratio and no close-up model greenery (`?nature=1` forces it), so it stays playable. Real GPUs are unaffected.
+
 Fog density 0.00025 (phones 0.0003): about 22% at 1 km and 50% at 3 km, capped at 85%. Anything drawn only to a set distance (trees, rocks, scrub) must use `solidMaterial({ far })`, which dissolves it over the last 15% of that distance; never just switch a mesh off where the player can see it. The ground near the player is a sharp texture (4 px/m) that follows them; new ground markings must be painted by `paintRect()` in `ground.js` so both ground layers show them.
 
 ## The player and the bicycle (2026-12-15)
 
-The player is a low-poly student of our own design (`campus/src/avatar.js`): about 1.75 m, warm brown skin, short dark hair, a teal T-shirt, navy trousers, white trainers and a mustard backpack. Simple faceted shapes, no textures, the same two-tone light as the world. The walk cycle is driven by the distance walked (knees bend, arms swing opposite the legs), with a breathing idle and a tuck in the air. Never copy another game's character.
+**Since 2026-12-15 the player is a modelled person** (`campus/src/person.js`): Quaternius' CC0 Universal Base Characters male body, slimmed to 0.9 × 0.96 (the free kit only has superhero builds), with one hairstyle tinted dark and clothes painted by bone (spine and upper arm to the elbow: T-shirt; pelvis and legs: trousers; feet: trainers), animated with the Universal Animation Library (idle, walk, jog, sprint, jump; a seated clip on the bike, with IK putting the feet on the pedals and the hands on the grips). It loads in the background; until then, or if it cannot load, the figure below stands in. See `tools/assets/README.md` for how the packs are prepared.
+
+The stand-in figure is a low-poly student of our own design (`campus/src/avatar.js`): about 1.75 m, warm brown skin, short dark hair, a teal T-shirt, navy trousers, white trainers and a mustard backpack. Simple faceted shapes, no textures, the same two-tone light as the world. The walk cycle is driven by the distance walked (knees bend, arms swing opposite the legs), with a breathing idle and a tuck in the air. Never copy another game's character.
 
 The bicycle is a plain red roadster with spoked wheels that roll with distance and a crank the feet stay on (two-bone IK). E on a keyboard, or the 🚲 button on a phone, hops on and off anywhere. On the bike: 8.5 m/s cruising, 13 m/s sprinting (walking is 4.2), speed eases up and down, it turns more slowly and leans forward, and the camera pulls back a little and widens with speed. Running into something stops it.
+
+**Bike stands** (`bikes.js`): about twenty, one by the Main Gate where the player starts and others on the pavement nearest each hostel, the library, canteens, shops and sports grounds (never closer than 40 m to each other). Each is a steel hoop rack with three parked bikes in blue, green, yellow or red, and a blue sign with two white wheels. Within ~5 m on foot, a prompt offers the ride ("E Ride a bike", or "Tap 🚲 to ride a bike" on a phone). Trees and lamps keep 4.5 m clear of a stand. The bike can still be taken anywhere with E or 🚲.
+
+## Names, signs and the scooter (2026-12-15)
+
+**Building names** (`campus/src/signs.js`): a building's name is the discovery book's curated name where a place points at it, else its OpenStreetMap name (known misspellings fixed: "Adminsitrative Block", "Acrhem", "Gops"). About 55 of the 357 buildings have one; the rest are never given an invented name: next to one, the HUD says "University building". Walking near a named building shows its name at the top of the screen, and the name stands on top of the building, a board up to 9 m wide on two short posts on the roof edge over the wall facing the nearest road, so it reads from the road and across the campus: a dark navy fascia with gold capitals for administration, the library, halls and services; a white board with dark lettering for schools and departments; white with blue lettering for hostels. English only (translations we cannot check are not guessed). The university's own trilingual name sign at the gate, its crest and the national emblem are never drawn.
+
+**Direction signs**: at the main road junctions (roads 6 m and wider, at least 140 m apart), an orange board on a post lists up to six discovery-book places with ↑ ← → arrows for which way each lies, seen from the junction; a red-bordered warning triangle (speed breaker) stands on one road into the junction. Main roads (8 m and wider) and medians have yellow-and-black painted kerbs on the near ground. These follow the real campus's signs in colour and layout; the university's logo, which the real boards carry, is never drawn. All sign text is one canvas atlas (half size on phones) and all signs one mesh.
+
+**Approach signs**: on the bigger roads to each important place in the discovery book (schools, the library, halls, services, sports, food, shops, hostels, heritage), from both directions: a blue board (2.6 × 1.3 m) on two posts at the kerb with the place's name in white capitals and a white arrow (← or →) for which side of the road it is on, about 25 m before the turning, on the left of the road (traffic keeps left) and facing the traffic coming toward it; never two within 30 m. English only: the real boards also carry Telugu and Hindi, which are not guessed. About 56 on the campus.
+
+**The scooter**: R (or 🛵 on a phone) hops on a motor scooter of our own design; 15 m/s cruising and 22 m/s with Shift (the bicycle is 8.5 and 13, walking 4.2). It accelerates and turns a little more slowly than the bicycle, and the camera pulls further back. The rider sits upright with feet on the floorboard and hands on the bars. Every bike stand has a parked scooter beside its rack, and the stand's prompt offers both.
 
 ## Interface
 

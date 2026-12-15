@@ -1,4 +1,4 @@
-// Puts the two builds together into site/, the folder GitHub Pages publishes (.github/workflows/deploy.yml):
+// Puts the two builds together into site/, the folder Vercel publishes (vercel.json):
 //   site/          UOH Stories, the 3D game (dist-campus/, from npm run campus:build)
 //   site/classic/  the earlier 2D game (dist/, from npm run build)
 // Both builds use relative paths (Vite base './'), so each works from its own folder.

@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, solidMaterial } from './look.js';
-import { toPts, inside, rng } from './geom.js';
+import { toPts, inside, rng, Grid } from './geom.js';
 
 const CELL = 250;
 
@@ -42,7 +42,12 @@ function prototypes() {
   // stack of crowns, low-detail so the many scattered trees stay cheap
   const slim = (r, y) => part(new THREE.IcosahedronGeometry(r, 0).scale(0.8, 1.25, 0.8).translate(0, y, 0), white, 1, new THREE.Vector3(0, 5.5, 0));
   const conifer = mergeGeometries([stem(2.4), slim(1.3, 3.4), slim(1.1, 5.2), slim(0.8, 6.8)]);
-  return [broad, conifer];
+  // UoH (greenery): far versions, ~30 triangles each, drawn beyond palette.treeLod: one crown and a 4-sided trunk,
+  // the same size and colour as the near ones (the forest reads as massed crowns at that distance)
+  const stemLo = h => part(new THREE.CylinderGeometry(0.16, 0.24, h, 4).translate(0, h / 2, 0), trunk, 0);
+  const broadLo = mergeGeometries([stemLo(3.0), part(new THREE.IcosahedronGeometry(2.9, 0).scale(1.05, 0.85, 1.05).translate(0.1, 4.2, 0), white, 1, new THREE.Vector3(0, 4.0, 0))]);
+  const slimLo = mergeGeometries([stemLo(2.4), part(new THREE.IcosahedronGeometry(1.3, 0).scale(0.85, 2.6, 0.85).translate(0, 5.0, 0), white, 1, new THREE.Vector3(0, 5.5, 0))]);
+  return [broad, conifer, broadLo, slimLo];
 }
 
 export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
@@ -96,7 +101,7 @@ export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
 
   // one InstancedMesh per prototype per cell
   const FAR = palette.treeFar ?? 1600; // UoH: shorter on the 5 km campus map and on phones (main.js); trees dissolve before it
-  const protos = prototypes(), material = solidMaterial({ far: FAR }), cells = new Map();
+  const protos = prototypes(), material = solidMaterial({ far: FAR, near: 0 }), cells = new Map(); // near: set by nature.js
   for (const p of pts) {
     const k = `${Math.floor(p[0] / CELL)},${Math.floor(p[1] / CELL)}`;
     if (!cells.has(k)) cells.set(k, [[], []]);
@@ -109,9 +114,11 @@ export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
   for (const lists of cells.values()) lists.forEach((list, kind) => {
     if (!list.length) return;
     const mesh = new THREE.InstancedMesh(protos[kind], material, list.length);
-    list.forEach(([x, z, , bloom], i) => {
-      const s = 0.75 + r() * 0.55;
-      q.setFromAxisAngle(up, r() * Math.PI * 2);
+    list.forEach((p, i) => {
+      const [x, z, , bloom] = p;
+      const s = 0.75 + r() * 0.55, a = r() * Math.PI * 2;
+      p[4] = s; p[5] = a; // nature.js gives the model tree at this point the same size and turn
+      q.setFromAxisAngle(up, a);
       m4.compose(new THREE.Vector3(x, heightAt(x, z) - 0.15, z), q, new THREE.Vector3(s, s * (0.9 + r() * 0.25), s));
       mesh.setMatrixAt(i, m4);
       col.copy(kind ? conifer : bloom && blooms.length ? blooms[Math.floor(r() * blooms.length)] : crowns[Math.floor(r() * crowns.length)]).offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
@@ -120,7 +127,24 @@ export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
     mesh.computeBoundingSphere();
     triangles += list.length * protos[kind].attributes.position.count / 3;
     group.add(mesh);
+    // the far version shares the instances (matrices and colours), like rocks.js's two boulder levels
+    const lo = new THREE.InstancedMesh(protos[kind + 2], material, list.length);
+    lo.instanceMatrix = mesh.instanceMatrix; lo.instanceColor = mesh.instanceColor; lo.boundingSphere = mesh.boundingSphere;
+    mesh.userData.lo = lo; lo.userData.isLo = true;
+    group.add(lo);
   });
-  const update = cam => { for (const m of group.children) m.visible = m.boundingSphere.center.distanceTo(cam) - m.boundingSphere.radius < FAR; };
-  return { group, update, stats: { trees: pts.length, avenue, drawCalls: group.children.length, triangles } };
+  // UoH (greenery): trunks are solid. trunkAt(x, z, r) finds a trunk within r metres of (x, z) (the player walks
+  // round them; the camera pulls in rather than sit inside one)
+  const trunks = new Grid(8);
+  for (const p of pts) { const tr = 0.25 * (p[4] ?? 1); trunks.add([p[0], p[1], tr], p[0] - tr, p[1] - tr, p[0] + tr, p[1] + tr); }
+  const trunkAt = (x, z, r = 0) => { for (const t of trunks.at(x, z)) if (Math.hypot(x - t[0], z - t[1]) < t[2] + r) return t; return null; };
+  const LOD = palette.treeLod ?? 250;
+  const update = cam => {
+    for (const m of group.children) {
+      if (m.userData.isLo) continue;
+      const d = m.boundingSphere.center.distanceTo(cam) - m.boundingSphere.radius, far = d < FAR;
+      m.visible = far && d < LOD; m.userData.lo.visible = far && d >= LOD; // a cell is near or far as a whole
+    }
+  };
+  return { group, update, points: pts, material, trunkAt, stats: { trees: pts.length, avenue, drawCalls: group.children.length, triangles } };
 }

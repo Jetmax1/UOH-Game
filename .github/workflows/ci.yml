@@ -1,24 +1,22 @@
-name: Deploy UOH Stories (and the 2D game at /classic/) to GitHub Pages
+name: Tests (UOH Stories and the 2D game)
 
+# Checks every push and pull request. Deploying is not done here: the live site is hosted on Vercel, which builds
+# main itself with the settings in vercel.json (npm run site:build, publishing site/).
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, remap]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: 'pages'
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -40,17 +38,6 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Build the site and run browser tests
-        # site/: UOH Stories at /, the 2D game at /classic/ (tools/assemble-site.mjs)
+        # builds both games and site/ as Vercel does (playwright.config.js webServer); no GPU here, so the 3D game
+        # renders in software (~130 ms a frame) and tests get 90 s each
         run: npm run test:e2e
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v4
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: './site'
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4

@@ -54,8 +54,8 @@ export function installUI({ player, credits = [], discovery = null, onStart = ()
         <button type="button" data-act="book">Discovery book</button>
         <button type="button" data-act="about">About</button>
       </div>
-      <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · E to hop on or off the bike · B for the discovery book · Esc for this menu<br>
-      <b>Phone:</b> left thumb to walk (push to the edge to run) · right thumb to look · Jump button · 🚲 button to ride</p>
+      <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · E to hop on or off a bicycle · R for a scooter · B for the discovery book · Esc for this menu<br>
+      <b>Phone:</b> left thumb to walk (push to the edge to run) · right thumb to look · Jump button · 🚲 bicycle · 🛵 scooter</p>
     </section>
     <section class="about panel" role="dialog" aria-labelledby="about-name" hidden>
       <h2 id="about-name">About ${esc(GAME.name)}</h2>
@@ -72,7 +72,8 @@ export function installUI({ player, credits = [], discovery = null, onStart = ()
         ${credits.filter(c => !/OpenStreetMap/.test(c)).map(c => `<li>${esc(c)}</li>`).join('')}
         <li>Built on the campus-toolkit starter (MIT licence, © 2026 Stanford Simulator contributors).</li>
         <li>3D engine: three.js (MIT licence). Fonts: Space Grotesk and Inter (SIL Open Font Licence).</li>
-        <li>Buildings, landmarks, rocks and trees are our own models. Reference photos: Wikimedia Commons contributors (looked at, never copied into the game).</li>
+        <li>The player, their animations, and the close-up trees, bushes, grass and flowers: Quaternius (Universal Base Characters, Universal Animation Library, Stylized Nature MegaKit), CC0 public domain, <a href="https://quaternius.com" target="_blank" rel="noopener noreferrer">quaternius.com</a>. Thank you.</li>
+        <li>Buildings, landmarks, rocks, the bicycle and the distant trees are our own models. Reference photos: Wikimedia Commons contributors (looked at, never copied into the game).</li>
         <li>Rocks, trees and scrub are placed by the game, not surveyed: they show the kind of land, not where each boulder really is.</li>
       </ul>
       <div class="actions"><button type="button" class="primary" data-act="close-about">Close</button></div>
