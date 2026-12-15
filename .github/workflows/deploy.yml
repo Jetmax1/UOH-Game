@@ -1,4 +1,4 @@
-name: Deploy UoH Game to GitHub Pages
+name: Deploy UOH Stories (and the 2D game at /classic/) to GitHub Pages
 
 on:
   push:
@@ -39,7 +39,8 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
-      - name: Build and run browser tests
+      - name: Build the site and run browser tests
+        # site/: UOH Stories at /, the 2D game at /classic/ (tools/assemble-site.mjs)
         run: npm run test:e2e
 
       - name: Setup Pages
@@ -48,7 +49,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: './dist'
+          path: './site'
 
       - name: Deploy to GitHub Pages
         id: deployment

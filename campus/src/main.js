@@ -119,7 +119,7 @@ async function main() {
   addEventListener('resize', resize); resize();
 
   let orbit = 2.2;
-  const frame = dt => {
+  const frame = (dt, draw = true) => {
     player.update(dt);
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
@@ -131,7 +131,7 @@ async function main() {
     sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); terrain.userData.update(camera.position);
     place(performance.now());
     if (started && ui.state === 'play') discovery.update(performance.now());
-    renderer.render(scene, camera);
+    if (draw) renderer.render(scene, camera);
   };
   const info = { name, quality, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats };
   installDebug({ renderer, frame, player, heightAt, info });

@@ -2,7 +2,7 @@
 //
 //   await toolkit.snap('north-lawn', 30)  renders 30 frames and saves a PNG: served by tools/serve.py it lands in
 //                                         .snaps/north-lawn.png; anywhere else the browser downloads it.
-//   toolkit.step(40)                      advances 40 frames of 1/30 s (a hidden tab throttles requestAnimationFrame)
+//   toolkit.step(40)                      advances 40 frames of 1/30 s, drawing the last (a hidden tab throttles requestAnimationFrame)
 //   toolkit.bench(60)                     GPU-synced ms per frame (median and p90), draw calls, triangles
 //   toolkit.go(x, z)                      moves the player (local metres: +x east, +z south)
 //   toolkit.look(yaw, pitch)              aims the camera (radians; yaw 0 looks north, pitch < 0 looks down a bit)
@@ -11,7 +11,9 @@
 // Keep these out of the shipped build if you like, but keep them while you build: you cannot judge what you
 // cannot snapshot or measure.
 export function installDebug({ renderer, frame, player, heightAt, info }) {
-  const step = (n = 1) => { for (let i = 0; i < n; i++) frame(1 / 30); };
+  // UoH: only the last stepped frame is drawn (the world still updates every step), so tests stay quick on machines
+  // without a GPU, where one frame can take ~130 ms
+  const step = (n = 1) => { for (let i = 0; i < n; i++) frame(1 / 30, i === n - 1); };
   window.toolkit = {
     info, renderer, player, heightAt, step, freeCam: null,
     go: (x, z) => { player.go(x, z); step(2); return [x, +heightAt(x, z).toFixed(2), z]; },

@@ -9,10 +9,11 @@ import { defineConfig } from '@playwright/test';
  */
 const PORT = 4173;
 export const CAMPUS_PORT = 4174;
+export const SITE_PORT = 4175;
 
 export default defineConfig({
   testDir: 'e2e',
-  timeout: 30_000,
+  timeout: process.env.CI ? 90_000 : 30_000, // CI has no GPU: the 3D game renders in software (~130 ms a frame)
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
@@ -37,6 +38,13 @@ export default defineConfig({
       url: `http://127.0.0.1:${CAMPUS_PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000
+    },
+    {
+      // the published site as GitHub Pages serves it (npm run site:build): e2e/site.spec.js
+      command: `npm run site:build && npx vite preview --outDir site --host 127.0.0.1 --port ${SITE_PORT} --strictPort`,
+      url: `http://127.0.0.1:${SITE_PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000
     }
   ]
 });

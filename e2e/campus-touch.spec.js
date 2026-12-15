@@ -51,9 +51,10 @@ test.describe('on a phone', () => {
 
     // jump
     await page.getByRole('button', { name: 'Jump' }).tap();
-    await step(page, 6);
-    const p5 = await pos(page);
-    expect(p5[1] - p4[1]).toBeGreaterThan(0.3);
+    // the highest point reached (real frames also run between steps, so a fixed moment can miss the peak)
+    let top = -Infinity;
+    for (let i = 0; i < 12; i++) { await step(page, 1); top = Math.max(top, (await pos(page))[1]); }
+    expect(top - p4[1]).toBeGreaterThan(0.3);
   });
 });
 

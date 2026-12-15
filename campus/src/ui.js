@@ -64,6 +64,8 @@ export function installUI({ player, credits = [], discovery = null, onStart = ()
       <p>${esc(GAME.disclaimer)}</p>
       <h3>Report a problem</h3>
       <p>${report}</p>
+      <h3>The earlier game</h3>
+      <p>The first UoH campus game, a 2D pixel adventure, is still playable at <a href="classic/">classic</a>.</p>
       <h3>Credits</h3>
       <ul>
         <li>Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL).</li>

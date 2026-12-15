@@ -61,7 +61,7 @@ npm run build      # production build in dist/
 npm run preview    # serve the build
 ```
 
-Pushes to `main` run the unit and browser tests before deploying to GitHub Pages. See [the deploy workflow](.github/workflows/deploy.yml).
+Pushes to `main` run the unit and browser tests before deploying to GitHub Pages. The site puts **UOH Stories** (the 3D game in `campus/`) at the main URL and this 2D game at `/classic/`; `npm run site:build` builds both into `site/` the same way. See [the deploy workflow](.github/workflows/deploy.yml).
 
 ## Tests
 
