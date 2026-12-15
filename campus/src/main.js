@@ -45,10 +45,16 @@ async function load(name) { // streamed, so the bar moves while the file downloa
 
 async function main() {
   const canvas = $('view');
-  if (!canvas.getContext('webgl2')) fail('This needs WebGL 2. Try a recent Chrome, Firefox or Safari.');
+  const gl = canvas.getContext('webgl2');
+  if (!gl) fail('This needs WebGL 2. Try a recent Chrome, Firefox or Safari.');
   const params = new URLSearchParams(location.search), name = params.get('data') || 'uoh_campus';
+  // UoH: a computer drawing in software (no usable graphics card: SwiftShader, llvmpipe; also CI machines) gets the
+  // light settings, a low resolution and no close-up model greenery, so it stays playable. ?nature=1 forces it on.
+  const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  const software = /swiftshader|llvmpipe|softpipe|software/i.test(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '');
   // UoH: phones get shorter draw distances and a capped pixel ratio (look.js LOW). ?quality=low|high overrides.
-  const quality = params.get('quality') || (matchMedia('(pointer: coarse)').matches ? 'low' : 'high');
+  const quality = params.get('quality') || (software || matchMedia('(pointer: coarse)').matches ? 'low' : 'high');
+  if (software) palette.maxPixelRatio = 0.6;
   if (quality === 'low') { Object.assign(palette, LOW); U.uFog.value.set(...palette.fog); } // U was built before LOW
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
@@ -102,7 +108,7 @@ async function main() {
   // UoH: the modelled trees and ground cover (CC0, Quaternius) load in the background too
   let nature = null;
   const inBuildingAt = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
-  const natureReady = loadNature({ data, heightAt, buildings, trees,
+  const natureReady = software && params.get('nature') !== '1' ? Promise.resolve(false) : loadNature({ data, heightAt, buildings, trees,
     free: (x, z) => !ground.blocked(x, z) && !inBuildingAt(x, z) && !rocks.occupied(x, z) && !bikes.occupied(x, z) })
     .then(n => { nature = n; scene.add(n.group); info.nature = n.stats; return true; })
     .catch(e => { console.warn('nature models not loaded; keeping the simple trees', e); return false; });
@@ -169,7 +175,7 @@ async function main() {
     if (started && ui.state === 'play') discovery.update(performance.now());
     if (draw) renderer.render(scene, camera);
   };
-  const info = { name, quality, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats };
+  const info = { name, quality, software, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
   window.toolkit.ui = ui;       // ui.start() skips the title from a script

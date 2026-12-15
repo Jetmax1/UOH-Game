@@ -64,5 +64,6 @@ test('on a desktop the touch controls stay hidden and the full preset is used', 
   await page.goto(URL);
   await ready(page);
   await expect(page.locator('#touch')).not.toHaveClass(/on/);
-  expect(await page.evaluate(() => window.toolkit.info.quality)).toBe('high');
+  const { quality, software } = await page.evaluate(() => window.toolkit.info);
+  expect(quality).toBe(software ? 'low' : 'high'); // a machine without a GPU (CI) gets the light settings
 });

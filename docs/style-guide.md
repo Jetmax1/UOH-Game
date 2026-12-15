@@ -94,6 +94,8 @@ The campus sits on Deccan granite: rounded, weathered boulders piled into tors, 
 
 ## Distance and haze
 
+A computer drawing in software (no usable graphics card: SwiftShader, llvmpipe; GitHub's test machines too) is detected at start-up and gets the phone settings, a 0.6 pixel ratio and no close-up model greenery (`?nature=1` forces it), so it stays playable. Real GPUs are unaffected.
+
 Fog density 0.00025 (phones 0.0003): about 22% at 1 km and 50% at 3 km, capped at 85%. Anything drawn only to a set distance (trees, rocks, scrub) must use `solidMaterial({ far })`, which dissolves it over the last 15% of that distance; never just switch a mesh off where the player can see it. The ground near the player is a sharp texture (4 px/m) that follows them; new ground markings must be painted by `paintRect()` in `ground.js` so both ground layers show them.
 
 ## The player and the bicycle (2026-12-15)

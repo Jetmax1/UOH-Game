@@ -89,7 +89,7 @@ test('the modelled person and the close-up greenery load, and About credits them
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'warning' && /not loaded/.test(m.text())) errors.push(m.text()); });
-  await page.goto(URL + '?title=0');
+  await page.goto(URL + '?title=0&nature=1'); // forced on: a machine without a GPU (CI) skips it by default
   await page.waitForFunction(() => window.toolkit?.natureReady, null, { timeout: 60_000 });
   const r = await page.evaluate(async () => {
     const t = window.toolkit, person = await t.personReady, nature = await t.natureReady;
