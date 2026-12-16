@@ -1,5 +1,5 @@
 // ui.js: UOH Stories' own face (step 5 of docs/3d-prototype-plan.md): the title screen over a slow flyover, a small
-// in-game menu, and the About page with the credits, the "unofficial" disclaimer and how to report a problem.
+// in-game menu, and the About page with the credits, the disclaimer and how to report a problem.
 // Everything a player reads lives in GAME below, so wording changes happen in one place.
 import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/700.css';
@@ -9,13 +9,14 @@ import { CATEGORIES, direction } from './discovery.js';
 
 export const GAME = {
   name: 'UOH Stories',
-  tagline: 'An unofficial, fan-made walk around the University of Hyderabad campus.',
+  tagline: 'A 3D walk around the University of Hyderabad campus.',
   // Where players report a bug or a wrong place, or ask for a building to be made more accurate: the owner's Google
   // Form, open to University of Hyderabad accounts only (they sign in with Google; photos go to the owner's Drive).
   // Empty: the buttons are left out and the About page says reporting is coming soon.
   reportUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSc7DHIhd3RpqE8Hx4q8aKk84Z0Zp7Be5Uvw4JtA7vvKMZ4iFQ/viewform',
   reportLabel: 'Report a problem or request a building',
-  disclaimer: 'UOH Stories is an unofficial fan project. It is not made, endorsed or checked by the University of Hyderabad, and it uses none of the university\'s logos or marks. Places, names and descriptions may be wrong or out of date.',
+  // The one place the game says it is not the university's own: keep it (the owner chose to keep it here only).
+  disclaimer: 'UOH Stories is not made, endorsed or checked by the University of Hyderabad, and it uses none of the university\'s logos or marks. Places, names and descriptions may be wrong or out of date.',
 };
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -39,7 +40,6 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
           <button type="button" data-act="about">About</button>
         </div>
         ${GAME.reportUrl ? `<p class="report-line">${reportLink('quiet')}</p>` : ''}
-        <p class="fine">Unofficial fan project · not affiliated with the University of Hyderabad</p>
       </div>
     </section>
     <button type="button" class="menu-button" data-act="menu" aria-label="Menu" hidden>☰</button>
