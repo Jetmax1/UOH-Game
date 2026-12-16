@@ -7,10 +7,18 @@
 // mesh stands in its place. See README.md in this folder for the workflow and the budget.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { inside } from '../geom.js';
 import { palette, paint, solidMaterial } from '../look.js';
 import exampleTower from './example.js';
 import igmLibrary from './igm-library.js';
 import mainGate from './main-gate.js';
+import adminBuilding from './admin-building.js';
+import dstAuditorium from './dst-auditorium.js';
+import lifeSciences from './life-sciences.js';
+import studentCanteen from './student-canteen.js';
+import managementStudies from './management-studies.js';
+import socialSciences from './social-sciences.js';
+import snSchool from './sn-school.js';
 
 export const PLACES = {
   main_gate: mainGate,
@@ -19,10 +27,17 @@ export const PLACES = {
 export const LANDMARKS = {
   s4: exampleTower,     // "Tower" in data/sample.json (the toolkit's example)
   r5314109: igmLibrary, // Indira Gandhi Memorial Library
+  w356004092: adminBuilding, // Administrative Block
+  w355996008: dstAuditorium, // Savitribai Phule DST Auditorium
+  r11965602: lifeSciences,   // School of Life Sciences
+  r5363521: studentCanteen,  // Students' Centre canteen
+  r5363520: managementStudies, // School of Management Studies
+  r6170913: socialSciences,    // School of Social Sciences
+  w356021519: snSchool,        // Sarojini Naidu School of Arts and Communication
 };
 
 export function buildLandmarks(records, heightAt, markers = {}) {
-  const material = solidMaterial(), group = new THREE.Group(), built = [];
+  const material = solidMaterial(), group = new THREE.Group(), built = [], clear = [];
   for (const [key, at] of Object.entries(markers)) {
     const build = PLACES[key];
     if (!build) continue;
@@ -39,11 +54,15 @@ export function buildLandmarks(records, heightAt, markers = {}) {
     try {
       const obj = build({ THREE, building: rec, heightAt, palette, paint, mergeGeometries, material });
       obj.name = `landmark:${rec.id}`;
+      // the model's real roof edge, so rooftop name signs sit on it and not at the map's guessed height
+      if (obj.userData.roof) rec.top = rec.base + obj.userData.roof;
+      // ground the model covers outside the map outline (porches, steps): trees, plants and signs keep off it
+      for (const ring of obj.userData.clear || []) clear.push(ring);
       group.add(obj);
       built.push(rec.id);
     } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
   }
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
-  return { group, stats: { landmarks: built, drawCalls, triangles } };
+  return { group, clearAt: (x, z) => clear.some(r => inside([r], x, z)), stats: { landmarks: built, drawCalls, triangles } };
 }

@@ -75,6 +75,22 @@ export function archedWall(w, h, depth, openings) {
   return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 1 });
 }
 
+/** A low segmental curve of width w rising `rise` above y = 0 (a curved parapet), facing +z, depth d. */
+export function hump(w, rise, d, seg = 10) {
+  const r = (w * w / 4 + rise * rise) / (2 * rise), cy = rise - r, a0 = Math.asin(w / 2 / r), s = new THREE.Shape();
+  s.moveTo(-w / 2, 0);
+  for (let i = 0; i <= seg; i++) { const a = -a0 + (2 * a0 * i) / seg; s.lineTo(Math.sin(a) * r, cy + Math.cos(a) * r); }
+  s.lineTo(w / 2, 0); s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 1 });
+}
+
+/** The ground beside edge e from s0 to s1 along it and out0 to out1 out from it, as a ring [[x, z] x 4] (a porch's
+ *  footprint, to keep trees and signs off it: see userData.clear in index.js). */
+export function edgeQuad(e, s0, s1, out0, out1) {
+  const at = (s, o) => [e.a[0] + e.t[0] * s + e.n[0] * o, e.a[1] + e.t[1] * s + e.n[1] * o];
+  return [at(s0, out0), at(s1, out0), at(s1, out1), at(s0, out1)];
+}
+
 /** Clips a ring to the half-plane where f(x, z) >= 0 (f linear), Sutherland-Hodgman. */
 export function clipRing(ring, f) {
   const out = [];

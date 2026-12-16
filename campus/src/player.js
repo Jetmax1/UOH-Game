@@ -24,7 +24,7 @@ const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55, ST
 const RIDE = 8.5, RIDE_FAST = 13, RIDE_DIST = 5.6; // the bicycle: cruising and sprinting speed (m/s), camera distance
 const SCOOT = 15, SCOOT_FAST = 22, SCOOT_DIST = 6.4; // UoH: the motor scooter (R or 🛵), about twice the bicycle
 
-export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = null, trunkAt = null }) {
+export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = null, trunkAt = null, wallAt = null }) {
   const groundAt = surfaceAt ? (x, z) => Math.max(heightAt(x, z), surfaceAt(x, z)) : heightAt;
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
   const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, stick: [0, 0], run: false, paused: false, riding: false, vehicle: null, speed: 0, t: 0 };
@@ -66,6 +66,13 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
       if (!t) continue;
       const dx = pos.x - t[0], dz = pos.z - t[1], d = Math.hypot(dx, dz) || 1e-3, want = t[2] + R;
       if (d < want) { pos.x = t[0] + dx / d * want; pos.z = t[1] + dz / d * want; }
+    }
+    // UoH: the campus boundary wall: step back out of any panel the player overlaps (twice, for corners)
+    if (wallAt) for (let k = 0; k < 2; k++) {
+      const c = wallAt(pos.x, pos.z, R);
+      if (!c) break;
+      const dx = pos.x - c[0], dz = pos.z - c[1], d = Math.hypot(dx, dz) || 1e-3, want = R + 0.13;
+      pos.x = c[0] + dx / d * want; pos.z = c[1] + dz / d * want;
     }
     for (const b of near(pos.x, pos.z)) {
       if (pos.y > b.top - 0.2 || pos.y + 1.8 < b.base - 2) continue;

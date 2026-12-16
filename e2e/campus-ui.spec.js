@@ -146,3 +146,74 @@ test('R rides a scooter, much faster than the bicycle; signs and name boards sta
   expect(s.names).toContain('Indira Gandhi Memorial Library');
   expect(s.names).not.toContain('Adminsitrative Block'); // OSM's misspelling is fixed
 });
+
+test('the boundary wall stops the player away from the gates', async ({ page }) => {
+  await page.goto(URL + '?title=0');
+  await page.waitForFunction(() => window.toolkit?.walls, null, { timeout: 60_000 });
+  const r = await page.evaluate(async () => {
+    const t = window.toolkit, P = t.player, W = t.walls;
+    const d = await fetch('data/uoh_campus.json').then((x) => x.json()), f = d.areas.find((a) => a.k === 'campus').rings[0];
+    const ring = []; for (let i = 0; i < f.length; i += 2) ring.push([f[i], f[i + 1]]);
+    const inside = (x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
+    // a wall panel far from any opening; stand 4 m inside it and walk straight out for 8 s
+    let found = null;
+    for (let a = 0; a < Math.PI * 2 && !found; a += 0.05) for (let rr = 300; rr < 3000 && !found; rr += 5) {
+      const px = Math.cos(a) * rr, pz = Math.sin(a) * rr;
+      if (W.blocked(px, pz, 0.3) && W.openings.every((o) => Math.hypot(o.x - px, o.z - pz) > 60)) found = { a, rr };
+    }
+    P.go(Math.cos(found.a) * (found.rr - 4), Math.sin(found.a) * (found.rr - 4));
+    P.look(Math.atan2(-Math.cos(found.a), -Math.sin(found.a)), -0.1); t.step(2); // view direction (cos a, sin a): outward
+    const start = { x: P.pos.x, z: P.pos.z }, wasInside = inside(start.x, start.z);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); t.step(240); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
+    return { wasInside, stillInside: inside(P.pos.x, P.pos.z), moved: Math.hypot(P.pos.x - start.x, P.pos.z - start.z) };
+  });
+  expect(r.wasInside).toBe(true);
+  expect(r.moved).toBeGreaterThan(2);     // it walked up to the wall (and may slide along it)
+  expect(r.stillInside).toBe(true);      // but never through it
+});
+
+test('the minimap turns with the player, and M opens the campus map with you on it', async ({ page }) => {
+  await page.goto(URL);
+  await page.waitForFunction(() => window.toolkit?.minimap, null, { timeout: 60_000 });
+  const mini = page.getByRole('button', { name: 'Campus map (M)' });
+  await expect(mini).toBeHidden();                                   // not on the title screen
+  await page.getByRole('button', { name: 'Start walking' }).click();
+  await expect(mini).toBeVisible();
+  const box = await mini.boundingBox(), vw = page.viewportSize().width;
+  expect(box.x + box.width).toBeGreaterThan(vw - 40);                // top right
+  expect(box.y).toBeLessThan(40);
+  // the minimap shows the campus (many colours), and turning the camera changes it
+  const pixels = () => page.evaluate(() => {
+    window.toolkit.step(3);
+    const cv = document.querySelector('#ui .minimap canvas'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    let sum = 0; const colours = new Set();
+    for (let i = 0; i < d.length; i += 4 * 7) { sum += d[i] + d[i + 1] * 3 + d[i + 2] * 7; colours.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); }
+    return { sum, colours: colours.size };
+  });
+  await page.waitForTimeout(120);
+  const a = await pixels();
+  expect(a.colours).toBeGreaterThan(8);
+  await page.evaluate(() => { window.toolkit.player.state.camYaw += 1.3; });
+  await page.waitForTimeout(120);
+  const b = await pixels();
+  expect(b.sum).not.toBe(a.sum);
+  // M: the campus map, drawn, with the game paused behind it; M again goes back
+  await page.keyboard.press('KeyM');
+  const map = page.getByRole('dialog', { name: 'Campus map' });
+  await expect(map).toBeVisible();
+  await expect(map).toContainText('Still to find');
+  const drawn = await page.evaluate(() => {
+    const cv = document.querySelector('#ui .map canvas.big'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    const colours = new Set(); for (let i = 0; i < d.length; i += 4 * 101) colours.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4));
+    return { w: cv.width, colours: colours.size };
+  });
+  expect(drawn.w).toBeGreaterThan(200);
+  expect(drawn.colours).toBeGreaterThan(8);
+  await page.keyboard.press('KeyM');
+  await expect(map).toBeHidden();
+  // a click on the minimap opens it too
+  await mini.click();
+  await expect(map).toBeVisible();
+  await map.getByRole('button', { name: 'Back to the walk' }).click();
+  await expect(mini).toBeVisible();
+});

@@ -95,6 +95,20 @@
   #ui .book li.more { display: block; padding: 2px 10px 6px; background: none; font-size: 12px; opacity: .6; }
   #ui .book .actions { position: sticky; bottom: -22px; padding: 12px 0 4px; background: var(--cream); }
   @media (max-width: 700px) { #ui .toast { top: 110px; } }
+  /* the minimap (src/minimap.js): top right, a round map that turns with you; a tap opens the campus map */
+  #ui .minimap { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); top: 12px; width: 160px; height: 160px; min-height: 0; padding: 0; border-radius: 50%; border: 0; background: none; box-shadow: 0 3px 12px rgb(0 0 0 / .28); overflow: hidden; }
+  #ui .minimap canvas { display: block; width: 100%; height: 100%; }
+  #place { max-width: calc(100vw - 2 * 190px); }
+  @media (max-width: 700px) {
+    #ui .minimap { width: 108px; height: 108px; }
+    #place { top: 64px; left: max(12px, env(safe-area-inset-left)); transform: none; text-align: left; max-width: calc(100vw - 152px); }
+  }
+  @media (pointer: coarse) { #hint { top: 132px; } }
+  #ui .map.panel { width: min(920px, calc(100vw - 24px)); padding: 16px 18px; }
+  #ui .map h2 { margin-bottom: 8px; }
+  #ui .map canvas.big { display: block; width: 100%; height: min(72vh, calc(100vw - 60px)); border-radius: 8px; background: #d6d0c0; }
+  #ui .map .legend { font-size: 13px; margin: 8px 0 10px; }
+  #ui .map .legend .you { color: var(--laterite); } #ui .map .legend .ring { color: var(--olive); }
   #ui [hidden] { display: none !important; }
 </style>
 </head>
