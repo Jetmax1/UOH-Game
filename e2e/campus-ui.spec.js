@@ -10,6 +10,12 @@ test('title, About, start, menu: the player only moves while walking', async ({ 
   await expect(page.getByRole('heading', { name: 'UOH Stories', level: 1 })).toBeVisible();
   await expect(page.getByText('not affiliated with the University of Hyderabad')).toBeVisible();
 
+  // the report link on the title screen (checked again with the About page below)
+  const form = /docs\.google\.com\/forms\/d\/e\/.+\/viewform/;
+  const titleReport = page.getByRole('link', { name: 'Report a problem or request a building' }).first();
+  await expect(titleReport).toBeVisible();
+  await expect(titleReport).toHaveAttribute('href', form);
+
   // keys do nothing on the title
   const pos = () => page.evaluate(() => [window.toolkit.player.pos.x, window.toolkit.player.pos.z]);
   const p0 = await pos();
@@ -23,6 +29,12 @@ test('title, About, start, menu: the player only moves while walking', async ({ 
   for (const text of ['not made, endorsed or checked by the University of Hyderabad', 'OpenStreetMap contributors', 'Open Database Licence', 'Copernicus', 'campus-toolkit', 'three.js']) {
     await expect(about).toContainText(text);
   }
+  // reporting: the form opens in a new tab
+  for (const link of [about.getByRole('link', { name: 'Report a problem or request a building' })]) {
+    await expect(link).toHaveAttribute('href', form);
+    await expect(link).toHaveAttribute('target', '_blank');
+  }
+  await expect(about).toContainText('@uohyd.ac.in');
   await about.getByRole('button', { name: 'Close' }).click();
 
   // start walking: now keys move the player
@@ -36,6 +48,7 @@ test('title, About, start, menu: the player only moves while walking', async ({ 
   await expect(page.getByRole('button', { name: 'Back to the walk' })).toBeVisible();
   await page.keyboard.down('KeyW'); await page.evaluate(() => window.toolkit.step(20)); await page.keyboard.up('KeyW');
   expect(await pos()).toEqual(p1);
+  await expect(page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Report a problem or request a building' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to the walk' }).click();
   await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
 });
