@@ -268,6 +268,9 @@ export function bake(AREA = AREAS.campus) {
   // come from the campus download, so a place is found by reaching its edge; other objects give a point.
   const places = AREA.clipToBoundary ? bakePlaces(local, readJson(AREA.sources.footprints).elements) : [];
 
+  // hand edits for places OSM gets wrong (sources/local-edits.json; its _comment says where each came from)
+  const edited = applyEdits(AREA, { buildings, paths, areas, places });
+
   const centre = unproject(c.x, c.z);
   return {
     v: 1,
@@ -276,6 +279,7 @@ export function bake(AREA = AREAS.campus) {
     bbox: [south, west, north, east],
     credits: [
       '© OpenStreetMap contributors (ODbL)',
+      ...(edited ? ['SCIS area: building outlines and roads hand-traced by the project (tools/map3d/sources/local-edits.json)'] : []),
       'Elevation: Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA'
     ],
     spawn: { x: r1(spawn[0]), z: r1(spawn[1]), yaw: +yaw.toFixed(3), label: 'Main Gate' },
@@ -287,6 +291,42 @@ export function bake(AREA = AREAS.campus) {
     trees: trees.flatMap(([x, z]) => [r1(x), r1(z)]),
     ...(places.length ? { places } : {})
   };
+}
+
+/**
+ * Applies sources/local-edits.json (when it names this area): drops OSM buildings by id, adds hand-made buildings
+ * and land cover, reroutes or adds paths, and ties discovery places to a hand-made building. Returns true if applied.
+ */
+export function applyEdits(AREA, { buildings, paths, areas, places }) {
+  const file = join(dirname(AREA.sources.footprints), 'local-edits.json');
+  if (!existsSync(file)) return false;
+  const edits = readJson(file);
+  if (edits.area !== AREA.id) return false;
+  const pos = (f) => { const o = []; for (let i = 0; i < f.length; i += 2) o.push([f[i], f[i + 1]]); return o; };
+  const signed = (f) => signedArea(pos(f));
+  const drop = new Set(edits.removeBuildings || []);
+  for (let i = buildings.length - 1; i >= 0; i--) if (drop.has(String(buildings[i].id))) buildings.splice(i, 1);
+  for (const b of edits.buildings || []) {
+    const rings = b.rings.map((r, k) => ((signed(r) > 0) === (k === 0) ? r : flat(pos(r).reverse())));
+    buildings.push({ id: b.id, h: b.h, rings, ...(b.name ? { name: b.name } : {}) });
+  }
+  for (const a of edits.areas || []) areas.push({ k: a.k, rings: a.rings.map((r) => (signed(r) > 0 ? r : flat(pos(r).reverse()))), ...(a.name ? { name: a.name } : {}) });
+  const at = (f, [x, z]) => { for (let i = 0; i < f.length; i += 2) if (Math.hypot(f[i] - x, f[i + 1] - z) < 1) return i; return -1; };
+  for (const e of edits.paths || []) {
+    if (e.op === 'add') paths.push({ k: e.k, w: e.w, p: e.p });
+    else if (e.op === 'truncate') {
+      const hit = paths.find((p) => at(p.p, e.from) >= 0 && at(p.p, e.near) >= 0);
+      if (!hit) throw new Error(`local-edits: no path through ${e.from} and ${e.near}`);
+      hit.p = [...hit.p.slice(0, at(hit.p, e.from) + 2), ...e.then];
+    } else throw new Error(`local-edits: unknown path op ${e.op}`);
+  }
+  for (const [key, link] of Object.entries(edits.places || {})) {
+    const p = places.find((q) => q.key === key), b = buildings.find((q) => q.id === link.building);
+    if (!p || !b) throw new Error(`local-edits: place ${key} or building ${link.building} not found`);
+    const ring = pos(b.rings[0]);
+    p.ring = flat(ring); p.x = r1(ring.reduce((s, q) => s + q[0], 0) / ring.length); p.z = r1(ring.reduce((s, q) => s + q[1], 0) / ring.length);
+  }
+  return true;
 }
 
 /** Resolves tools/map3d/places.json to local positions. Throws if an OSM object cannot be found: never guess. */

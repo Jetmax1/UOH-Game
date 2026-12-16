@@ -56,3 +56,6 @@ tools/map3d/.cache/
 
 # third-party asset packs as downloaded (zips); only the pieces the game uses are copied into campus/
 tools/assets-src/
+
+# Reference photos and sketches for modelling (looked at, never shipped or committed)
+reference/

@@ -6,6 +6,7 @@ import { makeHeightField } from '../campus/src/terrain.js';
 import { buildBuildings } from '../campus/src/buildings.js';
 import { buildLandmarks, LANDMARKS, PLACES } from '../campus/src/landmarks/index.js';
 import { clipRing, ringEdges } from '../campus/src/landmarks/kit.js';
+import { inside } from '../campus/src/geom.js';
 
 const data = JSON.parse(readFileSync(new URL('../campus/public/data/uoh_campus.json', import.meta.url), 'utf8'));
 const { heightAt } = makeHeightField(data.terrain);
@@ -77,13 +78,42 @@ describe('UoH landmarks', () => {
     expect(b.max.y - rec.base).toBeGreaterThan(11); expect(b.max.y - rec.base).toBeLessThan(14);
   });
 
-  it('makes the Student Canteen one storey with a low sheet roof, not the guessed 18 m of the map', () => {
-    const rec = buildings.records.find((r) => r.id === 'r5363521');
-    expect(landmarks.stats.landmarks).toContain('r5363521');
-    const b = bounds(byName.r5363521), [x0, z0, x1, z1] = rec.box;
+  it('makes the Student Canteen one storey with a low sheet roof, on its hand-traced outline west of SCIS', () => {
+    const rec = buildings.records.find((r) => r.id === 'x-canteen');
+    expect(landmarks.stats.landmarks).toContain('x-canteen');
+    const b = bounds(byName['x-canteen']), [x0, z0, x1, z1] = rec.box;
     expect(b.min.x).toBeGreaterThan(x0 - 2); expect(b.max.x).toBeLessThan(x1 + 2);
     expect(b.min.z).toBeGreaterThan(z0 - 2); expect(b.max.z).toBeLessThan(z1 + 2);
     expect(b.max.y - rec.base).toBeGreaterThan(5); expect(b.max.y - rec.base).toBeLessThan(7);
+  });
+
+  it('replaces the OSM "Student Canteen" footprint with the old SCIS, and leaves out the new building\'s OSM slivers', () => {
+    for (const id of ['r5363521', 'w413587490', 'w413587485', 'w413587478']) expect(data.buildings.some((b) => String(b.id) === id)).toBe(false);
+    expect(data.credits.join(' ')).toMatch(/hand-traced/);
+    const scis = data.places.find((p) => p.key === 'scis'), old = data.buildings.find((b) => b.id === 'x-scis-old');
+    expect(old.rings).toHaveLength(2);                                               // the courtyard is kept
+    expect(inside([scis.ring.reduce((a, v, i) => (i % 2 ? a : [...a, [v, scis.ring[i + 1]]]), [])], 450, -240)).toBe(true);
+  });
+
+  it('makes the old SCIS one storey with its tall arched entrance on the south wall, facing the loop road', () => {
+    const rec = buildings.records.find((r) => r.id === 'x-scis-old');
+    expect(landmarks.stats.landmarks).toContain('x-scis-old');
+    const b = bounds(byName['x-scis-old']), [x0, z0, x1, z1] = rec.box;
+    expect(b.min.x).toBeGreaterThan(x0 - 2); expect(b.max.x).toBeLessThan(x1 + 2);
+    expect(b.min.z).toBeGreaterThan(z0 - 2); expect(b.max.z).toBeLessThan(z1 + 3);
+    expect(b.max.y - rec.base).toBeGreaterThan(8); expect(b.max.y - rec.base).toBeLessThan(9.5);   // the arch crown
+    expect(rec.top - rec.base).toBeCloseTo(4.7);
+    expect(landmarks.clearAt(445.5, -218)).toBe(true);                                // the approach to the arch
+  });
+
+  it('makes the new SCIS two storeys with a canopy porch on the south face, over the entrance recess', () => {
+    const rec = buildings.records.find((r) => r.id === 'x-scis-new');
+    expect(landmarks.stats.landmarks).toContain('x-scis-new');
+    const b = bounds(byName['x-scis-new']), [x0, z0, x1, z1] = rec.box;
+    expect(b.min.x).toBeGreaterThan(x0 - 2); expect(b.max.x).toBeLessThan(x1 + 2);
+    expect(b.min.z).toBeGreaterThan(z0 - 2); expect(b.max.z).toBeLessThan(z1 + 4);   // the walk and canopy stand out south
+    expect(b.max.y - rec.base).toBeGreaterThan(10); expect(b.max.y - rec.base).toBeLessThan(11.5);
+    expect(landmarks.clearAt(497, -282)).toBe(true);                                  // under the canopy
   });
 
   it('makes the School of Management Studies two storeys with a tall porch on its north face', () => {

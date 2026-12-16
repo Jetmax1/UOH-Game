@@ -125,7 +125,7 @@ export function buildRocks(data, heightAt, buildings, ground) {
         const t = s * (0.3 + r() * 0.25), ang = r() * Math.PI * 2, k = 0.25 + r() * 0.35;
         const bx = base.x + Math.cos(ang) * base.rx * k, bz = base.z + Math.sin(ang) * base.rz * k;
         const h = top(base, bx, bz);
-        if (h === -Infinity) break;
+        if (h === -Infinity || !inCampus(bx, bz)) break;
         base = addBoulder(bx, bz, t * (1.1 + r() * 0.4), t * (0.6 + r() * 0.3), t * (0.9 + r() * 0.2), h + t * 0.3, 1, (0.05 + r() * 0.09) * (r() < 0.5 ? -1 : 1));
       }
       // a second big boulder leaning against the core, often

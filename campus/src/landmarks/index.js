@@ -2,7 +2,8 @@
 // PLACES stand on a named point the bake writes into data.markers ({ x, z, yaw }, yaw facing into the campus) for
 // landmarks that are not buildings (the Main Gate). A place's builder gets `at` instead of `building`.
 // One builder file per landmark, keyed here by the id of
-// the map building it replaces (OSM "w<way id>" / "r<relation id>", or "s<n>" in the offline sample). The extruded
+// the map building it replaces (OSM "w<way id>" / "r<relation id>", "x-<name>" for a hand-traced one, or "s<n>" in
+// the offline sample). The extruded
 // building with that id is skipped (buildings.js), its footprint still blocks the player, and the builder's merged
 // mesh stands in its place. See README.md in this folder for the workflow and the budget.
 import * as THREE from 'three';
@@ -19,6 +20,8 @@ import studentCanteen from './student-canteen.js';
 import managementStudies from './management-studies.js';
 import socialSciences from './social-sciences.js';
 import snSchool from './sn-school.js';
+import scisOld from './scis-old.js';
+import scisNew from './scis-new.js';
 
 export const PLACES = {
   main_gate: mainGate,
@@ -30,7 +33,9 @@ export const LANDMARKS = {
   w356004092: adminBuilding, // Administrative Block
   w355996008: dstAuditorium, // Savitribai Phule DST Auditorium
   r11965602: lifeSciences,   // School of Life Sciences
-  r5363521: studentCanteen,  // Students' Centre canteen
+  'x-canteen': studentCanteen, // Students' Centre canteen (hand-traced: tools/map3d/sources/local-edits.json)
+  'x-scis-old': scisOld,       // School of Computer and Information Sciences, old building (hand-traced)
+  'x-scis-new': scisNew,       // SCIS new building (hand-traced)
   r5363520: managementStudies, // School of Management Studies
   r6170913: socialSciences,    // School of Social Sciences
   w356021519: snSchool,        // Sarojini Naidu School of Arts and Communication
