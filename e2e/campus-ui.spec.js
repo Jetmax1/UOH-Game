@@ -8,7 +8,6 @@ test('title, About, start, menu: the player only moves while walking', async ({ 
   await page.waitForFunction(() => window.toolkit, null, { timeout: 60_000 });
   await expect(page).toHaveTitle(/UOH Stories/);
   await expect(page.getByRole('heading', { name: 'UOH Stories', level: 1 })).toBeVisible();
-  await expect(page.getByText('not affiliated with the University of Hyderabad')).toBeVisible();
 
   // the report link on the title screen (checked again with the About page below)
   const form = /docs\.google\.com\/forms\/d\/e\/.+\/viewform/;

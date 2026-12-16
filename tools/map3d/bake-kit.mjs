@@ -225,7 +225,7 @@ export function bake(AREA = AREAS.campus) {
   }
 
   // the campus outline (OSM way 277804473): a named area for the place label, not painted
-  areas.push({ k: 'campus', name: 'University of Hyderabad (unofficial fan map)', rings: [flat(signedArea(boundary) > 0 ? boundary : [...boundary].reverse())] });
+  areas.push({ k: 'campus', name: 'University of Hyderabad', rings: [flat(signedArea(boundary) > 0 ? boundary : [...boundary].reverse())] });
 
   // roads and paths, kept when any point is inside the area
   const paths = [];

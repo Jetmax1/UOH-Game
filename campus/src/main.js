@@ -130,7 +130,7 @@ async function main() {
   const minimap = installMinimap({ data, quality, highlight: new Set(Object.keys(LANDMARKS)) });
   ui = installUI({ player, credits, discovery, minimap, onStart: () => { started = true; } });
   if (started) ui.start();
-  document.title = `${GAME.name} · an unofficial walk around the University of Hyderabad`;
+  document.title = `${GAME.name} · a walk around the University of Hyderabad`;
   // the hint fades once the player has walked a little, or after 20 s
   const start = { x: player.pos.x, z: player.pos.z }, born = performance.now();
   const hintCheck = setInterval(() => {
