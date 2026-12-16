@@ -78,7 +78,7 @@ describe('campus/public/data/uoh_campus.json: one continuous map', () => {
 
   it('uses toolkit ids and sensible heights', () => {
     for (const b of committed.buildings) {
-      expect(b.id).toMatch(/^[wr]\d+(_\d+)?$/);
+      expect(b.id).toMatch(/^([wr]\d+(_\d+)?|x-[a-z-]+)$/); // OSM ids, or x-<name> from sources/local-edits.json
       expect(b.h).toBeGreaterThan(1);
       expect(b.h).toBeLessThan(60);
     }

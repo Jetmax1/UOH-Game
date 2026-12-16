@@ -1,5 +1,8 @@
-// landmarks/student-canteen.js: the Students' Centre canteen (OSM relation 5363521, "Student Canteen"), North Campus.
+// landmarks/student-canteen.js: the Students' Centre canteen (hand-traced "x-canteen"), North Campus.
 //
+// Moved on 2026-12-16: it first stood on OSM relation 5363521, which OSM tags "Student Canteen", but the owner's map
+// shows that footprint is the old SCIS building; the canteen is the smaller building to its west, by the canteen road.
+// Its outline is traced from that map (see tools/map3d/sources/local-edits.json) and is rough: labels covered it.
 // Modelled from the Wikimedia Commons photo "Students Centre Canteen.JPG" (Rr001, 30 Jan 2011, CC BY-SA 3.0; visual
 // reference only, nothing traced or imported). What it shows:
 // - ONE storey: pale yellow plaster walls with a brown painted band along the bottom (a dado), wooden doors and
@@ -15,7 +18,7 @@ import { ringEdges, onEdge, extrude, cap, rect, merge } from './kit.js';
 
 const WALL = '#e4d49c', DADO = '#9b5c34', SLAB = '#ece8dc', SHEET = '#a7aaa8', RIB = '#8f9391', WOOD = '#6b4a2e';
 const FLOOR0 = 0.3, H = 4.0, DADO_H = 1.1;
-const ROAD = [[474, -206], [473, -212], [474, -219], [494, -239]];   // the road along the east side
+const ROAD = [[372, -258.5], [371.8, -252.4], [371.2, -235.5]];     // the canteen road, south-east of it
 
 export default function studentCanteen({ THREE, building, palette, paint, mergeGeometries, material }) {
   const y0 = building.base, parts = [];
