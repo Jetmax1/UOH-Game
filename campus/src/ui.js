@@ -10,9 +10,11 @@ import { CATEGORIES, direction } from './discovery.js';
 export const GAME = {
   name: 'UOH Stories',
   tagline: 'An unofficial, fan-made walk around the University of Hyderabad campus.',
-  // Where players report a wrong place, a bug or a takedown request. Fill this in before shipping: until then the
-  // About page says reporting is coming soon. It is shown publicly on the page.
-  reportEmail: '',
+  // Where players report a bug or a wrong place, or ask for a building to be made more accurate: the owner's Google
+  // Form, open to University of Hyderabad accounts only (they sign in with Google; photos go to the owner's Drive).
+  // Empty: the buttons are left out and the About page says reporting is coming soon.
+  reportUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSc7DHIhd3RpqE8Hx4q8aKk84Z0Zp7Be5Uvw4JtA7vvKMZ4iFQ/viewform',
+  reportLabel: 'Report a problem or request a building',
   disclaimer: 'UOH Stories is an unofficial fan project. It is not made, endorsed or checked by the University of Hyderabad, and it uses none of the university\'s logos or marks. Places, names and descriptions may be wrong or out of date.',
 };
 
@@ -21,8 +23,11 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 export function installUI({ player, credits = [], discovery = null, minimap = null, onStart = () => {} }) {
   const root = document.createElement('div');
   root.id = 'ui';
-  const report = GAME.reportEmail
-    ? `Found a wrong place, a bug, or something that should not be here? Email <a href="mailto:${esc(GAME.reportEmail)}">${esc(GAME.reportEmail)}</a>.`
+  // opens the form in a new tab, so the walk is still there when the player comes back
+  const reportLink = (cls = '') => GAME.reportUrl
+    ? `<a class="button ${cls}" href="${esc(GAME.reportUrl)}" target="_blank" rel="noopener noreferrer">${esc(GAME.reportLabel)}</a>` : '';
+  const report = GAME.reportUrl
+    ? `Found a bug, a wrong or missing place, or want your department or building made more like the real one (with reference photos)? Use the form: it needs a University of Hyderabad (@uohyd.ac.in) Google account.</p><p>${reportLink()}`
     : 'A way to report problems is coming soon.';
   root.innerHTML = `
     <section class="title" role="dialog" aria-labelledby="title-name">
@@ -33,6 +38,7 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
           <button type="button" class="primary" data-act="start">Start walking</button>
           <button type="button" data-act="about">About</button>
         </div>
+        ${GAME.reportUrl ? `<p class="report-line">${reportLink('quiet')}</p>` : ''}
         <p class="fine">Unofficial fan project · not affiliated with the University of Hyderabad</p>
       </div>
     </section>
@@ -61,6 +67,7 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
         <button type="button" data-act="book">Discovery book</button>
         <button type="button" data-act="map">Campus map</button>
         <button type="button" data-act="about">About</button>
+        ${reportLink()}
       </div>
       <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · E to hop on or off a bicycle · R for a scooter · B for the discovery book · M for the campus map · Esc for this menu<br>
       <b>Phone:</b> left thumb to walk (push to the edge to run) · right thumb to look · Jump button · 🚲 bicycle · 🛵 scooter · tap the round map for the campus map</p>

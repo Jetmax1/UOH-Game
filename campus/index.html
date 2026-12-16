@@ -57,6 +57,11 @@
   #ui button { font: 600 15px var(--body); padding: 11px 20px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--cream); color: var(--ink); cursor: pointer; min-height: 44px; }
   #ui button.primary { background: var(--laterite); border-color: var(--laterite); color: #fff; }
   #ui button:focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
+  #ui a.button { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; font: 600 15px var(--body); padding: 11px 20px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--cream); color: var(--ink); text-decoration: none; min-height: 44px; text-align: center; }
+  #ui a.button:focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
+  #ui a.button.quiet { border: none; background: none; padding: 6px 4px; min-height: 0; text-decoration: underline; font-weight: 500; }
+  #ui .report-line { margin: 12px 0 0; }
+  #ui .title a.button.quiet { color: var(--cream); text-shadow: 0 1px 8px rgb(0 0 0 / .45); }
   #ui .actions { display: flex; gap: 10px; flex-wrap: wrap; }
   #ui .actions.column { flex-direction: column; align-items: stretch; }
   #ui .title { position: fixed; inset: 0; display: grid; align-items: end; padding: max(24px, env(safe-area-inset-left)); background: linear-gradient(to top, rgb(43 38 34 / .55), rgb(43 38 34 / 0) 55%); z-index: 3; }
