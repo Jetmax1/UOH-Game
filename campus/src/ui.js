@@ -18,7 +18,7 @@ export const GAME = {
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function installUI({ player, credits = [], discovery = null, onStart = () => {} }) {
+export function installUI({ player, credits = [], discovery = null, minimap = null, onStart = () => {} }) {
   const root = document.createElement('div');
   root.id = 'ui';
   const report = GAME.reportEmail
@@ -38,7 +38,14 @@ export function installUI({ player, credits = [], discovery = null, onStart = ()
     </section>
     <button type="button" class="menu-button" data-act="menu" aria-label="Menu" hidden>☰</button>
     <button type="button" class="book-button" data-act="book" aria-label="Discovery book" hidden><span aria-hidden="true">📖</span> <b class="book-count"></b></button>
+    <button type="button" class="minimap" data-act="map" aria-label="Campus map (M)" title="Campus map (M)" hidden><canvas width="160" height="160" aria-hidden="true"></canvas></button>
     <div class="toast" role="status" aria-live="polite" hidden></div>
+    <section class="map panel" role="dialog" aria-labelledby="map-name" hidden>
+      <h2 id="map-name">Campus map</h2>
+      <canvas class="big" aria-label="Map of the campus with your position"></canvas>
+      <p class="legend"><span class="you">▲</span> You &nbsp; <span class="dot">●</span> Places found &nbsp; <span class="ring">○</span> Still to find</p>
+      <div class="actions"><button type="button" class="primary" data-act="close-map">Back to the walk</button></div>
+    </section>
     <section class="book panel" role="dialog" aria-labelledby="book-name" hidden>
       <h2 id="book-name">Discovery book</h2>
       <p class="progress-text"></p>
@@ -52,10 +59,11 @@ export function installUI({ player, credits = [], discovery = null, onStart = ()
       <div class="actions column">
         <button type="button" class="primary" data-act="resume">Back to the walk</button>
         <button type="button" data-act="book">Discovery book</button>
+        <button type="button" data-act="map">Campus map</button>
         <button type="button" data-act="about">About</button>
       </div>
-      <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · E to hop on or off a bicycle · R for a scooter · B for the discovery book · Esc for this menu<br>
-      <b>Phone:</b> left thumb to walk (push to the edge to run) · right thumb to look · Jump button · 🚲 bicycle · 🛵 scooter</p>
+      <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · E to hop on or off a bicycle · R for a scooter · B for the discovery book · M for the campus map · Esc for this menu<br>
+      <b>Phone:</b> left thumb to walk (push to the edge to run) · right thumb to look · Jump button · 🚲 bicycle · 🛵 scooter · tap the round map for the campus map</p>
     </section>
     <section class="about panel" role="dialog" aria-labelledby="about-name" hidden>
       <h2 id="about-name">About ${esc(GAME.name)}</h2>
@@ -83,6 +91,20 @@ export function installUI({ player, credits = [], discovery = null, onStart = ()
   const title = $('.title'), menu = $('.menu'), about = $('.about'), menuBtn = $('.menu-button');
   const book = $('.book'), bookBtn = $('.book-button'), toast = $('.toast');
   if (!discovery?.total) bookBtn.remove();
+  const mapPanel = $('.map'), miniBtn = $('.minimap'), mini = miniBtn.querySelector('canvas'), big = $('.map canvas.big');
+  if (!minimap) miniBtn.remove();
+
+  // ---- the minimap and the campus map (minimap.js draws; this keeps the canvases sized to the screen)
+  const dpr = () => Math.min(2, devicePixelRatio || 1);
+  const sizeCanvas = (cv) => { const w = Math.round(cv.clientWidth * dpr()), h = Math.round(cv.clientHeight * dpr()); if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; } };
+  const view = () => ({ x: player.pos.x, z: player.pos.z, yaw: player.state.camYaw });
+  const drawMap = () => { sizeCanvas(big); const v = view(); minimap.drawBig(big, v.x, v.z, v.yaw, discovery?.places || [], discovery?.found || new Set()); };
+  let miniAt = 0;
+  const tick = (t) => {
+    if (!minimap || state !== 'play' || t - miniAt < 50) return; miniAt = t;      // 20 times a second is plenty
+    sizeCanvas(mini); const v = view();
+    minimap.drawMini(mini, v.x, v.z, v.yaw, discovery?.places || [], discovery?.found || new Set());
+  };
 
   // ---- the discovery book
   const counts = () => { if (!discovery) return; bookBtn.querySelector('.book-count').textContent = `${discovery.count}/${discovery.total}`; };
@@ -120,9 +142,12 @@ export function installUI({ player, credits = [], discovery = null, onStart = ()
     menu.hidden = next !== 'menu';
     about.hidden = next !== 'about';
     book.hidden = next !== 'book';
+    mapPanel.hidden = next !== 'map';
+    if (miniBtn.isConnected) miniBtn.hidden = next !== 'play';
     menuBtn.hidden = next !== 'play';
     if (bookBtn.isConnected) bookBtn.hidden = next !== 'play';
     if (next === 'book') { renderBook(); book.scrollTop = 0; }
+    if (next === 'map') drawMap(); // the panel is laid out as soon as it is shown
     player.setPaused(next !== 'play');
     document.body.dataset.ui = next;
     if (next !== 'play' && document.pointerLockElement) document.exitPointerLock?.();
@@ -138,14 +163,17 @@ export function installUI({ player, credits = [], discovery = null, onStart = ()
     else if (act === 'close-about') set(back);
     else if (act === 'book') set('book');
     else if (act === 'close-book') set('play');
+    else if (act === 'map' && minimap) set('map');
+    else if (act === 'close-map') set('play');
     else if (act === 'reset-book' && confirm('Start the discovery book again? Every place you found will be forgotten on this device.')) { discovery.reset(); counts(); renderBook(); }
   });
   // Esc: in play it opens the menu (the browser also releases pointer lock); in a panel it goes back
   addEventListener('keydown', e => {
     if (e.code === 'KeyB' && discovery?.total) { if (state === 'play') set('book'); else if (state === 'book') set('play'); return; }
+    if (e.code === 'KeyM' && minimap) { if (state === 'play') set('map'); else if (state === 'map') set('play'); return; }
     if (e.code !== 'Escape') return;
     if (state === 'play') set('menu');
-    else if (state === 'book') set('play');
+    else if (state === 'book' || state === 'map') set('play');
     else if (state === 'about') set(back);
     else if (state === 'menu') set('play');
   });
@@ -153,5 +181,6 @@ export function installUI({ player, credits = [], discovery = null, onStart = ()
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && state === 'play' && matchMedia('(pointer: fine)').matches) set('menu'); });
 
   set('title');
-  return { get state() { return state; }, start: () => { set('play'); onStart(); }, set, found };
+  addEventListener('resize', () => { if (state === 'map') drawMap(); });
+  return { get state() { return state; }, start: () => { set('play'); onStart(); }, set, found, tick };
 }

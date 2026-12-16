@@ -46,6 +46,83 @@ describe('UoH landmarks', () => {
     expect(b.max.y - rec.base).toBeLessThan(16);
   });
 
+  it('stands the Administrative Block on its footprint, arch crown above the roof, porch facing the drop-off loop', () => {
+    const rec = buildings.records.find((r) => r.id === 'w356004092');
+    expect(landmarks.stats.landmarks).toContain('w356004092');
+    const b = bounds(byName.w356004092), [x0, z0, x1, z1] = rec.box;
+    expect(b.min.x).toBeGreaterThan(x0 - 2); expect(b.max.x).toBeLessThan(x1 + 2);
+    expect(b.min.z).toBeGreaterThan(z0 - 9); // the porch reaches north toward the loop
+    expect(b.min.z).toBeLessThan(z0 - 5);
+    expect(b.max.z).toBeLessThan(z1 + 2);
+    expect(b.max.y - rec.base).toBeGreaterThan(13); expect(b.max.y - rec.base).toBeLessThan(17);
+    expect(rec.top - rec.base).toBeCloseTo(byName.w356004092.userData.roof); // rooftop name signs sit on the real roof
+  });
+
+  it('stands the DST Auditorium on its footprint, its porch and roof frames within reason', () => {
+    const rec = buildings.records.find((r) => r.id === 'w355996008');
+    expect(landmarks.stats.landmarks).toContain('w355996008');
+    const b = bounds(byName.w355996008), [x0, z0, x1, z1] = rec.box;
+    expect(b.min.x).toBeGreaterThan(x0 - 12); expect(b.max.x).toBeLessThan(x1 + 3);
+    expect(b.min.z).toBeGreaterThan(z0 - 3); expect(b.max.z).toBeLessThan(z1 + 10); // the porch reaches south over the drive
+    expect(b.max.y - rec.base).toBeGreaterThan(12); expect(b.max.y - rec.base).toBeLessThan(15.5);
+    expect(rec.top - rec.base).toBeCloseTo(byName.w355996008.userData.roof);
+  });
+
+  it('stands the School of Life Sciences on its footprint, three storeys, entrance toward the drop-off loop', () => {
+    const rec = buildings.records.find((r) => r.id === 'r11965602');
+    expect(landmarks.stats.landmarks).toContain('r11965602');
+    const b = bounds(byName.r11965602), [x0, z0, x1, z1] = rec.box;
+    expect(b.min.x).toBeGreaterThan(x0 - 10); expect(b.max.x).toBeLessThan(x1 + 2);
+    expect(b.min.z).toBeGreaterThan(z0 - 2); expect(b.max.z).toBeLessThan(z1 + 2);
+    expect(b.max.y - rec.base).toBeGreaterThan(11); expect(b.max.y - rec.base).toBeLessThan(14);
+  });
+
+  it('makes the Student Canteen one storey with a low sheet roof, not the guessed 18 m of the map', () => {
+    const rec = buildings.records.find((r) => r.id === 'r5363521');
+    expect(landmarks.stats.landmarks).toContain('r5363521');
+    const b = bounds(byName.r5363521), [x0, z0, x1, z1] = rec.box;
+    expect(b.min.x).toBeGreaterThan(x0 - 2); expect(b.max.x).toBeLessThan(x1 + 2);
+    expect(b.min.z).toBeGreaterThan(z0 - 2); expect(b.max.z).toBeLessThan(z1 + 2);
+    expect(b.max.y - rec.base).toBeGreaterThan(5); expect(b.max.y - rec.base).toBeLessThan(7);
+  });
+
+  it('makes the School of Management Studies two storeys with a tall porch on its north face', () => {
+    const rec = buildings.records.find((r) => r.id === 'r5363520');
+    expect(landmarks.stats.landmarks).toContain('r5363520');
+    const b = bounds(byName.r5363520), [x0, z0, x1, z1] = rec.box;
+    expect(b.min.x).toBeGreaterThan(x0 - 2); expect(b.max.x).toBeLessThan(x1 + 2);
+    expect(b.min.z).toBeGreaterThan(z0 - 2); expect(b.max.z).toBeLessThan(z1 + 2);
+    expect(b.max.y - rec.base).toBeGreaterThan(9.5); expect(b.max.y - rec.base).toBeLessThan(11.5); // porch top, not OSM's 15.9 m
+    expect(rec.top - rec.base).toBeCloseTo(8.7);                                                       // name boards sit on the parapet
+  });
+
+  it('makes the School of Social Sciences three storeys, its entrance vaults and porch on the north face', () => {
+    const rec = buildings.records.find((r) => r.id === 'r6170913');
+    expect(landmarks.stats.landmarks).toContain('r6170913');
+    const b = bounds(byName.r6170913), [x0, z0, x1, z1] = rec.box;
+    expect(b.min.x).toBeGreaterThan(x0 - 2); expect(b.max.x).toBeLessThan(x1 + 2);
+    expect(b.min.z).toBeGreaterThan(z0 - 8); expect(b.min.z).toBeLessThan(z0 - 4);                   // the porch, out north
+    expect(b.max.z).toBeLessThan(z1 + 2);
+    expect(b.max.y - rec.base).toBeGreaterThan(13.5); expect(b.max.y - rec.base).toBeLessThan(15.5); // vault tops, not OSM's 18.7 m
+    expect(rec.top - rec.base).toBeCloseTo(12.0);
+  });
+
+  it('makes the Sarojini Naidu School a low brick screen wall with stepped blocks behind it', () => {
+    const rec = buildings.records.find((r) => r.id === 'w356021519');
+    expect(landmarks.stats.landmarks).toContain('w356021519');
+    const b = bounds(byName.w356021519), [x0, z0, x1, z1] = rec.box;
+    expect(b.min.x).toBeGreaterThan(x0 - 2); expect(b.max.x).toBeLessThan(x1 + 2);
+    expect(b.min.z).toBeGreaterThan(z0 - 2); expect(b.max.z).toBeLessThan(z1 + 2);
+    expect(b.max.y - rec.base).toBeGreaterThan(9); expect(b.max.y - rec.base).toBeLessThan(11.5); // not OSM's 19 m
+    expect(rec.top - rec.base).toBeCloseTo(5.1);
+  });
+
+  it('keeps the ground under the landmark porches clear (no trees or signs growing through them)', () => {
+    expect(landmarks.clearAt(285.6, -140)).toBe(true);   // Social Sciences porch
+    expect(landmarks.clearAt(269.1, -14)).toBe(true);    // Management Studies porch
+    expect(landmarks.clearAt(285.6, -170)).toBe(false);  // the open ground in front
+  });
+
   it('puts the Main Gate at the start of HCU Main Road, with a flagpole far taller than the rest', () => {
     const at = data.markers.main_gate, b = bounds(byName.main_gate);
     expect(Math.hypot((b.min.x + b.max.x) / 2 - at.x, (b.min.z + b.max.z) / 2 - at.z)).toBeLessThan(60);

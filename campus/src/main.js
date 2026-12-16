@@ -12,6 +12,7 @@ import { buildBikeStands } from './bikes.js';
 import { loadPerson } from './person.js';
 import { loadNature } from './nature.js';
 import { buildSigns, buildingNames, nearestBuilding } from './signs.js';
+import { buildWalls } from './walls.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildRocks } from './rocks.js';
@@ -22,6 +23,7 @@ import { installUI, GAME } from './ui.js';
 import { installDiscovery } from './discovery.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
+import { installMinimap } from './minimap.js';
 import { toPts, inside, area } from './geom.js';
 import { palette, LOW, U } from './look.js';
 
@@ -79,6 +81,8 @@ async function main() {
   bar(0.6, 'Buildings'); await tick();
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
   const landmarks = buildLandmarks(buildings.records, heightAt, data.markers);
+  const walls = buildWalls(data, heightAt); // UoH: the campus boundary wall and its gates
+  scene.add(walls.group);
   scene.add(buildings.group, landmarks.group);
 
   bar(0.7, 'Rocks and scrub'); await tick();
@@ -88,12 +92,12 @@ async function main() {
   bar(0.8, 'Trees and sky'); await tick();
   // UoH: bike stands first, so trees and lamps keep clear of them
   const bikes = buildBikeStands(data, heightAt, buildings); // bike stands with a ride prompt
-  const trees = buildTrees(data, heightAt, buildings, ground, (x, z) => rocks.occupied(x, z) || bikes.occupied(x, z));
+  const trees = buildTrees(data, heightAt, buildings, ground, (x, z) => rocks.occupied(x, z) || bikes.occupied(x, z) || landmarks.clearAt(x, z));
   const sky = buildSky();
   const streets = buildStreets(data, heightAt, buildings, bikes.occupied); // UoH (polish): street lamps
   scene.add(trees.group, sky.mesh, streets.group, bikes.group);
 
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, surfaceAt: rocks.surfaceAt, trunkAt: trees.trunkAt });
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, surfaceAt: rocks.surfaceAt, trunkAt: trees.trunkAt, wallAt: walls.blocked });
   scene.add(player.rig);
   // spawn at data.spawn (UoH: just inside the Main Gate) or the origin, at the nearest point outside every
   // building (spiral search)
@@ -109,12 +113,12 @@ async function main() {
   let nature = null;
   const inBuildingAt = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
   const natureReady = software && params.get('nature') !== '1' ? Promise.resolve(false) : loadNature({ data, heightAt, buildings, trees,
-    free: (x, z) => !ground.blocked(x, z) && !inBuildingAt(x, z) && !rocks.occupied(x, z) && !bikes.occupied(x, z) })
+    free: (x, z) => !ground.blocked(x, z) && !inBuildingAt(x, z) && !landmarks.clearAt(x, z) && !rocks.occupied(x, z) && !bikes.occupied(x, z) })
     .then(n => { nature = n; scene.add(n.group); info.nature = n.stats; return true; })
     .catch(e => { console.warn('nature models not loaded; keeping the simple trees', e); return false; });
   // UoH: name boards, direction signs and warning signs (text drawn once the font has loaded)
   const names = buildingNames(data);
-  const signsReady = buildSigns({ data, heightAt, buildings, free: (x, z) => !inBuildingAt(x, z) && !trees.trunkAt(x, z, 1) && !bikes.occupied(x, z) && !rocks.occupied(x, z) })
+  const signsReady = buildSigns({ data, heightAt, buildings, free: (x, z) => !inBuildingAt(x, z) && !landmarks.clearAt(x, z) && !trees.trunkAt(x, z, 1) && !bikes.occupied(x, z) && !rocks.occupied(x, z) })
     .then(s => { scene.add(s.group); info.signs = s.stats; return s; })
     .catch(e => { console.warn('signs not built', e); return null; });
   const personReady = loadPerson().then(p => { player.setAvatar(p); return true; }).catch(e => { console.warn('person model not loaded; keeping the simple figure', e); return false; });
@@ -122,7 +126,9 @@ async function main() {
   let started = params.get('title') === '0';
   let ui = null;
   const discovery = installDiscovery({ places: data.places, player, onFind: p => ui?.found(p) });
-  ui = installUI({ player, credits, discovery, onStart: () => { started = true; } });
+  // UoH: the minimap and campus map (drawn once from the map data; hand-built landmarks picked out)
+  const minimap = installMinimap({ data, quality, highlight: new Set(Object.keys(LANDMARKS)) });
+  ui = installUI({ player, credits, discovery, minimap, onStart: () => { started = true; } });
   if (started) ui.start();
   document.title = `${GAME.name} · an unofficial walk around the University of Hyderabad`;
   // the hint fades once the player has walked a little, or after 20 s
@@ -169,19 +175,22 @@ async function main() {
       const x = 40 + Math.cos(orbit) * 420, z = 20 + Math.sin(orbit) * 420;
       camera.position.set(x, heightAt(x, z) + 150, z); camera.lookAt(40, heightAt(40, 20) + 10, 20);
     }
-    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); streets.update(camera.position); bikes.update(camera.position); nature?.update(camera.position); terrain.userData.update(camera.position);
+    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); streets.update(camera.position); bikes.update(camera.position); walls.update(camera.position); nature?.update(camera.position); terrain.userData.update(camera.position);
     place(performance.now());
     prompt(performance.now());
     if (started && ui.state === 'play') discovery.update(performance.now());
+    ui.tick(performance.now());
     if (draw) renderer.render(scene, camera);
   };
-  const info = { name, quality, software, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats };
+  const info = { name, quality, software, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats, walls: walls.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
   window.toolkit.ui = ui;       // ui.start() skips the title from a script
   window.toolkit.discovery = discovery;
   window.toolkit.terrain = terrain;
   window.toolkit.bikes = bikes;
+  window.toolkit.walls = walls;
+  window.toolkit.minimap = minimap;
   window.toolkit.personReady = personReady;
   window.toolkit.natureReady = natureReady;
   window.toolkit.signsReady = signsReady;

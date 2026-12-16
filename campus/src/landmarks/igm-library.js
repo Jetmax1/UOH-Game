@@ -83,5 +83,6 @@ export default function igmLibrary({ THREE, building, palette, paint, mergeGeome
   add(rect(w * 0.5, 3.2, 0).rotateY(Math.PI).translate(cx, y0 + 0.6, front - 0.05), palette.glass);                           // entrance doors at the back
 
   const mesh = new THREE.Mesh(merge(mergeGeometries, parts), material);
+  mesh.userData.roof = BODY;
   return mesh;
 }

@@ -118,6 +118,10 @@ The bicycle is a plain red roadster with spoked wheels that roll with distance a
 
 **The scooter**: R (or 🛵 on a phone) hops on a motor scooter of our own design; 15 m/s cruising and 22 m/s with Shift (the bicycle is 8.5 and 13, walking 4.2). It accelerates and turns a little more slowly than the bicycle, and the camera pulls further back. The rider sits upright with feet on the floorboard and hands on the bars. Every bike stand has a parked scooter beside its rack, and the stand's prompt offers both.
 
+## The boundary wall and gates (2026-12-15)
+
+A 2.4 m compound wall (`campus/src/walls.js`) runs the whole 19.4 km campus boundary (OSM way 277804473): cream plaster panels between square pillars every ~5 m, a laterite-red plinth and a coping, each panel following the ground. Wherever a road or path crosses the boundary there is an opening (about 54, sized to the road and its pavements; footpaths get a narrow gap), so nothing is walled off. At the Small Gate and the South Gate: a gate structure (4.2 m pillars, steel gate leaves swung open, a guard cabin inside); other roads 7 m and wider get a pair of plain gateposts. The Main Gate keeps its landmark and the wall stays clear of it. The wall is solid: the player slides along it. No name, crest or lettering on any gate.
+
 ## Interface
 
 The game is **UOH Stories**. Its screens should feel like the campus, not like a generic game menu: warm paper, dark ink, and one red-earth accent.
