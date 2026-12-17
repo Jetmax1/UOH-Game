@@ -68,12 +68,19 @@ export function buildTerrain(field, groundTex, near = null) {
   geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...U, uMap: { value: groundTex }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) },
-      uNear: { value: near?.texture || groundTex }, uNearRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uNearOn: { value: 0 } },
+      uNear: { value: near?.texture || groundTex }, uNearRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uNearOn: { value: 0 },
+      // UoH (ground detail): surface kinds (ground.js) and the detail textures laid on them close up (loadGroundDetail)
+      uClass: { value: near?.classes || groundTex }, uDetailOn: { value: 0 },
+      uDA: { value: null }, uDP: { value: null }, uDS: { value: null }, uDG: { value: null },
+      uAvgA: { value: new THREE.Color(1, 1, 1) }, uAvgP: { value: new THREE.Color(1, 1, 1) }, uAvgS: { value: new THREE.Color(1, 1, 1) }, uAvgG: { value: new THREE.Color(1, 1, 1) } },
     vertexShader: /* glsl */`
       varying vec3 vWorld, vN;
       void main() { vWorld = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
       uniform sampler2D uMap, uNear; uniform vec4 uRect, uNearRect; uniform vec3 uEdge; uniform float uNearOn;
+      uniform sampler2D uClass, uDA, uDP, uDS, uDG; uniform vec3 uAvgA, uAvgP, uAvgS, uAvgG; uniform float uDetailOn;
+      // a detail texture's light and shade on the painted colour (divided by its average, so the palette still rules)
+      vec3 detail(sampler2D t, vec2 p, float tile, vec3 avg, float k) { return mix(vec3(1.0), texture2D(t, p / tile).rgb / avg, k); }
       varying vec3 vWorld, vN;
       void main() {
         vec2 uv = (vWorld.xz - uRect.xy) / uRect.zw;
@@ -83,6 +90,16 @@ export function buildTerrain(field, groundTex, near = null) {
         vec2 nv = (vWorld.xz - uNearRect.xy) / uNearRect.zw;
         float w = uNearOn * smoothstep(0.0, 0.12, min(min(nv.x, 1.0 - nv.x), min(nv.y, 1.0 - nv.y)));
         if (w > 0.0 && !off) albedo = mix(albedo, texture2D(uNear, vec2(nv.x, 1.0 - nv.y)).rgb, w);
+        // UoH (ground detail): asphalt on roads, pavers on paved areas, pavement slabs, gravel on paths, close up only
+        if (uDetailOn > 0.0 && w > 0.0 && !off) {
+          float k = w * (1.0 - smoothstep(25.0, 70.0, distance(vWorld, cameraPosition)));
+          float cls = floor(texture2D(uClass, vec2(nv.x, 1.0 - nv.y)).r * 255.0 / 50.0 + 0.5);
+          vec2 p = vWorld.xz;
+          if (cls == 1.0) albedo *= detail(uDA, p, 3.0, uAvgA, 0.9 * k);
+          else if (cls == 2.0) albedo *= detail(uDP, p, 1.6, uAvgP, 0.95 * k);
+          else if (cls == 3.0) albedo *= detail(uDG, p, 2.0, uAvgG, 0.8 * k);
+          else if (cls == 4.0) albedo *= detail(uDS, p, 2.0, uAvgS, 0.9 * k);
+        }
         gl_FragColor = vec4(fog(twoTone(albedo, normalize(vN), 1.0), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
@@ -99,4 +116,27 @@ export function buildTerrain(field, groundTex, near = null) {
   };
   group.userData.material = mat; // toolkit.terrain: uNearOn 0/1 compares with and without the near ground
   return group;
+}
+
+// UoH (ground detail): loads the four detail textures (campus/public/textures/ground/, from Harvard Simulator with its
+// author's permission) and switches the detail on. Each texture's average colour is measured once, so it only adds
+// light and shade to the painted ground and never changes its colour.
+export async function loadGroundDetail(terrain, renderer, base = 'textures/ground/') {
+  const u = terrain.userData.material.uniforms, loader = new THREE.TextureLoader();
+  const names = { uDA: 'asphalt', uDP: 'pavers', uDS: 'sidewalk', uDG: 'gravel' }, avg = { uDA: 'uAvgA', uDP: 'uAvgP', uDS: 'uAvgS', uDG: 'uAvgG' };
+  await Promise.all(Object.entries(names).map(async ([k, n]) => {
+    const t = await loader.loadAsync(base + n + '.webp');
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const c = document.createElement('canvas'); c.width = c.height = 1;
+    const ctx = c.getContext('2d'); ctx.drawImage(t.image, 0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    u[avg[k]].value = new THREE.Color(`rgb(${r},${g},${b})`); // linear, like the sampled texture
+    u[k].value = t;
+  }));
+  u.uDetailOn.value = 1;
+  // rebuild the shader now its textures are real: some drivers (ANGLE on Intel, measured) otherwise keep a slow
+  // variant compiled for the empty placeholders, at twice the frame time
+  terrain.userData.material.needsUpdate = true;
+  return true;
 }

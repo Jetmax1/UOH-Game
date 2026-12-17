@@ -107,6 +107,27 @@ function paint(ctx, P, rect, s, mask) {
   }
 }
 
+// UoH (ground detail): what kind of surface each pixel of the near ground is, for terrain.js's detail textures:
+// red = CLASS * 50 (0 nothing, 1 road: asphalt, 2 paved area: pavers, 3 path: gravel, 4 pavement and steps).
+export const CLASS = { road: 1, paving: 2, path: 3, pavement: 4 };
+function paintClasses(ctx, P, rect, s) {
+  const { x0, z0 } = rect, X = x => (x - x0) * s, Z = z => (z - z0) * s, c = k => `rgb(${k * 50},0,0)`;
+  const cw = ctx.canvas.width / s, ch = ctx.canvas.height / s, pad = 30;
+  const on = b => b[2] >= x0 - pad && b[0] <= x0 + cw + pad && b[3] >= z0 - pad && b[1] <= z0 + ch + pad;
+  const line = pts => { ctx.beginPath(); ctx.moveTo(X(pts[0][0]), Z(pts[0][1])); for (const q of pts) ctx.lineTo(X(q[0]), Z(q[1])); ctx.stroke(); };
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.fillStyle = c(CLASS.paving);
+  for (const a of P.areas) if (a.k === 'paving' && on(a.box)) { ctx.beginPath(); for (const r of a.rings) { ctx.moveTo(X(r[0][0]), Z(r[0][1])); for (const q of r) ctx.lineTo(X(q[0]), Z(q[1])); ctx.closePath(); } ctx.fill('evenodd'); }
+  const roads = P.paths.filter(p => p.k === 'road' && on(p.box));
+  ctx.strokeStyle = c(CLASS.pavement);
+  for (const p of roads) if (pavementOf(p.w)) { ctx.lineWidth = (p.w + 2 * pavementOf(p.w)) * s; line(p.pts); }
+  for (const [k, cls] of [['road', CLASS.road], ['path', CLASS.path], ['steps', CLASS.pavement]]) {
+    ctx.strokeStyle = c(cls);
+    for (const p of P.paths) if (p.k === k && on(p.box)) { ctx.lineWidth = p.w * s; line(p.pts); }
+  }
+}
+
 // Soft patches live in world metres (seeded once), so the coarse whole-map canvas and the sharp near canvas paint
 // the very same ground and the switch between them cannot be seen.
 function worldDabs(field) {
@@ -168,14 +189,22 @@ export function paintGround(data, field, renderer, { nearSize = 2048, nearScale 
     near.texture = new THREE.CanvasTexture(nc);
     near.texture.colorSpace = THREE.SRGBColorSpace;
     near.texture.anisotropy = tex.anisotropy;
+    // the surface kinds over the same square, one pixel per near-ground pixel, read without blending
+    const kc = document.createElement('canvas');
+    kc.width = kc.height = nearSize;
+    const kctx = kc.getContext('2d');
+    near.classes = new THREE.CanvasTexture(kc);
+    near.classes.magFilter = near.classes.minFilter = THREE.NearestFilter;
+    near.classes.generateMipmaps = false;
     near.update = (x, z, force = false) => {
       const cx = Math.round(x / snap) * snap, cz = Math.round(z / snap) * snap;
       const x0 = cx - span / 2, z0 = cz - span / 2;
       if (!force && near.paints && x0 === near.rect.x0 && z0 === near.rect.z0) return false;
       const t0 = performance.now();
       paintRect(nctx, P, dabs, { x0, z0 }, nearScale, 11);
+      paintClasses(kctx, P, { x0, z0 }, nearScale);
       near.rect = { x0, z0, w: span, d: span };
-      near.texture.needsUpdate = true;
+      near.texture.needsUpdate = true; near.classes.needsUpdate = true;
       near.paints++; near.ms = performance.now() - t0;
       return true;
     };

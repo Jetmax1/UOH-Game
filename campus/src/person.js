@@ -25,8 +25,9 @@ const REGION = { skin: 0, shirt: 1, trousers: 2, shoes: 3 };
 // on-foot clips and the ground speed (m/s) each one was animated at
 const GAIT = [['Idle_Loop', 0], ['Walk_Loop', 1.5], ['Jog_Fwd_Loop', 3.4], ['Sprint_Loop', 6.2]];
 
-function personMaterial(map, { alphaTest = 0, clothes = false, tint = null } = {}) {
-  const c = k => new THREE.Color(palette[k]);
+// UoH: exported for npcs.js, which dresses each person in their own colours (outfit: { shirt, trousers, shoes })
+export function personMaterial(map, { alphaTest = 0, clothes = false, tint = null, outfit = null } = {}) {
+  const c = k => new THREE.Color(outfit?.[k] || palette[k]);
   return new THREE.ShaderMaterial({
     uniforms: { ...U, map: { value: map }, uAlphaTest: { value: alphaTest }, uClothes: { value: clothes ? 1 : 0 },
       uShirt: { value: c('shirt') }, uPants: { value: c('trousers') }, uShoes: { value: c('shoes') },
@@ -67,7 +68,7 @@ function personMaterial(map, { alphaTest = 0, clothes = false, tint = null } = {
 }
 
 // region of every body vertex, from its strongest bone (and, for the upper arm, how far along it: short sleeves)
-function paintRegions(mesh) {
+export function paintRegions(mesh) {
   const g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position;
   const bones = mesh.skeleton.bones.map(b => b.name), out = new Float32Array(si.count);
   for (let i = 0; i < si.count; i++) {
