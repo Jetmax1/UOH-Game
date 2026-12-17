@@ -99,8 +99,10 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
     move.set(0, 0, 0);
     if (keys.has('KeyW') || keys.has('ArrowUp')) move.add(fwd);
     if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(fwd);
-    if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
-    if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
+    if (keys.has('KeyD')) move.add(right);
+    if (keys.has('KeyA')) move.sub(right);
+    // UoH: the arrow keys turn the camera (left and right), so the game plays from the keyboard alone
+    if (!st.paused) st.camYaw += ((keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0)) * 2.0 * dt;
     if (st.paused) move.set(0, 0, 0); // a menu or the title is open: gravity and the camera still run, input does not
     st.sprint = !st.paused && (keys.has('ShiftLeft') || keys.has('ShiftRight') || st.run);
     // the touch stick: x right, y forward, its length (0..1) scales the speed, so a light push walks slowly

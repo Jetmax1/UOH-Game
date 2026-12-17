@@ -28,7 +28,7 @@ export function installTouch({ player, dom, hint }) {
     if (shown) return;
     shown = true;
     ui.classList.add('on');
-    if (hint) hint.textContent = 'Left thumb: walk (push to the edge to run) · Right thumb: look · 🚲 or 🛵 to ride';
+    if (hint) hint.innerHTML = 'Walk toward what you see: discover places as you reach them<br>Left thumb: walk · Right thumb: look · 🚲 or 🛵 to ride · ? for help';
   };
   if (matchMedia('(pointer: coarse)').matches) show();
 

@@ -287,6 +287,8 @@ export function bake(AREA = AREAS.campus) {
       main_gate: { x: r1(main[0][0]), z: r1(main[0][1]), yaw: +Math.atan2(-(main[1][0] - main[0][0]), -(main[1][1] - main[0][1])).toFixed(3) },
       // the Amphitheatre stands on its OSM point; its stage faces north-north-east (the layout in the owner's top view)
       ...((p => p ? { amphitheatre: { x: p.x, z: p.z, yaw: -0.26 } } : {})(places.find((p) => p.key === 'amphitheatre'))),
+      // the Megalithic Burial Site: a standing stone in an enclosure on its OSM point
+      ...((p => p ? { megalithic: { x: p.x, z: p.z, yaw: 0 } } : {})(places.find((p) => p.key === 'megalithic_site'))),
     },
     terrain,
     buildings,

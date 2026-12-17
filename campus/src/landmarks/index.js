@@ -24,10 +24,12 @@ import scisOld from './scis-old.js';
 import scisNew from './scis-new.js';
 import amphitheatre from './amphitheatre.js';
 import studentsAmenitiesCentre from './students-amenities-centre.js';
+import megalithicSite from './megalithic-site.js';
 
 export const PLACES = {
   main_gate: mainGate,
   amphitheatre,          // the open-air theatre (a raised bowl you can walk into and climb)
+  megalithic: megalithicSite, // the Megalithic Burial Site near the Main Gate (a standing stone in a fenced enclosure)
 };
 
 export const LANDMARKS = {

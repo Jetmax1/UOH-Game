@@ -22,7 +22,7 @@ export const GAME = {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // UoH: starts = [{ key, label, hint }] offered on the title screen; onStart(key) gets the chosen one.
-export function installUI({ player, credits = [], discovery = null, minimap = null, audio = null, starts = [], start = null, onStart = () => {} }) {
+export function installUI({ player, credits = [], discovery = null, minimap = null, audio = null, starts = [], start = null, onStart = () => {}, onHelp = () => {}, tips = null, onPin = () => {} }) {
   const root = document.createElement('div');
   root.id = 'ui';
   // opens the form in a new tab, so the walk is still there when the player comes back
@@ -48,10 +48,12 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
       </div>
     </section>
     <button type="button" class="menu-button" data-act="menu" aria-label="Menu" hidden>☰</button>
+    <button type="button" class="help-button" data-act="help" aria-label="Controls (H)" title="Controls (H)" hidden>?</button>
     <button type="button" class="book-button" data-act="book" aria-label="Discovery book" hidden><span aria-hidden="true">📖</span> <b class="book-count"></b></button>
     <button type="button" class="minimap" data-act="map" aria-label="Campus map (M)" title="Campus map (M)" hidden><canvas width="160" height="160" aria-hidden="true"></canvas></button>
     <div class="toast" role="status" aria-live="polite" hidden></div>
-    <div class="say" role="status" aria-live="polite" hidden><b></b><span></span></div>
+    <div class="say" role="status" aria-live="polite" hidden><b></b><span></span><button type="button" class="pin-action" data-act="pin" hidden></button></div>
+    <button type="button" class="pin-chip" data-act="map" hidden><i aria-hidden="true">➤</i><span></span></button>
     <section class="map panel" role="dialog" aria-labelledby="map-name" hidden>
       <h2 id="map-name">Campus map</h2>
       <canvas class="big" aria-label="Map of the campus with your position"></canvas>
@@ -63,6 +65,7 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
       <p class="progress-text"></p>
       <div class="progress"><div class="progress-bar"></div></div>
       <p class="how">Walk up to a place to find it. Places you have not found yet say roughly where they are from you.</p>
+      <div class="tips"></div>
       <div class="entries"></div>
       <div class="actions"><button type="button" class="primary" data-act="close-book">Back to the walk</button> <button type="button" data-act="reset-book">Start the book again</button></div>
     </section>
@@ -76,7 +79,7 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
         <button type="button" data-act="about">About</button>
         ${reportLink()}
       </div>
-      <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · E to hop on or off a bicycle · Q to ring the bell · R for a scooter · B for the discovery book · M for the campus map · Esc for this menu<br>
+      <p class="controls"><b>Computer:</b> click (or drag) to look around · ← → to turn · WASD or ↑ ↓ to walk · Shift to run · Space to jump · E to hop on or off a bicycle · Q to ring the bell · R for a scooter · B for the discovery book · M for the campus map · F to pin a tip · H for these controls · Esc for this menu<br>
       <b>Phone:</b> left thumb to walk (push to the edge to run) · right thumb to look · Jump button · 🚲 bicycle · 🛵 scooter · tap the round map for the campus map</p>
     </section>
     <section class="about panel" role="dialog" aria-labelledby="about-name" hidden>
@@ -103,7 +106,7 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
     </section>`;
   document.body.append(root);
   const $ = s => root.querySelector(s);
-  const title = $('.title'), menu = $('.menu'), about = $('.about'), menuBtn = $('.menu-button');
+  const title = $('.title'), menu = $('.menu'), about = $('.about'), menuBtn = $('.menu-button'), helpBtn = $('.help-button');
   const book = $('.book'), bookBtn = $('.book-button'), toast = $('.toast');
   if (!discovery?.total) bookBtn.remove();
   const mapPanel = $('.map'), miniBtn = $('.minimap'), mini = miniBtn.querySelector('canvas'), big = $('.map canvas.big');
@@ -113,12 +116,14 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
   const dpr = () => Math.min(2, devicePixelRatio || 1);
   const sizeCanvas = (cv) => { const w = Math.round(cv.clientWidth * dpr()), h = Math.round(cv.clientHeight * dpr()); if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; } };
   const view = () => ({ x: player.pos.x, z: player.pos.z, yaw: player.state.camYaw });
-  const drawMap = () => { sizeCanvas(big); const v = view(); minimap.drawBig(big, v.x, v.z, v.yaw, discovery?.places || [], discovery?.found || new Set()); };
+  // UoH (tips.js): the pinned destination and its route on both maps
+  const extra = () => tips?.goal ? { pin: { ...tips.goal, label: tips.label }, route: tips.path } : {};
+  const drawMap = () => { sizeCanvas(big); const v = view(); minimap.drawBig(big, v.x, v.z, v.yaw, discovery?.places || [], discovery?.found || new Set(), extra()); };
   let miniAt = 0;
   const tick = (t) => {
     if (!minimap || state !== 'play' || t - miniAt < 50) return; miniAt = t;      // 20 times a second is plenty
     sizeCanvas(mini); const v = view();
-    minimap.drawMini(mini, v.x, v.z, v.yaw, discovery?.places || [], discovery?.found || new Set());
+    minimap.drawMini(mini, v.x, v.z, v.yaw, discovery?.places || [], discovery?.found || new Set(), extra());
   };
 
   // ---- the discovery book
@@ -127,6 +132,7 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
     const { count, total, places, found } = discovery, { x, z } = player.pos;
     $('.progress-text').textContent = count === total ? `All ${total} places found. Well walked.` : `${count} of ${total} places found`;
     $('.progress-bar').style.width = `${(100 * count) / total}%`;
+    renderTips();
     $('.entries').innerHTML = CATEGORIES.map(([cat, label]) => {
       const items = places.filter(p => p.category === cat);
       if (!items.length) return '';
@@ -140,18 +146,45 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
       return `<h3>${esc(label)} <span class="n">${n}/${items.length}</span></h3><ul>${got.map(card).join('')}${todo.slice(0, 3).map(hint).join('')}${more}</ul>`;
     }).join('');
   };
+  // UoH (tips.js): tips heard, in the book, each pinnable (and the pinned one unpinnable) by click, tap or keyboard
+  const renderTips = () => {
+    const el = $('.tips'); if (!el || !tips) return;
+    const heard = tips.heard();
+    el.innerHTML = heard.length ? `<h3>Tips</h3><ul>${heard.map(k => {
+      const t = tips.TIPS[k], on = tips.pinned === k;
+      return `<li class="tip"><b>${esc(t.label)}</b><span>${esc(t.from)}: ${esc(t.text)}</span><button type="button" data-act="${on ? 'unpin' : 'pin-tip'}" data-tip="${esc(k)}">${on ? 'Unpin' : 'Pin'}</button></li>`;
+    }).join('')}</ul>` : '';
+  };
+  const pinKey = () => (matchMedia('(pointer: coarse)').matches ? '' : ' <kbd>F</kbd>');
   let toastTimer = 0;
-  // a card at the top of the screen for a few seconds: a place found, or a note (a lookout)
-  const note = (small, title, text) => {
-    toast.innerHTML = `<small>${esc(small)}</small><b>${esc(title)}</b><span>${esc(text)}</span>`;
+  // a card at the top of the screen for a few seconds: a place found, or a note (a lookout); action: { label } adds a
+  // Pin button (F) while it shows
+  const note = (small, title, text, action = null) => {
+    toast.innerHTML = `<small>${esc(small)}</small><b>${esc(title)}</b><span>${esc(text)}</span>${action ? `<button type="button" class="pin-action" data-act="pin">Pin ${esc(action.label)}${pinKey()}</button>` : ''}`;
     toast.hidden = false; toast.classList.remove('out');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.classList.add('out'); toastTimer = setTimeout(() => { toast.hidden = true; }, 600); }, 5500);
+    toastTimer = setTimeout(() => { toast.classList.add('out'); toastTimer = setTimeout(() => { toast.hidden = true; }, 600); }, action ? 9000 : 5500);
   };
-  const found = p => { counts(); note('Discovered', p.short || p.name, p.text); };
-  // UoH (npcs.js): what the person next to you says, until you walk away (name null hides it)
-  const sayBox = $('.say');
-  const say = (name, text) => { if (!name) { sayBox.hidden = true; return; } sayBox.querySelector('b').textContent = name; sayBox.querySelector('span').textContent = text; sayBox.hidden = false; };
+  const found = (p, action = null, extraText = '') => { counts(); note('Discovered', p.short || p.name, p.text + (extraText ? ` ${extraText}` : ''), action); };
+  // UoH (npcs.js): what the person next to you says, until you walk away (name null hides it); action: a tip to pin
+  const sayBox = $('.say'), sayBtn = sayBox.querySelector('.pin-action');
+  const say = (name, text, action = null) => {
+    if (!name) { sayBox.hidden = true; return; }
+    sayBox.querySelector('b').textContent = name; sayBox.querySelector('span').textContent = text;
+    sayBtn.hidden = !action; if (action) sayBtn.innerHTML = action.pinned ? `Pinned: ${esc(action.label)}` : `Pin ${esc(action.label)}${pinKey()}`;
+    sayBtn.disabled = !!action?.pinned;
+    sayBox.hidden = false;
+  };
+  // the pinned destination: name, distance and which way, under the place name (a tap opens the map)
+  const chip = $('.pin-chip');
+  const pinChip = info => {
+    if (!info) { chip.hidden = true; return; }
+    const d = info.d < 950 ? `${Math.round(info.d / 10) * 10} m` : `${(info.d / 1000).toFixed(1)} km`;
+    chip.querySelector('span').textContent = `${info.label} · ${d} ${info.dir.word}`;
+    chip.querySelector('i').style.transform = `rotate(${info.dir.angle - Math.PI / 2}rad)`;
+    chip.hidden = state !== 'play';
+  };
+  const refreshTips = () => { if (state === 'book') renderTips(); };
   counts();
 
   let state = 'title', back = 'title';
@@ -163,7 +196,7 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
     book.hidden = next !== 'book';
     mapPanel.hidden = next !== 'map';
     if (miniBtn.isConnected) miniBtn.hidden = next !== 'play';
-    menuBtn.hidden = next !== 'play';
+    menuBtn.hidden = next !== 'play'; helpBtn.hidden = next !== 'play';
     if (bookBtn.isConnected) bookBtn.hidden = next !== 'play';
     if (next === 'book') { renderBook(); book.scrollTop = 0; }
     if (next === 'map') drawMap(); // the panel is laid out as soon as it is shown
@@ -186,6 +219,10 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'start') { set('play'); onStart(chosen); }
     else if (act === 'resume') set('play');
+    else if (act === 'pin') onPin();
+    else if (act === 'pin-tip') { tips?.pin(e.target.closest('[data-tip]').dataset.tip); renderTips(); }
+    else if (act === 'unpin') { tips?.unpin(); renderTips(); }
+    else if (act === 'help') onHelp();
     else if (act === 'menu') set('menu');
     else if (act === 'about') { back = state; set('about'); }
     else if (act === 'close-about') set(back);
@@ -199,6 +236,8 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
   // Esc: in play it opens the menu (the browser also releases pointer lock); in a panel it goes back
   addEventListener('keydown', e => {
     if (e.code === 'KeyB' && discovery?.total) { if (state === 'play') set('book'); else if (state === 'book') set('play'); return; }
+    if (e.code === 'KeyH' && state === 'play') { onHelp(); return; }
+    if (e.code === 'KeyF' && state === 'play' && !e.repeat) { onPin(); return; }
     if (e.code === 'KeyM' && minimap) { if (state === 'play') set('map'); else if (state === 'map') set('play'); return; }
     if (e.code !== 'Escape') return;
     if (state === 'play') set('menu');
@@ -214,5 +253,5 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
   soundLabel();
   set('title');
   addEventListener('resize', () => { if (state === 'map') drawMap(); });
-  return { get state() { return state; }, get start() { return key => { if (key) pick(key); set('play'); onStart(chosen); }; }, set, found, note, say, tick };
+  return { get state() { return state; }, get start() { return key => { if (key) pick(key); set('play'); onStart(chosen); }; }, set, found, note, say, pinChip, refreshTips, tick };
 }

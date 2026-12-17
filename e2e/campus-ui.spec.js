@@ -15,10 +15,10 @@ test('title, About, start, menu: the player only moves while walking', async ({ 
   await expect(titleReport).toBeVisible();
   await expect(titleReport).toHaveAttribute('href', form);
 
-  // where to start: four choices, North Gate picked by default
+  // where to start: four choices, IGM Library picked for a first visit
   const startsGroup = page.getByRole('radiogroup', { name: 'Where to start' });
   await expect(startsGroup.getByRole('radio')).toHaveCount(4);
-  await expect(startsGroup.getByRole('radio', { name: 'North Gate' })).toHaveAttribute('aria-checked', 'true');
+  await expect(startsGroup.getByRole('radio', { name: 'IGM Library' })).toHaveAttribute('aria-checked', 'true');
 
   // keys do nothing on the title
   const pos = () => page.evaluate(() => [window.toolkit.player.pos.x, window.toolkit.player.pos.z]);
