@@ -51,6 +51,7 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
     <button type="button" class="book-button" data-act="book" aria-label="Discovery book" hidden><span aria-hidden="true">📖</span> <b class="book-count"></b></button>
     <button type="button" class="minimap" data-act="map" aria-label="Campus map (M)" title="Campus map (M)" hidden><canvas width="160" height="160" aria-hidden="true"></canvas></button>
     <div class="toast" role="status" aria-live="polite" hidden></div>
+    <div class="say" role="status" aria-live="polite" hidden><b></b><span></span></div>
     <section class="map panel" role="dialog" aria-labelledby="map-name" hidden>
       <h2 id="map-name">Campus map</h2>
       <canvas class="big" aria-label="Map of the campus with your position"></canvas>
@@ -93,8 +94,9 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
         ${credits.filter(c => !/OpenStreetMap/.test(c)).map(c => `<li>${esc(c)}</li>`).join('')}
         <li>Built on the campus-toolkit starter (MIT licence, © 2026 Stanford Simulator contributors).</li>
         <li>3D engine: three.js (MIT licence). Fonts: Space Grotesk and Inter (SIL Open Font Licence).</li>
-        <li>The player, their animations, and the close-up trees, bushes, grass, flowers, and the reeds, ferns, pebbles and stones by the lakes: Quaternius (Universal Base Characters, Universal Animation Library, Stylized Nature MegaKit), CC0 public domain, <a href="https://quaternius.com" target="_blank" rel="noopener noreferrer">quaternius.com</a>. Thank you.</li>
+        <li>The player and the people on campus, their animations, and the close-up trees, bushes, grass, flowers, and the reeds, ferns, pebbles and stones by the lakes: Quaternius (Universal Base Characters, Universal Animation Library, Stylized Nature MegaKit), CC0 public domain, <a href="https://quaternius.com" target="_blank" rel="noopener noreferrer">quaternius.com</a>. Thank you.</li>
         <li>Buildings, landmarks, rocks, the lakes' water and lily pads, the peacocks, the bicycle and the distant trees are our own models, and every sound is made by the game's own code (no recordings). Reference photos: Wikimedia Commons contributors (looked at, never copied into the game).</li>
+        <li>Close-up ground textures (asphalt, pavers, pavement, gravel): from Harvard Simulator, used with its author's permission.</li>
         <li>Rocks, trees and scrub are placed by the game, not surveyed: they show the kind of land, not where each boulder really is.</li>
       </ul>
       <div class="actions"><button type="button" class="primary" data-act="close-about">Close</button></div>
@@ -147,6 +149,9 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
     toastTimer = setTimeout(() => { toast.classList.add('out'); toastTimer = setTimeout(() => { toast.hidden = true; }, 600); }, 5500);
   };
   const found = p => { counts(); note('Discovered', p.short || p.name, p.text); };
+  // UoH (npcs.js): what the person next to you says, until you walk away (name null hides it)
+  const sayBox = $('.say');
+  const say = (name, text) => { if (!name) { sayBox.hidden = true; return; } sayBox.querySelector('b').textContent = name; sayBox.querySelector('span').textContent = text; sayBox.hidden = false; };
   counts();
 
   let state = 'title', back = 'title';
@@ -209,5 +214,5 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
   soundLabel();
   set('title');
   addEventListener('resize', () => { if (state === 'map') drawMap(); });
-  return { get state() { return state; }, get start() { return key => { if (key) pick(key); set('play'); onStart(chosen); }; }, set, found, note, tick };
+  return { get state() { return state; }, get start() { return key => { if (key) pick(key); set('play'); onStart(chosen); }; }, set, found, note, say, tick };
 }

@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLIPS, NATURE } from '../tools/assets/prepare-models.mjs';
+import { CLIPS, NATURE, NPC_CLIPS, HAIR } from '../tools/assets/prepare-models.mjs';
 import { load } from '../tools/assets/gltf-lite.mjs';
 
 const DIR = fileURLToPath(new URL('../campus/public/models/', import.meta.url));
@@ -27,8 +27,17 @@ describe('shipped models', () => {
     }
   });
 
-  it('stays small: under 5 MB for the character and 3 MB for nature', () => {
-    expect(size(join(DIR, 'character'))).toBeLessThan(5e6);
+  it('has the people on campus: a female body, the other hairstyles and their own clips', () => {
+    for (const f of ['Superhero_Female_FullBody.gltf', ...HAIR.map(h => `${h}.gltf`), 'npc-anims.glb']) expect(existsSync(join(DIR, 'character', f)), f).toBe(true);
+    const { g } = load(join(DIR, 'character', 'npc-anims.glb'));
+    expect(g.animations.map((a) => a.name).sort()).toEqual([...NPC_CLIPS].sort());
+  });
+
+  it('stays small: under 5 MB for the player (loaded at start), 5 MB more for the people (loaded near them), 3 MB for nature', () => {
+    const files = readdirSync(join(DIR, 'character')), sz = f => statSync(join(DIR, 'character', f)).size;
+    const player = ['Superhero_Male_FullBody.gltf', 'Superhero_Male_FullBody.bin', 'T_Superhero_Male_Dark.png', 'T_Eye_Brown.png', 'Hair_SimpleParted.gltf', 'Hair_SimpleParted.bin', 'T_Hair_1_BaseColor.png', 'anims.glb'];
+    expect(player.reduce((n, f) => n + sz(f), 0)).toBeLessThan(5e6);
+    expect(files.filter(f => !player.includes(f)).reduce((n, f) => n + sz(f), 0)).toBeLessThan(5e6);
     expect(size(join(DIR, 'nature'))).toBeLessThan(3e6);
   });
 });

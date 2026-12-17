@@ -9,7 +9,7 @@ import * as THREE from 'three';
 
 // Lighter settings for phones (main.js applies them when the device is touch-first or ?quality=low). Draw distances
 // only: what is near the player looks the same everywhere.
-export const LOW = { treeFar: 650, treeLod: 150, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048, modelTreeNear: 50, coverFar: 40, bushFar: 80, signAtlasScale: 0.5,
+export const LOW = { pavementFar: 160, treeFar: 650, treeLod: 150, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048, modelTreeNear: 50, coverFar: 40, bushFar: 80, signAtlasScale: 0.5,
   fog: [0.0003, 0.00005, 1 / 40, 0.85] }; // trees stop at 650 m on phones: a little more haze
 
 export const palette = {

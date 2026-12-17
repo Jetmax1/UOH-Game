@@ -5,7 +5,7 @@
 // landmarks, tree cells (one InstancedMesh per prototype per cell), the player. Everything shares the uniforms and
 // shader chunks in look.js.
 import * as THREE from 'three';
-import { makeHeightField, buildTerrain } from './terrain.js';
+import { makeHeightField, buildTerrain, loadGroundDetail } from './terrain.js';
 import { paintGround } from './ground.js';
 import { buildStreets } from './streets.js';
 import { buildBikeStands } from './bikes.js';
@@ -28,7 +28,9 @@ import { createAudio } from './audio.js';
 import { buildPeacocks } from './peacocks.js';
 import { planLakes, buildWater, steepestBank } from './water.js';
 import { startPoints, savedStart, saveStart } from './starts.js';
-import { toPts, inside, area } from './geom.js';
+import { buildPavements } from './pavements.js';
+import { installNpcs } from './npcs.js';
+import { toPts, inside, area, closest } from './geom.js';
 import { palette, LOW, U } from './look.js';
 
 const $ = id => document.getElementById(id);
@@ -83,6 +85,8 @@ async function main() {
   const ground = paintGround(data, field, renderer, { nearSize: palette.nearSize ?? 2048, nearScale: palette.nearScale ?? 4, max: palette.groundMax ?? 4096 });
   const terrain = buildTerrain(field, ground.texture, ground.near);
   scene.add(terrain);
+  // UoH: close-up ground detail (asphalt, pavers, pavement, gravel); the game runs fine without it if it fails
+  const groundDetailReady = ground.near?.classes ? loadGroundDetail(terrain, renderer).catch(e => { console.warn('ground detail not loaded', e); return false; }) : Promise.resolve(false);
   const water = buildWater(lakes, heightAt, { far: quality === 'low' ? 110 : 160 });
   scene.add(water.group);
 
@@ -105,10 +109,12 @@ async function main() {
   const trees = buildTrees(data, heightAt, buildings, ground, (x, z) => rocks.occupied(x, z) || bikes.occupied(x, z) || landmarks.clearAt(x, z));
   const sky = buildSky();
   const streets = buildStreets(data, heightAt, buildings, bikes.occupied); // UoH (polish): street lamps
-  scene.add(trees.group, sky.mesh, streets.group, bikes.group);
+  // UoH: raised pavements with kerbs along the roads 6 m and wider
+  const pavements = buildPavements(data, heightAt, buildings, { wet: (x, z) => !!lakes.lakeAt(x, z) });
+  scene.add(trees.group, sky.mesh, streets.group, bikes.group, pavements.group);
 
   // ground you can stand on above the terrain: boulders, and landmarks you can climb (the amphitheatre's seats)
-  const standOn = (x, z) => Math.max(rocks.surfaceAt(x, z), landmarks.surfaceAt(x, z));
+  const standOn = (x, z) => Math.max(rocks.surfaceAt(x, z), landmarks.surfaceAt(x, z), pavements.surfaceAt(x, z));
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings, surfaceAt: standOn, trunkAt: trees.trunkAt, wallAt: walls.blocked, deepAt: water.deepAt });
   scene.add(player.rig);
   // spawn at data.spawn (UoH: just inside the Main Gate) or the origin, at the nearest point outside every
@@ -136,7 +142,7 @@ async function main() {
   let nature = null;
   const inBuildingAt = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
   const natureReady = software && params.get('nature') !== '1' ? Promise.resolve(false) : loadNature({ data, heightAt, buildings, trees, lakes,
-    free: (x, z) => !ground.blocked(x, z) && !inBuildingAt(x, z) && !landmarks.clearAt(x, z) && !rocks.occupied(x, z) && !bikes.occupied(x, z) })
+    free: (x, z) => !ground.blocked(x, z) && !inBuildingAt(x, z) && !landmarks.clearAt(x, z) && !rocks.occupied(x, z) && !bikes.occupied(x, z) && !npcs?.clearAt(x, z) })
     .then(n => { nature = n; scene.add(n.group); info.nature = n.stats; return true; })
     .catch(e => { console.warn('nature models not loaded; keeping the simple trees', e); return false; });
   // UoH: name boards, direction signs and warning signs (text drawn once the font has loaded)
@@ -162,6 +168,11 @@ async function main() {
   };
   ui = installUI({ player, credits, discovery, minimap, audio, starts, start: linked || savedStart(),
     onStart: key => { if (!started || linked) goTo(key); started = true; } });
+  // UoH: people at the canteens and the library (loaded only when the player first comes near one)
+  const roadSegs = data.paths.filter(p => p.k === 'road').map(p => ({ w: p.w, pts: toPts(p.p) }));
+  const onRoad = (x, z) => roadSegs.some(r => r.pts.some((q, i) => i && closest(x, z, ...r.pts[i - 1], ...q)[2] < (r.w / 2 + 0.6) ** 2));
+  const npcs = installNpcs({ data, heightAt, ui, quality, blocked: (x, z) => inBuildingAt(x, z) || !!lakes.lakeAt(x, z) || onRoad(x, z) });
+  scene.add(npcs.group);
   if (started) { started = false; ui.start(); }
   document.title = `${GAME.name} · a walk around the University of Hyderabad`;
   // the hint fades once the player has walked a little, or after 20 s
@@ -215,18 +226,19 @@ async function main() {
       const x = 40 + Math.cos(orbit) * 420, z = 20 + Math.sin(orbit) * 420;
       camera.position.set(x, heightAt(x, z) + 150, z); camera.lookAt(40, heightAt(40, 20) + 10, 20);
     }
-    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); streets.update(camera.position); bikes.update(camera.position); walls.update(camera.position); nature?.update(camera.position); terrain.userData.update(camera.position);
+    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); streets.update(camera.position); pavements.update(camera.position); bikes.update(camera.position); walls.update(camera.position); nature?.update(camera.position); terrain.userData.update(camera.position);
     place(performance.now());
     prompt(performance.now());
     if (started && ui.state === 'play') discovery.update(performance.now());
     // the peacocks keep clear of the player: further on a bike, further still on a scooter
     const st = player.state, playing = started && ui.state === 'play';
+    npcs.update(dt, player.pos.x, player.pos.z, { playing, onFoot: !st.riding });
     peacocks.update(dt, player.pos.x, player.pos.z, { playing, threat: st.vehicle === 'scooter' ? 12 : st.riding ? 9 : st.sprint ? 7 : 4.5 });
     audio.update(dt, { camera, player, mode: !started ? 'title' : playing ? 'play' : 'paused' });
     ui.tick(performance.now());
     if (draw) renderer.render(scene, camera);
   };
-  const info = { name, quality, software, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats, walls: walls.stats, peacocks: peacocks.stats, water: water.stats };
+  const info = { name, quality, software, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats, walls: walls.stats, peacocks: peacocks.stats, water: water.stats, pavements: pavements.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
   window.toolkit.standOn = standOn; // UoH: everything above the terrain you can stand on (rocks, the amphitheatre)
@@ -243,6 +255,10 @@ async function main() {
   window.toolkit.peacocks = peacocks;
   window.toolkit.personReady = personReady;
   window.toolkit.natureReady = natureReady;
+  window.toolkit.groundDetailReady = groundDetailReady;
+  window.toolkit.pavements = pavements;
+  window.toolkit.npcs = npcs;
+  groundDetailReady.then(ok => { if (ok) pavements.setTexture(terrain.userData.material.uniforms.uDS.value); });
   window.toolkit.signsReady = signsReady;
   window.toolkit.layers = () => ({ trees: trees.group, rocks: rocks.group, nature: nature?.group, streets: streets.group, buildings: buildings.group }); // debug: switch layers off to measure them
   console.info('toolkit: built', info);
