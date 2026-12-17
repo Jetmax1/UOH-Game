@@ -40,7 +40,8 @@ export const palette = {
   accentBand: '#8e3d36',  // the occasional maroon band (DCIS); for landmarks
   // ground paint
   ground: '#a39f6b', grass: '#8f9c5a', park: '#839654', wood: '#6f7c48', pitch: '#97a35e',
-  water: '#5f8784', path: '#b07a58', road: '#6f6c68', steps: '#c5bba9', paving: '#c6bba8',
+  // UoH (lakes): the ground under the lakes is wet mud now; the water itself is water.js's surface
+  water: '#6e6c4c', path: '#b07a58', road: '#6f6c68', steps: '#c5bba9', paving: '#c6bba8',
   // UoH (polish): streets and lawns. Pavements line roads 6 m and wider; markings show on the near ground only
   pavement: '#bdb3a1', pavementWidth: 1.8, kerb: '#dcd6ca', kerbStripe: ['#e4b42a', '#2a2a2a'], signFar: 260, marking: '#f1eee6', median: '#7f9450',
   lawn: '#86a04f', lawnWidth: 7, lawnMinArea: 150, shore: '#7c9850', shoreWidth: 9,

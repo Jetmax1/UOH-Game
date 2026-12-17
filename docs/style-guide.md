@@ -53,7 +53,8 @@ The campus is mostly not lawn. It is dry scrub on red-brown laterite with granit
 | Road (asphalt) | `#76736e` | |
 | Footpath (red earth, brick) | `#b07a58` | the laterite paths under the trees |
 | Steps | `#c5bba9` | |
-| Water | `#5f8784` | Buffalo and Peacock Lake read green-grey, not blue |
+| Lake bed (ground under the water) | `#6e6c4c` | wet mud; shows only where a bank rises above the water |
+| Water (water.js surface) | `#3c5a42` deep, `#58744f` shallow | still olive-green water, the sky in it at a glancing angle (the owner's reference photos of Buffalo Lake, 2024); no bank reflections, at the owner's request |
 
 ## Trees
 

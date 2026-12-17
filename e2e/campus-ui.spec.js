@@ -15,6 +15,11 @@ test('title, About, start, menu: the player only moves while walking', async ({ 
   await expect(titleReport).toBeVisible();
   await expect(titleReport).toHaveAttribute('href', form);
 
+  // where to start: four choices, North Gate picked by default
+  const startsGroup = page.getByRole('radiogroup', { name: 'Where to start' });
+  await expect(startsGroup.getByRole('radio')).toHaveCount(4);
+  await expect(startsGroup.getByRole('radio', { name: 'North Gate' })).toHaveAttribute('aria-checked', 'true');
+
   // keys do nothing on the title
   const pos = () => page.evaluate(() => [window.toolkit.player.pos.x, window.toolkit.player.pos.z]);
   const p0 = await pos();
@@ -48,6 +53,14 @@ test('title, About, start, menu: the player only moves while walking', async ({ 
   await page.keyboard.down('KeyW'); await page.evaluate(() => window.toolkit.step(20)); await page.keyboard.up('KeyW');
   expect(await pos()).toEqual(p1);
   await expect(page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Report a problem or request a building' })).toBeVisible();
+  // sound: on by default, switched off from the menu and remembered on this device
+  const sound = page.getByRole('button', { name: 'Sound: on' });
+  await expect(sound).toBeVisible();
+  await sound.click();
+  await expect(page.getByRole('button', { name: 'Sound: off' })).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => localStorage.getItem('uoh-stories:sound'))).toBe('off');
+  await page.getByRole('button', { name: 'Sound: off' }).click();
+  expect(await page.evaluate(() => [window.toolkit.audio.enabled, window.toolkit.peacocks.birds.filter(b => b.alive).length > 5])).toEqual([true, true]);
   await page.getByRole('button', { name: 'Back to the walk' }).click();
   await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
 });

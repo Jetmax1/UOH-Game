@@ -24,7 +24,9 @@ const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55, ST
 const RIDE = 8.5, RIDE_FAST = 13, RIDE_DIST = 5.6; // the bicycle: cruising and sprinting speed (m/s), camera distance
 const SCOOT = 15, SCOOT_FAST = 22, SCOOT_DIST = 6.4; // UoH: the motor scooter (R or 🛵), about twice the bicycle
 
-export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = null, trunkAt = null, wallAt = null }) {
+// UoH (lakes): deepAt(x, z) is how much deeper than wading depth the water is there (water.js, 0 where it is
+// shallow or dry): the player can't walk deeper into it, but can always walk out.
+export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = null, trunkAt = null, wallAt = null, deepAt = null }) {
   const groundAt = surfaceAt ? (x, z) => Math.max(heightAt(x, z), surfaceAt(x, z)) : heightAt;
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
   const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, stick: [0, 0], run: false, paused: false, riding: false, vehicle: null, speed: 0, t: 0 };
@@ -134,6 +136,13 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
         else if (ok(x0, pos.z)) pos.x = x0;
         else { pos.x = x0; pos.z = z0; }
       }
+    }
+    const deeper = (x, z) => { const d = deepAt(x, z); return d > 0 && d > deepAt(x0, z0) + 1e-3; };
+    if (deepAt && deeper(pos.x, pos.z)) { // slide along the water's edge, else stay put
+      if (!deeper(pos.x, z0)) pos.z = z0;
+      else if (!deeper(x0, pos.z)) pos.x = x0;
+      else { pos.x = x0; pos.z = z0; }
+      if (st.riding && Math.hypot(pos.x - x0, pos.z - z0) < 0.5 * st.speed * dt) st.speed *= 0.5;
     }
     const g = groundAt(pos.x, pos.z);
     st.vy -= 14 * dt; pos.y += st.vy * dt;

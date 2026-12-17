@@ -7,7 +7,9 @@
 import * as THREE from 'three';
 import { U, LIGHT, FOG, palette } from './look.js';
 
-export function makeHeightField(t) {
+// UoH (lakes): carve(x, z, h) may lower the ground (water.js digs the lake beds). It is applied at the lattice corners,
+// which are computed once, so the mesh and heightAt() still agree exactly.
+export function makeHeightField(t, carve = null) {
   const { x0, z0, dx, dz, nx, nz, h } = t;
   const grid = (x, z) => { // bilinear on the data grid, clamped at the edges
     const fx = Math.min(Math.max((x - x0) / dx, 0), nx - 1.0001), fz = Math.min(Math.max((z - z0) / dz, 0), nz - 1.0001);
@@ -17,24 +19,28 @@ export function makeHeightField(t) {
   // lattice: ~6 m cells, at most 256 per side
   const W = dx * (nx - 1), D = dz * (nz - 1);
   const sx = Math.min(256, Math.ceil(W / 6)), sz = Math.min(256, Math.ceil(D / 6)), cx = W / sx, cz = D / sz;
+  const corners = new Float32Array((sx + 1) * (sz + 1));
+  for (let j = 0; j <= sz; j++) for (let i = 0; i <= sx; i++) {
+    const X = x0 + i * cx, Z = z0 + j * cz, h0 = grid(X, Z);
+    corners[j * (sx + 1) + i] = carve ? carve(X, Z, h0) : h0;
+  }
+  const corner = (i, j) => corners[j * (sx + 1) + i];
   const heightAt = (x, z) => {
     const fx = Math.min(Math.max((x - x0) / cx, 0), sx - 1e-4), fz = Math.min(Math.max((z - z0) / cz, 0), sz - 1e-4);
     const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j;
-    const X = x0 + i * cx, Z = z0 + j * cz;
-    const a = grid(X, Z), b = grid(X + cx, Z), c = grid(X, Z + cz), d = grid(X + cx, Z + cz);
+    const a = corner(i, j), b = corner(i + 1, j), c = corner(i, j + 1), d = corner(i + 1, j + 1);
     return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
   };
-  return { heightAt, grid, x0, z0, W, D, sx, sz, cx, cz };
+  return { heightAt, grid, corner, x0, z0, W, D, sx, sz, cx, cz };
 }
 
 // The terrain mesh, textured with the painted ground canvas (ground.js) in world space, plus an apron out to the
 // horizon so the edge of the data never shows as a cliff against the sky.
 export function buildTerrain(field, groundTex, near = null) {
-  const { grid, x0, z0, W, D, sx, sz, cx, cz } = field;
+  const { corner, x0, z0, W, D, sx, sz, cx, cz } = field;
   const pos = [], idx = [];
   for (let j = 0; j <= sz; j++) for (let i = 0; i <= sx; i++) {
-    const x = x0 + i * cx, z = z0 + j * cz;
-    pos.push(x, grid(x, z), z);
+    pos.push(x0 + i * cx, corner(i, j), z0 + j * cz);
   }
   const row = sx + 1;
   for (let j = 0; j < sz; j++) for (let i = 0; i < sx; i++) {

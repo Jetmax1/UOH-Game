@@ -22,9 +22,12 @@ import socialSciences from './social-sciences.js';
 import snSchool from './sn-school.js';
 import scisOld from './scis-old.js';
 import scisNew from './scis-new.js';
+import amphitheatre from './amphitheatre.js';
+import studentsAmenitiesCentre from './students-amenities-centre.js';
 
 export const PLACES = {
   main_gate: mainGate,
+  amphitheatre,          // the open-air theatre (a raised bowl you can walk into and climb)
 };
 
 export const LANDMARKS = {
@@ -39,16 +42,19 @@ export const LANDMARKS = {
   r5363520: managementStudies, // School of Management Studies
   r6170913: socialSciences,    // School of Social Sciences
   w356021519: snSchool,        // Sarojini Naidu School of Arts and Communication
+  w1511551521: studentsAmenitiesCentre, // Vivekananda Students Amenities Centre
 };
 
 export function buildLandmarks(records, heightAt, markers = {}) {
-  const material = solidMaterial(), group = new THREE.Group(), built = [], clear = [];
+  const material = solidMaterial(), group = new THREE.Group(), built = [], clear = [], surfaces = [];
   for (const [key, at] of Object.entries(markers)) {
     const build = PLACES[key];
     if (!build) continue;
     try {
       const obj = build({ THREE, at, heightAt, palette, paint, mergeGeometries, material });
       obj.name = `landmark:${key}`;
+      for (const ring of obj.userData.clear || []) clear.push(ring);
+      if (obj.userData.surface) surfaces.push(obj.userData.surface); // UoH: ground you can stand on (the amphitheatre's seats)
       group.add(obj);
       built.push(key);
     } catch (e) { console.warn(`landmark ${key} failed to build:`, e); }
@@ -69,5 +75,6 @@ export function buildLandmarks(records, heightAt, markers = {}) {
   }
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
-  return { group, clearAt: (x, z) => clear.some(r => inside([r], x, z)), stats: { landmarks: built, drawCalls, triangles } };
+  const surfaceAt = (x, z) => { let h = -Infinity; for (const f of surfaces) h = Math.max(h, f(x, z)); return h; };
+  return { group, clearAt: (x, z) => clear.some(r => inside([r], x, z)), surfaceAt, stats: { landmarks: built, drawCalls, triangles } };
 }

@@ -24,6 +24,10 @@ import { installDiscovery } from './discovery.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { installMinimap } from './minimap.js';
+import { createAudio } from './audio.js';
+import { buildPeacocks } from './peacocks.js';
+import { planLakes, buildWater, steepestBank } from './water.js';
+import { startPoints, savedStart, saveStart } from './starts.js';
 import { toPts, inside, area } from './geom.js';
 import { palette, LOW, U } from './look.js';
 
@@ -73,10 +77,14 @@ async function main() {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.3, 9000);
 
   bar(0.45, 'Terrain and ground'); await tick();
-  const field = makeHeightField(data.terrain), { heightAt } = field;
+  // UoH: the lakes are dug into the ground first (water.js), so everything else stands on the dug terrain
+  const lakes = planLakes(data, makeHeightField(data.terrain).heightAt);
+  const field = makeHeightField(data.terrain, lakes.carve), { heightAt } = field;
   const ground = paintGround(data, field, renderer, { nearSize: palette.nearSize ?? 2048, nearScale: palette.nearScale ?? 4, max: palette.groundMax ?? 4096 });
   const terrain = buildTerrain(field, ground.texture, ground.near);
   scene.add(terrain);
+  const water = buildWater(lakes, heightAt, { far: quality === 'low' ? 110 : 160 });
+  scene.add(water.group);
 
   bar(0.6, 'Buildings'); await tick();
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
@@ -86,7 +94,9 @@ async function main() {
   scene.add(buildings.group, landmarks.group);
 
   bar(0.7, 'Rocks and scrub'); await tick();
-  const rocks = buildRocks(data, heightAt, buildings, ground);
+  // UoH: Buffalo Lake Cliff (the climbers' name), on the lake's steepest bank
+  const buffalo = lakes.lakes.find(l => l.name === 'Buffalo Lake');
+  const rocks = buildRocks(data, heightAt, buildings, ground, { avoid: landmarks.clearAt, lakes, cliffs: buffalo ? [steepestBank(buffalo, heightAt)] : [] });
   scene.add(rocks.group);
 
   bar(0.8, 'Trees and sky'); await tick();
@@ -97,7 +107,9 @@ async function main() {
   const streets = buildStreets(data, heightAt, buildings, bikes.occupied); // UoH (polish): street lamps
   scene.add(trees.group, sky.mesh, streets.group, bikes.group);
 
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, surfaceAt: rocks.surfaceAt, trunkAt: trees.trunkAt, wallAt: walls.blocked });
+  // ground you can stand on above the terrain: boulders, and landmarks you can climb (the amphitheatre's seats)
+  const standOn = (x, z) => Math.max(rocks.surfaceAt(x, z), landmarks.surfaceAt(x, z));
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, surfaceAt: standOn, trunkAt: trees.trunkAt, wallAt: walls.blocked, deepAt: water.deepAt });
   scene.add(player.rig);
   // spawn at data.spawn (UoH: just inside the Main Gate) or the origin, at the nearest point outside every
   // building (spiral search)
@@ -107,12 +119,23 @@ async function main() {
     if (!buildings.grid.at(x, z).some(b => inside(b.rings, x, z))) { player.go(x, z); break; }
   }
   if (sp.yaw != null) player.look(sp.yaw);
+  // UoH: sound (all made in code, audio.js) and the campus's peacocks (peacocks.js), which call through it
+  const audio = createAudio({ data, heightAt, blocked: ground.blocked, surfaceAt: standOn });
+  const campusRings = data.areas.filter(a => a.k === 'campus').map(a => a.rings.map(toPts));
+  const peacocks = buildPeacocks({
+    audio, count: quality === 'low' ? 14 : 24, far: quality === 'low' ? 110 : 150,
+    groundAt: (x, z) => Math.max(heightAt(x, z), standOn(x, z)),
+    free: (x, z) => (!campusRings.length || campusRings.some(r => inside(r, x, z))) && !ground.blocked(x, z) && !buildings.grid.at(x, z).some(b => inside(b.rings, x, z)) && !landmarks.clearAt(x, z) && !trees.trunkAt(x, z, 0.6) && !bikes.occupied(x, z),
+  });
+  scene.add(peacocks.group);
+  // Q rings the bicycle's bell (or sounds the scooter's horn)
+  addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat && started && ui?.state === 'play' && player.state.riding) audio.bell(player.state.vehicle); });
   const touch = installTouch({ player, dom: canvas, hint: $('hint') });
   // UoH: the modelled person (CC0, Quaternius) loads in the background and replaces the simple figure when ready
   // UoH: the modelled trees and ground cover (CC0, Quaternius) load in the background too
   let nature = null;
   const inBuildingAt = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
-  const natureReady = software && params.get('nature') !== '1' ? Promise.resolve(false) : loadNature({ data, heightAt, buildings, trees,
+  const natureReady = software && params.get('nature') !== '1' ? Promise.resolve(false) : loadNature({ data, heightAt, buildings, trees, lakes,
     free: (x, z) => !ground.blocked(x, z) && !inBuildingAt(x, z) && !landmarks.clearAt(x, z) && !rocks.occupied(x, z) && !bikes.occupied(x, z) })
     .then(n => { nature = n; scene.add(n.group); info.nature = n.stats; return true; })
     .catch(e => { console.warn('nature models not loaded; keeping the simple trees', e); return false; });
@@ -128,8 +151,18 @@ async function main() {
   const discovery = installDiscovery({ places: data.places, player, onFind: p => ui?.found(p) });
   // UoH: the minimap and campus map (drawn once from the map data; hand-built landmarks picked out)
   const minimap = installMinimap({ data, quality, highlight: new Set(Object.keys(LANDMARKS)) });
-  ui = installUI({ player, credits, discovery, minimap, onStart: () => { started = true; } });
-  if (started) ui.start();
+  // UoH: where to start: the title screen offers the start points; ?start=<key> picks one from a link
+  const starts = startPoints(data, { inBuilding: inBuildingAt, wet: (x, z) => !!lakes.lakeAt(x, z) });
+  const linked = starts.find(s => s.key === params.get('start'))?.key;
+  const goTo = key => {
+    const s = starts.find(q => q.key === key) || starts[0];
+    if (!s) return;
+    player.go(s.x, s.z); player.look(s.yaw);
+    if (!linked) saveStart(s.key);
+  };
+  ui = installUI({ player, credits, discovery, minimap, audio, starts, start: linked || savedStart(),
+    onStart: key => { if (!started || linked) goTo(key); started = true; } });
+  if (started) { started = false; ui.start(); }
   document.title = `${GAME.name} · a walk around the University of Hyderabad`;
   // the hint fades once the player has walked a little, or after 20 s
   const start = { x: player.pos.x, z: player.pos.z }, born = performance.now();
@@ -147,6 +180,12 @@ async function main() {
     const p = player.pos, nb = nearestBuilding(buildings, names, p.x, p.z, 18);
     const label = nb?.name || (nb && nearestBuilding(buildings, names, p.x, p.z, 6) ? 'University building' : '');
     $('place').textContent = label || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
+    // UoH: standing on top of Buffalo Lake Cliff: say so, once a visit
+    for (const l of rocks.lookouts) {
+      const d = Math.hypot(p.x - l.x, p.z - l.z);
+      if (d < 4 && p.y > l.y - 1.2 && !l.here && started && ui.state === 'play') { l.here = true; ui.note('Lookout', 'Buffalo Lake Cliff', 'Campus climbers call the rock face here the Buffalo Lake Cliff. The whole lake is below you.'); }
+      else if (d > 15) l.here = false;
+    }
   };
 
   // UoH: at a bike stand, on foot, while playing: offer a ride
@@ -168,6 +207,7 @@ async function main() {
   let orbit = 2.2;
   const frame = (dt, draw = true) => {
     player.update(dt);
+    water.update(dt);
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     else if (!started) { // behind the title: circle the academic core and Buffalo Lake, slowly
@@ -179,18 +219,28 @@ async function main() {
     place(performance.now());
     prompt(performance.now());
     if (started && ui.state === 'play') discovery.update(performance.now());
+    // the peacocks keep clear of the player: further on a bike, further still on a scooter
+    const st = player.state, playing = started && ui.state === 'play';
+    peacocks.update(dt, player.pos.x, player.pos.z, { playing, threat: st.vehicle === 'scooter' ? 12 : st.riding ? 9 : st.sprint ? 7 : 4.5 });
+    audio.update(dt, { camera, player, mode: !started ? 'title' : playing ? 'play' : 'paused' });
     ui.tick(performance.now());
     if (draw) renderer.render(scene, camera);
   };
-  const info = { name, quality, software, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats, walls: walls.stats };
+  const info = { name, quality, software, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats, walls: walls.stats, peacocks: peacocks.stats, water: water.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
-  window.toolkit.ui = ui;       // ui.start() skips the title from a script
+  window.toolkit.standOn = standOn; // UoH: everything above the terrain you can stand on (rocks, the amphitheatre)
+  window.toolkit.ui = ui;       // ui.start() skips the title from a script; ui.start('igm') starts at a start point
+  window.toolkit.starts = starts;
   window.toolkit.discovery = discovery;
   window.toolkit.terrain = terrain;
   window.toolkit.bikes = bikes;
   window.toolkit.walls = walls;
   window.toolkit.minimap = minimap;
+  window.toolkit.audio = audio;
+  window.toolkit.water = water;
+  window.toolkit.lakes = lakes;
+  window.toolkit.peacocks = peacocks;
   window.toolkit.personReady = personReady;
   window.toolkit.natureReady = natureReady;
   window.toolkit.signsReady = signsReady;

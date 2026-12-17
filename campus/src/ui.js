@@ -21,7 +21,8 @@ export const GAME = {
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function installUI({ player, credits = [], discovery = null, minimap = null, onStart = () => {} }) {
+// UoH: starts = [{ key, label, hint }] offered on the title screen; onStart(key) gets the chosen one.
+export function installUI({ player, credits = [], discovery = null, minimap = null, audio = null, starts = [], start = null, onStart = () => {} }) {
   const root = document.createElement('div');
   root.id = 'ui';
   // opens the form in a new tab, so the walk is still there when the player comes back
@@ -39,6 +40,10 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
           <button type="button" class="primary" data-act="start">Start walking</button>
           <button type="button" data-act="about">About</button>
         </div>
+        ${starts.length > 1 ? `<div class="starts" role="radiogroup" aria-label="Where to start">
+          <span class="starts-label">Start at</span>
+          ${starts.map(s => `<button type="button" role="radio" data-start="${esc(s.key)}" title="${esc(s.hint || '')}" aria-checked="false">${esc(s.label)}</button>`).join('')}
+        </div>` : ''}
         ${GAME.reportUrl ? `<p class="report-line">${reportLink('quiet')}</p>` : ''}
       </div>
     </section>
@@ -66,10 +71,11 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
         <button type="button" class="primary" data-act="resume">Back to the walk</button>
         <button type="button" data-act="book">Discovery book</button>
         <button type="button" data-act="map">Campus map</button>
+        ${audio ? '<button type="button" data-act="sound" aria-pressed="true">Sound: on</button>' : ''}
         <button type="button" data-act="about">About</button>
         ${reportLink()}
       </div>
-      <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · E to hop on or off a bicycle · R for a scooter · B for the discovery book · M for the campus map · Esc for this menu<br>
+      <p class="controls"><b>Computer:</b> click to look around · WASD to walk · Shift to run · Space to jump · E to hop on or off a bicycle · Q to ring the bell · R for a scooter · B for the discovery book · M for the campus map · Esc for this menu<br>
       <b>Phone:</b> left thumb to walk (push to the edge to run) · right thumb to look · Jump button · 🚲 bicycle · 🛵 scooter · tap the round map for the campus map</p>
     </section>
     <section class="about panel" role="dialog" aria-labelledby="about-name" hidden>
@@ -87,8 +93,8 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
         ${credits.filter(c => !/OpenStreetMap/.test(c)).map(c => `<li>${esc(c)}</li>`).join('')}
         <li>Built on the campus-toolkit starter (MIT licence, © 2026 Stanford Simulator contributors).</li>
         <li>3D engine: three.js (MIT licence). Fonts: Space Grotesk and Inter (SIL Open Font Licence).</li>
-        <li>The player, their animations, and the close-up trees, bushes, grass and flowers: Quaternius (Universal Base Characters, Universal Animation Library, Stylized Nature MegaKit), CC0 public domain, <a href="https://quaternius.com" target="_blank" rel="noopener noreferrer">quaternius.com</a>. Thank you.</li>
-        <li>Buildings, landmarks, rocks, the bicycle and the distant trees are our own models. Reference photos: Wikimedia Commons contributors (looked at, never copied into the game).</li>
+        <li>The player, their animations, and the close-up trees, bushes, grass, flowers, and the reeds, ferns, pebbles and stones by the lakes: Quaternius (Universal Base Characters, Universal Animation Library, Stylized Nature MegaKit), CC0 public domain, <a href="https://quaternius.com" target="_blank" rel="noopener noreferrer">quaternius.com</a>. Thank you.</li>
+        <li>Buildings, landmarks, rocks, the lakes' water and lily pads, the peacocks, the bicycle and the distant trees are our own models, and every sound is made by the game's own code (no recordings). Reference photos: Wikimedia Commons contributors (looked at, never copied into the game).</li>
         <li>Rocks, trees and scrub are placed by the game, not surveyed: they show the kind of land, not where each boulder really is.</li>
       </ul>
       <div class="actions"><button type="button" class="primary" data-act="close-about">Close</button></div>
@@ -133,13 +139,14 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
     }).join('');
   };
   let toastTimer = 0;
-  const found = p => {
-    counts();
-    toast.innerHTML = `<small>Discovered</small><b>${esc(p.short || p.name)}</b><span>${esc(p.text)}</span>`;
+  // a card at the top of the screen for a few seconds: a place found, or a note (a lookout)
+  const note = (small, title, text) => {
+    toast.innerHTML = `<small>${esc(small)}</small><b>${esc(title)}</b><span>${esc(text)}</span>`;
     toast.hidden = false; toast.classList.remove('out');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toast.classList.add('out'); toastTimer = setTimeout(() => { toast.hidden = true; }, 600); }, 5500);
   };
+  const found = p => { counts(); note('Discovered', p.short || p.name, p.text); };
   counts();
 
   let state = 'title', back = 'title';
@@ -161,9 +168,18 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
     const first = root.querySelector(`.${next === 'play' ? 'menu-button' : next} button.primary`);
     if (next !== 'play') first?.focus({ preventScroll: true });
   };
+  // the start point: one of the starts, highlighted; a click picks another
+  let chosen = start || starts[0]?.key || null;
+  const pick = key => {
+    chosen = key;
+    for (const b of root.querySelectorAll('[data-start]')) b.setAttribute('aria-checked', String(b.dataset.start === key));
+  };
+  pick(chosen);
   root.addEventListener('click', e => {
+    const s = e.target.closest('[data-start]')?.dataset.start;
+    if (s) { pick(s); return; }
     const act = e.target.closest('[data-act]')?.dataset.act;
-    if (act === 'start') { set('play'); onStart(); }
+    if (act === 'start') { set('play'); onStart(chosen); }
     else if (act === 'resume') set('play');
     else if (act === 'menu') set('menu');
     else if (act === 'about') { back = state; set('about'); }
@@ -172,6 +188,7 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
     else if (act === 'close-book') set('play');
     else if (act === 'map' && minimap) set('map');
     else if (act === 'close-map') set('play');
+    else if (act === 'sound' && audio) { audio.unlock(); audio.setEnabled(!audio.enabled); soundLabel(); }
     else if (act === 'reset-book' && confirm('Start the discovery book again? Every place you found will be forgotten on this device.')) { discovery.reset(); counts(); renderBook(); }
   });
   // Esc: in play it opens the menu (the browser also releases pointer lock); in a panel it goes back
@@ -187,7 +204,10 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
   // losing pointer lock by Esc on desktop lands here too: show the menu rather than a frozen view
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && state === 'play' && matchMedia('(pointer: fine)').matches) set('menu'); });
 
+  const soundBtn = $('[data-act="sound"]');
+  const soundLabel = () => { if (!soundBtn) return; soundBtn.textContent = `Sound: ${audio.enabled ? 'on' : 'off'}`; soundBtn.setAttribute('aria-pressed', String(audio.enabled)); };
+  soundLabel();
   set('title');
   addEventListener('resize', () => { if (state === 'map') drawMap(); });
-  return { get state() { return state; }, start: () => { set('play'); onStart(); }, set, found, tick };
+  return { get state() { return state; }, get start() { return key => { if (key) pick(key); set('play'); onStart(chosen); }; }, set, found, note, tick };
 }

@@ -71,7 +71,12 @@ function scrub() {
   return mergeGeometries([blob(0.75, 0, 0.45, 0), blob(0.55, 0.6, 0.35, 0.25), blob(0.5, -0.5, 0.3, -0.35)]);
 }
 
-export function buildRocks(data, heightAt, buildings, ground) {
+// UoH (lakes): cliffs: [{ x, z, nx, nz, level }], a shore point, the inland direction and the water level. Each
+// becomes a near-vertical granite face rising straight out of the water (a row of tall pillars), a rocky top you can
+// stand on with a slab for a lookout, and boulder steps up its back; a big pale block sits in the water beside it.
+// lakes (water.js planLakes): pale granite boulders along every shoreline, on the bank and standing in the shallows,
+// as in the owner's reference photos. Both are placed by the game, not surveyed.
+export function buildRocks(data, heightAt, buildings, ground, { cliffs = [], lakes = null, avoid = null } = {}) {
   // draw distances, read at build time so the phone preset in main.js applies
   const ROCK_FAR = palette.rockFar ?? 1000, SCRUB_FAR = palette.scrubFar ?? 260, SMALL_FAR = palette.smallRockFar ?? 320;
   const ROCK_NEAR = palette.rockNear ?? 160; // closer: the detailed boulder (320 triangles); beyond: an 80-triangle one
@@ -79,7 +84,7 @@ export function buildRocks(data, heightAt, buildings, ground) {
   const campus = data.areas.filter(a => a.k === 'campus').map(a => a.rings.map(toPts));
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
   const inCampus = (x, z) => campus.some(rings => inside(rings, x, z));
-  const clear = (x, z, m) => inCampus(x, z) && !ground.blocked(x, z) && ![[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => inBuilding(x + a, z + b));
+  const clear = (x, z, m) => inCampus(x, z) && !ground.blocked(x, z) && !(avoid && avoid(x, z)) && ![[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => inBuilding(x + a, z + b));
 
   // where tors stand: low-frequency noise plus local relief (how far this point rises above the ground 90 m around)
   const ph = [r() * 6.3, r() * 6.3, r() * 6.3, r() * 6.3];
@@ -109,6 +114,58 @@ export function buildRocks(data, heightAt, buildings, ground) {
     return (lx / (b.rx * margin)) ** 2 + (lz / (b.rz * margin)) ** 2 < 1.1;
   });
 
+  // ---- cliffs (before the outcrops, so the generic tors keep clear of them)
+  const lookouts = [];
+  for (const c of cliffs) {
+    const tx = -c.nz, tz = c.nx; // along the shore
+    const P = (t, n) => [c.x + tx * t + c.nx * n, c.z + tz * t + c.nz * n];
+    const restOn = (x, z) => Math.max(heightAt(x, z), surfaceAt(x, z));
+    const level = c.level ?? heightAt(c.x, c.z);
+    // the top of the face: well above the water and above the bank behind it
+    const T = Math.max(level + 10, heightAt(...P(0, 12)) + 3.5);
+    // the face: tall pillars side by side at the water's edge, their feet under the water
+    for (let t = -9; t <= 9; t += 2.6 + r() * 0.6) {
+      const [x, z] = P(t, 0.6 + r() * 0.8), top = T - r() * 1.4 - Math.abs(t) * 0.12, ry = (top - (level - 1.5)) / 2;
+      addBoulder(x, z, 1.7 + r() * 0.6, ry, 2 + r() * 0.4, top - ry, 0, (r() - 0.5) * 0.06);
+    }
+    // the rocky top behind it: broad flat-topped boulders level with the face
+    for (const [t, n] of [[-6, 3.5], [-2, 3.8], [2, 3.6], [6, 3.4], [-4, 7], [0, 7.4], [4, 7]]) {
+      const [x, z] = P(t + (r() - 0.5), n), ry = 2.2 + r() * 0.4;
+      addBoulder(x, z, 3 + r() * 0.6, ry, 2.8 + r() * 0.4, T - 0.4 - r() * 0.3 - ry, 1);
+    }
+    const [sx, sz] = P(0, 4.5);
+    const slab = addBoulder(sx, sz, 3.4, 0.7, 2.8, restOn(sx, sz) - 0.15, 0);
+    const summit = top(slab, sx, sz);
+    // steps down the back, about 0.75 m each (a jump, or a scramble)
+    for (let k = 0, h = T - 1.1; h > restOn(...P(4.5, 11 + k * 2.3)) + 0.5 && k < 20; k++, h -= 0.75) {
+      const [x, z] = P(4.5 + (r() - 0.5), 11 + k * 2.3), ry = 1.1 + r() * 0.3;
+      addBoulder(x, z, 1.9 + r() * 0.4, ry, 1.7 + r() * 0.3, h - ry, 2);
+    }
+    // a big pale block standing in the water beside the face
+    { const [x, z] = P(12.5, -2.5); addBoulder(x, z, 2.4, 2.6, 2.1, level + 1.2 - 2.6 * 0.15, 0, 0.05).pale = true; }
+    lookouts.push({ x: sx, y: summit, z: sz, nx: c.nx, nz: c.nz });
+  }
+
+  // ---- pale boulders along the lake shores: a cluster every 10 to 35 m, from 4 m out in the water to 2 m up the bank
+  if (lakes) for (const l of lakes.lakes) for (const ring of l.rings) for (let i = 0; i < ring.length; i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length], L = Math.hypot(bx - ax, bz - az);
+    if (L < 1) continue;
+    let nx = -(bz - az) / L, nz = (bx - ax) / L;
+    if (inside(l.rings, (ax + bx) / 2 + nx, (az + bz) / 2 + nz)) { nx = -nx; nz = -nz; } // onto the bank
+    for (let d = r() * 15; d < L; d += 10 + r() * 25) {
+      if (r() < 0.4) continue;
+      const sx = ax + (bx - ax) * d / L, sz = az + (bz - az) * d / L;
+      if (lookouts.some(o => Math.hypot(sx - o.x, sz - o.z) < 22)) continue;
+      for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) {
+        const o = -4 + r() * 6, x = sx + nx * o + (r() - 0.5) * 3, z = sz + nz * o + (r() - 0.5) * 3, t = 0.45 + r() ** 1.5 * 1.8;
+        const wet = lakes.lakeAt(x, z), g = heightAt(x, z);
+        if (wet ? l.level - g > t * 1.3 : !clear(x, z, t)) continue; // not drowned, not on a road or in a building
+        if (inBuilding(x, z) || occupied(x, z, 1)) continue;
+        addBoulder(x, z, t * (1 + r() * 0.4), t * (0.6 + r() * 0.3), t * (0.85 + r() * 0.25), g - t * 0.25, 2, (r() - 0.5) * 0.1).pale = true;
+      }
+    }
+  }
+
   // outcrops on a jittered grid, kept where it is rocky enough
   const step = palette.rockStep ?? 60, keep = palette.rockKeep ?? 0.32;
   for (const rings of campus) {
@@ -116,7 +173,7 @@ export function buildRocks(data, heightAt, buildings, ground) {
     for (const [x, z] of rings[0]) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     for (let gx = x0; gx < x1; gx += step) for (let gz = z0; gz < z1; gz += step) {
       const x = gx + r() * step, z = gz + r() * step;
-      if (rocky(x, z) + r() * 0.35 < keep || !inside(rings, x, z) || !clear(x, z, 9)) continue;
+      if (rocky(x, z) + r() * 0.35 < keep || !inside(rings, x, z) || !clear(x, z, 9) || lookouts.some(l => Math.hypot(x - l.x, z - l.z) < 40)) continue;
       const s = 2 + r() ** 2 * 5.5; // core radius 2..7.5 m: mostly modest, a few big tors
       const g = heightAt(x, z);
       const core = addBoulder(x, z, s * (1 + r() * 0.3), s * (0.65 + r() * 0.3), s * (0.8 + r() * 0.25), g - s * 0.25, 0);
@@ -167,6 +224,7 @@ export function buildRocks(data, heightAt, buildings, ground) {
   const material = solidMaterial({ far: ROCK_FAR }), smallMat = solidMaterial({ far: SMALL_FAR }), scrubMat = solidMaterial({ far: SCRUB_FAR });
   const group = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   const col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  const pale = ['#d8d4ca', '#cdc8bd', '#e1ddd4', '#c6c0b3'].map(c => new THREE.Color(c)); // weathered, sun-bleached granite by the water
   const granite = (palette.granite || ['#a59c92']).map(c => new THREE.Color(c)), scrubCols = (palette.scrub || ['#6e6f3f']).map(c => new THREE.Color(c));
   const cells = new Map();
   // kinds: 0-2 big boulders (by shape), 3-5 small boulders, 6 scrub
@@ -183,7 +241,7 @@ export function buildRocks(data, heightAt, buildings, ground) {
       if (kind < 6) {
         q.setFromEuler(e.set(b.tilt, b.a, b.tilt * 0.5));
         m4.compose(v.set(b.x, b.cy, b.z), q, sc.set(b.rx, b.ry, b.rz));
-        col.copy(granite[Math.floor(r() * granite.length)]).offsetHSL((r() - 0.5) * 0.02, (r() - 0.5) * 0.04, (r() - 0.5) * 0.06);
+        col.copy((b.pale ? pale : granite)[Math.floor(r() * (b.pale ? pale : granite).length)]).offsetHSL((r() - 0.5) * 0.02, (r() - 0.5) * 0.04, (r() - 0.5) * 0.06);
       } else {
         const s = 0.6 + r() * 0.9;
         q.setFromAxisAngle(up, r() * Math.PI * 2);
@@ -212,5 +270,5 @@ export function buildRocks(data, heightAt, buildings, ground) {
     }
   };
 
-  return { group, update, surfaceAt, occupied, boulders, stats: { boulders: boulders.length, scrub: bushes.length, drawCalls: group.children.length, triangles } };
+  return { group, update, surfaceAt, occupied, boulders, lookouts, stats: { boulders: boulders.length, scrub: bushes.length, drawCalls: group.children.length, triangles } };
 }

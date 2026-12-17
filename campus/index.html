@@ -61,6 +61,10 @@
   #ui a.button:focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
   #ui a.button.quiet { border: none; background: none; padding: 6px 4px; min-height: 0; text-decoration: underline; font-weight: 500; }
   #ui .report-line { margin: 12px 0 0; }
+  #ui .starts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 0; }
+  #ui .starts-label { font-size: 13px; font-weight: 600; text-shadow: 0 1px 8px rgb(0 0 0 / .45); margin-right: 2px; }
+  #ui .starts button { min-height: 36px; padding: 6px 14px; font-size: 14px; background: rgb(255 255 255 / .16); color: var(--cream); border-color: rgb(255 255 255 / .55); backdrop-filter: blur(4px); }
+  #ui .starts button[aria-checked="true"] { background: var(--cream); color: var(--ink); border-color: var(--cream); }
   #ui .title a.button.quiet { color: var(--cream); text-shadow: 0 1px 8px rgb(0 0 0 / .45); }
   #ui .actions { display: flex; gap: 10px; flex-wrap: wrap; }
   #ui .actions.column { flex-direction: column; align-items: stretch; }
