@@ -283,7 +283,11 @@ export function bake(AREA = AREAS.campus) {
       'Elevation: Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA'
     ],
     spawn: { x: r1(spawn[0]), z: r1(spawn[1]), yaw: +yaw.toFixed(3), label: 'Main Gate' },
-    markers: { main_gate: { x: r1(main[0][0]), z: r1(main[0][1]), yaw: +Math.atan2(-(main[1][0] - main[0][0]), -(main[1][1] - main[0][1])).toFixed(3) } },
+    markers: {
+      main_gate: { x: r1(main[0][0]), z: r1(main[0][1]), yaw: +Math.atan2(-(main[1][0] - main[0][0]), -(main[1][1] - main[0][1])).toFixed(3) },
+      // the Amphitheatre stands on its OSM point; its stage faces north-north-east (the layout in the owner's top view)
+      ...((p => p ? { amphitheatre: { x: p.x, z: p.z, yaw: -0.26 } } : {})(places.find((p) => p.key === 'amphitheatre'))),
+    },
     terrain,
     buildings,
     paths,

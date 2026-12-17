@@ -103,7 +103,9 @@ function extractClips(src, dest, keep) {
 }
 
 export const CLIPS = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Jump_Start', 'Jump_Loop', 'Jump_Land', 'Sitting_Idle_Loop', 'Driving_Loop'];
-export const NATURE = ['CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Bush_Common', 'Bush_Common_Flowers', 'Grass_Common_Short', 'Flower_3_Group', 'Plant_1', 'Plant_7'];
+export const NATURE = ['CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Bush_Common', 'Bush_Common_Flowers', 'Grass_Common_Short', 'Flower_3_Group', 'Plant_1', 'Plant_7',
+  // UoH (lake shores, water.js / nature.js): reeds, pebbles and rocks at the water's edge, ferns, clover and a dead tree
+  'Grass_Wispy_Tall', 'Grass_Common_Tall', 'Rock_Medium_1', 'Rock_Medium_2', 'Pebble_Round_1', 'Pebble_Round_2', 'Fern_1', 'Clover_1', 'DeadTree_1'];
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   rmSync(OUT, { recursive: true, force: true });
@@ -111,7 +113,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   await copyGltf(need('Godot - UE/Superhero_Male_FullBody.gltf'), ch, { max: 1024 });
   await copyGltf(need('Rigged to Head Bone/glTF (Godot -Unreal)/Hair_SimpleParted.gltf'), ch, { max: 512 });
   extractClips(need('Unreal-Godot/UAL1_Standard.glb'), join(ch, 'anims.glb'), CLIPS);
-  for (const m of NATURE) await copyGltf(need(`glTF/${m}.gltf`), join(OUT, 'nature'), { max: 512, dropImages: ['Bark_'] });
+  for (const m of NATURE) await copyGltf(need(`glTF/${m}.gltf`), join(OUT, 'nature'), { max: 512, dropImages: ['Bark_', 'Rocks_Diffuse', 'PathRocks_Diffuse'] }); // bark and stone are coloured in our shader
   await browser?.close();
   const size = (d) => readdirSync(d).reduce((s, f) => s + statSync(join(d, f)).size, 0);
   console.log(`Wrote campus/public/models: character ${(size(ch) / 1e6).toFixed(1)} MB, nature ${(size(join(OUT, 'nature')) / 1e6).toFixed(1)} MB (CC0, Quaternius)`);

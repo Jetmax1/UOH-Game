@@ -18,6 +18,20 @@
         "campus"
       ],
       "port": 5390
+    },
+    {
+      "name": "campus-lan",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "campus",
+        "--",
+        "--host",
+        "--port",
+        "5391",
+        "--strictPort"
+      ],
+      "port": 5391
     }
   ]
 }

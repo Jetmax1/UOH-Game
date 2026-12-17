@@ -7,6 +7,8 @@
 //   recoloured with the tree's own crown colour (or its blossom), so near and far trees match.
 // - Ground cover, near the player only: grass tufts on the lawns round the buildings, flowers here and there in them,
 //   low plants along building walls, and bushes in a broken ring at the lawns' edge.
+// - UoH (lake shores): reeds standing in the shallows, pebbles and the odd rock at the water's edge, ferns and clover
+//   on the bank, now and then a dead tree (positions from water.js's lakes; placed by the game, not surveyed).
 // Everything is drawn from pools (one InstancedMesh per model part) holding only what is near the camera.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -61,16 +63,60 @@ class Pool {
         n++;
       }
     }
-    for (const m of this.meshes) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    // upload only the instances in use (a pool can hold thousands: re-sending all of them on every few metres walked
+    // cost a slow phone several milliseconds a frame), and nothing at all while the pool stays empty
+    if (n || this.drawn) for (const m of this.meshes) {
+      m.count = n;
+      for (const [a, size] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) {
+        if (!a || !n) continue;
+        a.clearUpdateRanges(); a.addUpdateRange(0, n * size); a.needsUpdate = true;
+      }
+    }
     this.drawn = n;
   }
 }
 Pool.m4 = new THREE.Matrix4(); Pool.q = new THREE.Quaternion(); Pool.col = new THREE.Color(); Pool.up = new THREE.Vector3(0, 1, 0); Pool.v = new THREE.Vector3(); Pool.s = new THREE.Vector3();
 
-export async function loadNature({ data, heightAt, buildings, trees, free }) {
+// ---- lake shores (UoH): what grows and lies at the water's edge, by model
+const SHORE = ['Bush_Common', 'Grass_Wispy_Tall', 'Grass_Common_Tall', 'Pebble_Round_1', 'Pebble_Round_2', 'Rock_Medium_1', 'Rock_Medium_2', 'Fern_1', 'Clover_1', 'DeadTree_1'];
+const SHORE_KIND = { Bush_Common: 'leaf', Grass_Wispy_Tall: 'reed', Grass_Common_Tall: 'reed', Pebble_Round_1: 'stone', Pebble_Round_2: 'stone', Rock_Medium_1: 'stone', Rock_Medium_2: 'stone', Fern_1: 'leaf', Clover_1: 'leaf', DeadTree_1: 'tree' };
+
+// Walk every shoreline every ~1.3 m. "Out" is from the water onto the bank (negative: into the water).
+export function shoreCover({ lakes, heightAt, free, r }) {
+  const out = Object.fromEntries(SHORE.map(n => [n, []]));
+  const land = (x, z) => free(x, z) && !lakes.lakeAt(x, z);
+  for (const l of lakes.lakes) for (const ring of l.rings) for (let i = 0; i < ring.length; i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length], L = Math.hypot(bx - ax, bz - az);
+    if (L < 0.5) continue;
+    let nx = -(bz - az) / L, nz = (bx - ax) / L;
+    if (inside(l.rings, ax + (bx - ax) / 2 + nx, az + (bz - az) / 2 + nz)) { nx = -nx; nz = -nz; } // n points onto the bank
+    for (let d = r() * 1.3; d < L; d += 0.8 + r()) {
+      const sx = ax + (bx - ax) * d / L, sz = az + (bz - az) * d / L;
+      const at = (o, j = 0.6) => [sx + nx * o + (r() - 0.5) * j, sz + nz * o + (r() - 0.5) * j];
+      const add = (name, x, z, s, sy = s) => out[name].push({ x, z, y: heightAt(x, z) - 0.04, s, sy, a: r() * Math.PI * 2 });
+      // reeds: clumps from the bank into water up to 0.6 m deep (rooted on the bed, standing out of the water)
+      if (r() < 0.6) for (let k = 0, n = 2 + Math.floor(r() * 4); k < n; k++) {
+        const [x, z] = at(-2.6 + r() * 3.6, 1.6), wet = lakes.lakeAt(x, z);
+        if (wet ? l.level - heightAt(x, z) > 0.6 : !land(x, z)) continue;
+        add(r() < 0.7 ? 'Grass_Wispy_Tall' : 'Grass_Common_Tall', x, z, 1.1 + r() * 0.6, 1.5 + r() * 1.1);
+      }
+      if (r() < 0.3) for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) { const [x, z] = at(0.3 + r() * 1.6, 1.2); if (land(x, z)) add(r() < 0.5 ? 'Pebble_Round_1' : 'Pebble_Round_2', x, z, 0.5 + r() * 0.8); }
+      if (r() < 0.045) { const [x, z] = at(0.8 + r() * 3.5); if (land(x, z)) add(r() < 0.5 ? 'Rock_Medium_1' : 'Rock_Medium_2', x, z, 0.5 + r() * 0.9, 0.4 + r() * 0.7); }
+      if (r() < 0.1) { const [x, z] = at(1.8 + r() * 4, 1.5); if (land(x, z)) add('Fern_1', x, z, 0.8 + r() * 0.6); }
+      if (r() < 0.16) { const [x, z] = at(1.2 + r() * 4, 1.5); if (land(x, z)) add('Clover_1', x, z, 0.8 + r() * 0.7); }
+      if (r() < 0.004) { const [x, z] = at(3 + r() * 6); if (land(x, z)) add('DeadTree_1', x, z, 0.8 + r() * 0.4); }
+      // dense green bushes down to the water's edge, in broken stretches (the reference photos)
+      if (Math.sin(sx / 23 + sz / 31) > 0.1 && r() < 0.35) { const [x, z] = at(0.8 + r() * 4, 1.5); if (land(x, z)) add('Bush_Common', x, z, 0.9 + r() * 0.9, 0.8 + r() * 0.8); }
+    }
+  }
+  return out;
+}
+
+export async function loadNature({ data, heightAt, buildings, trees, free, lakes = null }) {
   const loader = new GLTFLoader(), r = rng(91);
   // the lighter models only (3.2-4.1k triangles a tree): the heavier ones cost too much for the number drawn
-  const names = ['CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Bush_Common', 'Bush_Common_Flowers', 'Grass_Common_Short', 'Flower_3_Group', 'Plant_1', 'Plant_7'];
+  const names = [...new Set(['CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Bush_Common', 'Bush_Common_Flowers', 'Grass_Common_Short', 'Flower_3_Group', 'Plant_1', 'Plant_7',
+    ...(lakes?.lakes.length ? SHORE : [])])];
   const M = Object.fromEntries(await Promise.all(names.map(async n => [n, await loadParts(loader, n)])));
   const near = palette.modelTreeNear ?? 150, group = new THREE.Group(), pools = [];
   const instance = (g, model, items, opts) => { if (items.length) pools.push(new Pool(g, model, items, opts)); return model.parts.length; };
@@ -137,7 +183,25 @@ export async function loadNature({ data, heightAt, buildings, trees, free }) {
   for (const [name, items] of split(flowers, 'Flower_3_Group', 'Flower_3_Group')) draws += instance(group, M[name], items, { far: coverFar, materialFor: p => mat(`flower:${p.map?.uuid}`, { map: p.map, far: coverFar, alphaTest: 0.45 }), colorFor: () => white });
   for (const [name, items] of split(bushes, 'Bush_Common', 'Bush_Common_Flowers')) draws += instance(group, M[name], items, { far: bushFar, materialFor: p => leafMat(p, bushFar), colorFor: (p, it) => bushCols[Math.abs(Math.floor(it.x * 7 + it.z * 3)) % bushCols.length] });
 
+  // ---- lake shores
+  const shore = lakes?.lakes.length ? shoreCover({ lakes, heightAt, free, r }) : null;
+  if (shore) {
+    const granite = (palette.granite || ['#a69d93']).map(c => new THREE.Color(c)), reedCols = ['#7f8f45', '#8d9a52', '#9b9656', '#6f8440'].map(c => new THREE.Color(c));
+    const greens = ['#5f7b3e', '#6f8946', '#58733a'].map(c => new THREE.Color(c));
+    const pick = (cols, it) => cols[Math.abs(Math.floor(it.x * 3.1 + it.z * 1.7)) % cols.length];
+    const stone = (far) => ({ far, materialFor: () => mat(`stone:${far}`, { color: '#ffffff', far }), colorFor: (p, it) => pick(granite, it) });
+    for (const [name, items] of Object.entries(shore)) {
+      if (!items.length) continue;
+      const kind = SHORE_KIND[name];
+      const opts = kind === 'stone' ? stone(name.startsWith('Rock') ? bushFar : coverFar)
+        : kind === 'reed' ? { far: coverFar + 20, materialFor: p => leafMat(p, coverFar + 20), colorFor: (p, it) => pick(reedCols, it) }
+        : kind === 'tree' ? { far: bushFar, materialFor: () => mat(`bark:${bushFar}`, { color: '#6d5a4a', far: bushFar }), colorFor: () => white }
+        : { far: coverFar, materialFor: p => leafMat(p, coverFar), colorFor: (p, it) => pick(greens, it) };
+      draws += instance(group, M[name], items, opts);
+    }
+  }
+
   const update = cam => { for (const p of pools) p.update(cam); };
-  return { group, update, pools, stats: { modelTrees: treeCount, grass: grass.length, plants: plants.length, flowers: flowers.length, bushes: bushes.length, meshes: draws },
+  return { group, update, pools, stats: { modelTrees: treeCount, grass: grass.length, plants: plants.length, flowers: flowers.length, bushes: bushes.length, shore: shore ? Object.fromEntries(Object.entries(shore).map(([k, v]) => [k, v.length])) : null, meshes: draws },
     get drawn() { return pools.reduce((a, p) => a + (p.drawn || 0), 0); } };
 }

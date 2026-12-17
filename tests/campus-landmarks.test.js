@@ -172,3 +172,33 @@ describe('landmark kit helpers', () => {
     expect(e[0].n[0]).toBeCloseTo(0); expect(e[0].n[1]).toBeCloseTo(-1);
   });
 });
+
+describe('the Amphitheatre and the Students Amenities Centre', () => {
+  const at = data.markers.amphitheatre;
+  const c = Math.cos(at.yaw), s = Math.sin(at.yaw);
+  const W = (lx, lz) => [at.x + lx * c + lz * s, at.z - lx * s + lz * c]; // the bowl's frame: +z is the back of the seats
+  const ground = (x, z) => Math.max(heightAt(x, z), landmarks.surfaceAt(x, z));
+
+  it('stands on the OSM point of the amphitheatre, next to the Amenities Centre', () => {
+    expect(landmarks.stats.landmarks).toEqual(expect.arrayContaining(['amphitheatre', 'w1511551521']));
+    const p = data.places.find(q => q.key === 'amphitheatre');
+    expect([at.x, at.z]).toEqual([p.x, p.z]);
+  });
+
+  it('can be walked: up the middle aisle to the top row, out of the opening and down the back stair', () => {
+    let prev = null, worst = 0, top = -Infinity;
+    for (let lz = 0; lz <= 40; lz += 0.1) {
+      const h = ground(...W(0, lz));
+      if (prev !== null) worst = Math.max(worst, h - prev);
+      top = Math.max(top, h); prev = h;
+    }
+    expect(worst).toBeLessThan(0.26);                       // never more than a step (the player's STEP is 0.25 m)
+    expect(top - ground(...W(0, 0))).toBeGreaterThan(6.5);  // the top row is well above the floor
+    expect(ground(...W(0, 40)) - heightAt(...W(0, 40))).toBeLessThan(0.5); // and the stair comes down to the ground
+  });
+
+  it('makes you jump onto a seat row away from the aisles', () => {
+    const lo = ground(...W(4, 9.2)), hi = ground(...W(4.3, 10.1)); // across a riser, off the aisles
+    expect(hi - lo).toBeGreaterThan(0.3);
+  });
+});
