@@ -30,6 +30,9 @@ import { planLakes, buildWater, steepestBank } from './water.js';
 import { startPoints, savedStart, saveStart } from './starts.js';
 import { buildPavements } from './pavements.js';
 import { installNpcs } from './npcs.js';
+import { buildGraph, route, planGoals, turnsOf } from './routes.js';
+import { installTips, TIPS, NEXT } from './tips.js';
+import { buildWaySigns } from './waysigns.js';
 import { toPts, inside, area, closest } from './geom.js';
 import { palette, LOW, U } from './look.js';
 
@@ -98,15 +101,21 @@ async function main() {
   scene.add(buildings.group, landmarks.group);
 
   bar(0.7, 'Rocks and scrub'); await tick();
+  // UoH: where to start: the title screen offers the start points; ?start=<key> picks one from a link
+  const roadSegs = data.paths.filter(p => p.k === 'road').map(p => ({ w: p.w, pts: toPts(p.p) }));
+  const onRoad = (x, z) => roadSegs.some(r => r.pts.some((q, i) => i && closest(x, z, ...r.pts[i - 1], ...q)[2] < (r.w / 2 + 0.6) ** 2));
+  const starts = startPoints(data, { inBuilding: (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z)), wet: (x, z) => !!lakes.lakeAt(x, z), onRoad });
+  // keep each start spot clear of boulders, scrub and trees, so the first view is the place, not a bush
+  const startClear = (x, z) => starts.some(q => Math.hypot(x - q.x, z - q.z) < 9);
   // UoH: Buffalo Lake Cliff (the climbers' name), on the lake's steepest bank
   const buffalo = lakes.lakes.find(l => l.name === 'Buffalo Lake');
-  const rocks = buildRocks(data, heightAt, buildings, ground, { avoid: landmarks.clearAt, lakes, cliffs: buffalo ? [steepestBank(buffalo, heightAt)] : [] });
+  const rocks = buildRocks(data, heightAt, buildings, ground, { avoid: (x, z) => landmarks.clearAt(x, z) || startClear(x, z), lakes, cliffs: buffalo ? [steepestBank(buffalo, heightAt)] : [] });
   scene.add(rocks.group);
 
   bar(0.8, 'Trees and sky'); await tick();
   // UoH: bike stands first, so trees and lamps keep clear of them
   const bikes = buildBikeStands(data, heightAt, buildings); // bike stands with a ride prompt
-  const trees = buildTrees(data, heightAt, buildings, ground, (x, z) => rocks.occupied(x, z) || bikes.occupied(x, z) || landmarks.clearAt(x, z));
+  const trees = buildTrees(data, heightAt, buildings, ground, (x, z) => rocks.occupied(x, z) || bikes.occupied(x, z) || landmarks.clearAt(x, z) || startClear(x, z));
   const sky = buildSky();
   const streets = buildStreets(data, heightAt, buildings, bikes.occupied); // UoH (polish): street lamps
   // UoH: raised pavements with kerbs along the roads 6 m and wider
@@ -141,8 +150,8 @@ async function main() {
   // UoH: the modelled trees and ground cover (CC0, Quaternius) load in the background too
   let nature = null;
   const inBuildingAt = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
-  const natureReady = software && params.get('nature') !== '1' ? Promise.resolve(false) : loadNature({ data, heightAt, buildings, trees, lakes,
-    free: (x, z) => !ground.blocked(x, z) && !inBuildingAt(x, z) && !landmarks.clearAt(x, z) && !rocks.occupied(x, z) && !bikes.occupied(x, z) && !npcs?.clearAt(x, z) })
+  const natureReady = software && params.get('nature') !== '1' ? Promise.resolve(false) : loadNature({ data, heightAt, buildings, trees, lakes, avoid: (x, z) => viewClear(x, z),
+    free: (x, z) => !ground.blocked(x, z) && !inBuildingAt(x, z) && !landmarks.clearAt(x, z) && !rocks.occupied(x, z) && !bikes.occupied(x, z) && !npcs?.clearAt(x, z) && !startClear(x, z) })
     .then(n => { nature = n; scene.add(n.group); info.nature = n.stats; return true; })
     .catch(e => { console.warn('nature models not loaded; keeping the simple trees', e); return false; });
   // UoH: name boards, direction signs and warning signs (text drawn once the font has loaded)
@@ -154,11 +163,29 @@ async function main() {
   // UOH Stories: the title screen first (a slow flyover behind it), then the walk. ?title=0 skips it (tests, dev).
   let started = params.get('title') === '0';
   let ui = null;
-  const discovery = installDiscovery({ places: data.places, player, onFind: p => ui?.found(p) });
+  // UoH (first five minutes): the road and path network, where each tip's trip ends, and the tips themselves
+  const graph = buildGraph(data);
+  const igmStart = starts.find(s => s.key === 'igm');
+  const walkable = (x, z) => !inBuildingAt(x, z) && !rocks.occupied(x, z, 1.1) && !lakes.lakeAt(x, z);
+  const goals = planGoals({ data, graph, lakes, heightAt, clear: walkable, ground: (x, z) => Math.max(heightAt(x, z), standOn(x, z)), lookouts: rocks.lookouts, from: igmStart ? [igmStart.x, igmStart.z] : [data.spawn.x, data.spawn.z] });
+  // the lake's reveal: no reeds or bushes between the trip's goal and the water
+  function viewClear(x, z) { const g = goals.buffalo_lake; return !!g && Math.hypot(x - (g.x + g.shore[0]) / 2, z - (g.z + g.shore[1]) / 2) < 11; }
+  const tips = installTips({ goals, routeTo: (ax, az, bx, bz) => route(graph, ax, az, bx, bz).pts, getUI: () => ui });
+  scene.add(tips.group);
+  // signposts at the turns of the first trip (library to Buffalo Lake), so nobody has to stop at every fork
+  if (igmStart && goals.buffalo_lake) {
+    const r = route(graph, igmStart.x, igmStart.z, goals.buffalo_lake.x, goals.buffalo_lake.z);
+    scene.add(buildWaySigns(turnsOf(graph, r.pts), 'BUFFALO LAKE', { heightAt, ok: (x, z) => walkable(x, z) && !onRoad(x, z) }));
+  }
+  const discovery = installDiscovery({ places: data.places, player, onFind: p => {
+    // a discovery can suggest the next place (the lake: its cliff; the Administration Building: the megalithic site)
+    const next = NEXT[p.key] && goals[NEXT[p.key]] ? NEXT[p.key] : null;
+    tips.setOffer(next);
+    ui?.found(p, next ? { label: TIPS[next].label } : null, next ? TIPS[next].text : '');
+    if (next) setTimeout(() => { if (tips.offer === next) tips.setOffer(null); }, 9000);
+  } });
   // UoH: the minimap and campus map (drawn once from the map data; hand-built landmarks picked out)
   const minimap = installMinimap({ data, quality, highlight: new Set(Object.keys(LANDMARKS)) });
-  // UoH: where to start: the title screen offers the start points; ?start=<key> picks one from a link
-  const starts = startPoints(data, { inBuilding: inBuildingAt, wet: (x, z) => !!lakes.lakeAt(x, z) });
   const linked = starts.find(s => s.key === params.get('start'))?.key;
   const goTo = key => {
     const s = starts.find(q => q.key === key) || starts[0];
@@ -166,20 +193,32 @@ async function main() {
     player.go(s.x, s.z); player.look(s.yaw);
     if (!linked) saveStart(s.key);
   };
-  ui = installUI({ player, credits, discovery, minimap, audio, starts, start: linked || savedStart(),
-    onStart: key => { if (!started || linked) goTo(key); started = true; } });
+  let hintWatch = 0;
+  function showHint(ms = 25000) {
+    const hint = $('hint'), s0 = { x: player.pos.x, z: player.pos.z }, t0 = performance.now();
+    hint.classList.remove('gone'); clearInterval(hintWatch);
+    hintWatch = setInterval(() => {
+      if (Math.hypot(player.pos.x - s0.x, player.pos.z - s0.z) > 15 || performance.now() - t0 > ms) { hint.classList.add('gone'); clearInterval(hintWatch); }
+    }, 500);
+  }
+  ui = installUI({ player, credits, discovery, minimap, audio, starts, start: linked || savedStart(), tips, onPin: () => { tips.pinOffer(); if (talking) onSay(talking); },
+    onStart: key => { if (!started || linked) goTo(key); started = true; showHint(); }, onHelp: () => showHint(15000) });
   // UoH: people at the canteens and the library (loaded only when the player first comes near one)
-  const roadSegs = data.paths.filter(p => p.k === 'road').map(p => ({ w: p.w, pts: toPts(p.p) }));
-  const onRoad = (x, z) => roadSegs.some(r => r.pts.some((q, i) => i && closest(x, z, ...r.pts[i - 1], ...q)[2] < (r.w / 2 + 0.6) ** 2));
-  const npcs = installNpcs({ data, heightAt, ui, quality, blocked: (x, z) => inBuildingAt(x, z) || !!lakes.lakeAt(x, z) || onRoad(x, z) });
+  // who is talking to the player: their line, and the tip they give (pinnable while they talk)
+  let talking = null, npcOffer = null;
+  const onSay = p => {
+    talking = p;
+    if (!p) { ui.say(null); if (npcOffer && tips.offer === npcOffer) tips.setOffer(null); npcOffer = null; return; }
+    const k = p.tip ? tips.setOffer(p.tip) : null;
+    npcOffer = k;
+    ui.say(p.name, k ? TIPS[k].text : p.say, k ? { label: TIPS[k].label, pinned: tips.pinned === k } : null);
+  };
+  const npcs = installNpcs({ data, heightAt, ui, quality, onSay, blocked: (x, z) => inBuildingAt(x, z) || !!lakes.lakeAt(x, z) || onRoad(x, z) });
   scene.add(npcs.group);
   if (started) { started = false; ui.start(); }
   document.title = `${GAME.name} · a walk around the University of Hyderabad`;
-  // the hint fades once the player has walked a little, or after 20 s
-  const start = { x: player.pos.x, z: player.pos.z }, born = performance.now();
-  const hintCheck = setInterval(() => {
-    if (Math.hypot(player.pos.x - start.x, player.pos.z - start.z) > 12 || performance.now() - born > 20000) { $('hint').classList.add('gone'); clearInterval(hintCheck); }
-  }, 500);
+  // the controls hint: shown when play begins (and again from Help: ? or H), it fades once the player has walked a
+  // little way or after a while
 
   // place names: the smallest named area under the player, at most 4 times a second
   const named = data.areas.filter(a => a.name).map(a => ({ name: a.name, rings: a.rings.map(toPts) })).map(a => ({ ...a, size: Math.abs(area(a.rings[0])) })).sort((a, b) => a.size - b.size);
@@ -204,7 +243,9 @@ async function main() {
   const prompt = t => {
     if (t - promptAt < 200) return; promptAt = t;
     const at = started && ui.state === 'play' && !player.state.riding ? bikes.near(player.pos.x, player.pos.z) : null;
-    const html = at ? (touch.active ? 'Tap <kbd>🚲</kbd> bicycle or <kbd>🛵</kbd> scooter' : '<kbd>E</kbd> Bicycle &nbsp; <kbd>R</kbd> Scooter') : '';
+    // with a trip pinned, the stand says why a bicycle helps
+    const why = tips.pinned ? ` · quicker to ${TIPS[tips.pinned].label}` : '';
+    const html = at ? (touch.active ? `Tap <kbd>🚲</kbd> bicycle or <kbd>🛵</kbd> scooter${why}` : `<kbd>E</kbd> Bicycle &nbsp; <kbd>R</kbd> Scooter${why}`) : '';
     if (html === promptShown) return;
     promptShown = html; $('prompt').innerHTML = html; $('prompt').hidden = !html;
   };
@@ -233,6 +274,7 @@ async function main() {
     // the peacocks keep clear of the player: further on a bike, further still on a scooter
     const st = player.state, playing = started && ui.state === 'play';
     npcs.update(dt, player.pos.x, player.pos.z, { playing, onFoot: !st.riding });
+    tips.update(performance.now(), player, camera, { found: discovery.found });
     peacocks.update(dt, player.pos.x, player.pos.z, { playing, threat: st.vehicle === 'scooter' ? 12 : st.riding ? 9 : st.sprint ? 7 : 4.5 });
     audio.update(dt, { camera, player, mode: !started ? 'title' : playing ? 'play' : 'paused' });
     ui.tick(performance.now());
@@ -258,6 +300,9 @@ async function main() {
   window.toolkit.groundDetailReady = groundDetailReady;
   window.toolkit.pavements = pavements;
   window.toolkit.npcs = npcs;
+  window.toolkit.tips = tips;
+  window.toolkit.goals = goals;
+  window.toolkit.graph = graph;
   groundDetailReady.then(ok => { if (ok) pavements.setTexture(terrain.userData.material.uniforms.uDS.value); });
   window.toolkit.signsReady = signsReady;
   window.toolkit.layers = () => ({ trees: trees.group, rocks: rocks.group, nature: nature?.group, streets: streets.group, buildings: buildings.group }); // debug: switch layers off to measure them

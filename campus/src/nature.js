@@ -82,7 +82,8 @@ const SHORE = ['Bush_Common', 'Grass_Wispy_Tall', 'Grass_Common_Tall', 'Pebble_R
 const SHORE_KIND = { Bush_Common: 'leaf', Grass_Wispy_Tall: 'reed', Grass_Common_Tall: 'reed', Pebble_Round_1: 'stone', Pebble_Round_2: 'stone', Rock_Medium_1: 'stone', Rock_Medium_2: 'stone', Fern_1: 'leaf', Clover_1: 'leaf', DeadTree_1: 'tree' };
 
 // Walk every shoreline every ~1.3 m. "Out" is from the water onto the bank (negative: into the water).
-export function shoreCover({ lakes, heightAt, free, r }) {
+// avoid(x, z): keep clear (UoH: the view from a trip's lakeside goal)
+export function shoreCover({ lakes, heightAt, free, r, avoid = () => false }) {
   const out = Object.fromEntries(SHORE.map(n => [n, []]));
   const land = (x, z) => free(x, z) && !lakes.lakeAt(x, z);
   for (const l of lakes.lakes) for (const ring of l.rings) for (let i = 0; i < ring.length; i++) {
@@ -93,7 +94,7 @@ export function shoreCover({ lakes, heightAt, free, r }) {
     for (let d = r() * 1.3; d < L; d += 0.8 + r()) {
       const sx = ax + (bx - ax) * d / L, sz = az + (bz - az) * d / L;
       const at = (o, j = 0.6) => [sx + nx * o + (r() - 0.5) * j, sz + nz * o + (r() - 0.5) * j];
-      const add = (name, x, z, s, sy = s) => out[name].push({ x, z, y: heightAt(x, z) - 0.04, s, sy, a: r() * Math.PI * 2 });
+      const add = (name, x, z, s, sy = s) => { if (!avoid(x, z)) out[name].push({ x, z, y: heightAt(x, z) - 0.04, s, sy, a: r() * Math.PI * 2 }); };
       // reeds: clumps from the bank into water up to 0.6 m deep (rooted on the bed, standing out of the water)
       if (r() < 0.6) for (let k = 0, n = 2 + Math.floor(r() * 4); k < n; k++) {
         const [x, z] = at(-2.6 + r() * 3.6, 1.6), wet = lakes.lakeAt(x, z);
@@ -112,7 +113,7 @@ export function shoreCover({ lakes, heightAt, free, r }) {
   return out;
 }
 
-export async function loadNature({ data, heightAt, buildings, trees, free, lakes = null }) {
+export async function loadNature({ data, heightAt, buildings, trees, free, lakes = null, avoid = () => false }) {
   const loader = new GLTFLoader(), r = rng(91);
   // the lighter models only (3.2-4.1k triangles a tree): the heavier ones cost too much for the number drawn
   const names = [...new Set(['CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Bush_Common', 'Bush_Common_Flowers', 'Grass_Common_Short', 'Flower_3_Group', 'Plant_1', 'Plant_7',
@@ -184,7 +185,7 @@ export async function loadNature({ data, heightAt, buildings, trees, free, lakes
   for (const [name, items] of split(bushes, 'Bush_Common', 'Bush_Common_Flowers')) draws += instance(group, M[name], items, { far: bushFar, materialFor: p => leafMat(p, bushFar), colorFor: (p, it) => bushCols[Math.abs(Math.floor(it.x * 7 + it.z * 3)) % bushCols.length] });
 
   // ---- lake shores
-  const shore = lakes?.lakes.length ? shoreCover({ lakes, heightAt, free, r }) : null;
+  const shore = lakes?.lakes.length ? shoreCover({ lakes, heightAt, free, r, avoid }) : null;
   if (shore) {
     const granite = (palette.granite || ['#a69d93']).map(c => new THREE.Color(c)), reedCols = ['#7f8f45', '#8d9a52', '#9b9656', '#6f8440'].map(c => new THREE.Color(c));
     const greens = ['#5f7b3e', '#6f8946', '#58733a'].map(c => new THREE.Color(c));

@@ -12,7 +12,7 @@ const COL = {
   water: '#8fb7c8', park: '#c3d29c', grass: '#c3d29c', wood: '#aabf88', pitch: '#b5cd8a', paving: '#ddd5c3',
   road: '#ffffff', roadEdge: '#a3967d', path: '#b9875f',
   building: '#cbbba2', buildingEdge: '#8c7d69', landmark: '#c98763', landmarkEdge: '#8a4a2c',
-  you: '#a4502f', found: '#2b2622', todo: '#6f7c48',
+  you: '#a4502f', found: '#2b2622', todo: '#6f7c48', pin: '#e09a1a', route: '#e09a1a',
 };
 export const MAP_SCALE = { high: 0.5, low: 0.3 };   // pixels per metre of the offscreen campus image
 export const MINI_RADIUS_M = 230;                    // metres from the player to the minimap's rim
@@ -73,8 +73,22 @@ export function installMinimap({ data, quality = 'high', highlight = new Set(), 
   const proj = makeProjection(data, MAP_SCALE[quality] || MAP_SCALE.high);
   const base = drawBase(data, proj, { doc, highlight });
 
-  /** The round minimap: centred on (x, z), turned so the view (yaw) points up. */
-  function drawMini(cv, x, z, yaw, places = [], found = new Set()) {
+  // UoH (tips.js): the pinned destination and the route to it, in map pixels under the current transform
+  const drawRoute = (g, route, at, lw) => {
+    if (!route || route.length < 2) return;
+    g.beginPath(); route.forEach(([px, pz], i) => { const [u, v] = at(px, pz); i ? g.lineTo(u, v) : g.moveTo(u, v); });
+    g.lineCap = g.lineJoin = 'round';
+    g.strokeStyle = 'rgb(255 255 255 / .9)'; g.lineWidth = lw * 1.9; g.stroke();
+    g.strokeStyle = COL.route; g.lineWidth = lw; g.stroke();
+  };
+  const drawPin = (g, u, v, r) => {
+    g.beginPath(); g.arc(u, v - r * 1.2, r, Math.PI * 0.85, Math.PI * 0.15); g.lineTo(u, v); g.closePath();
+    g.fillStyle = COL.pin; g.fill(); g.lineWidth = Math.max(1.5, r * 0.3); g.strokeStyle = '#fff'; g.stroke();
+    g.beginPath(); g.arc(u, v - r * 1.2, r * 0.4, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
+  };
+
+  /** The round minimap: centred on (x, z), turned so the view (yaw) points up. extra: { pin: { x, z }, route }. */
+  function drawMini(cv, x, z, yaw, places = [], found = new Set(), extra = {}) {
     const g = cv.getContext('2d'), W = cv.width, R = W / 2, k = R / (MINI_RADIUS_M * proj.scale);
     g.clearRect(0, 0, W, W);
     g.save();
@@ -89,7 +103,14 @@ export function installMinimap({ data, quality = 'high', highlight = new Set(), 
       const [pu, pv] = proj.toMap(p.x, p.z);
       g.beginPath(); g.arc(pu - u, pv - v, 3.2 / k, 0, Math.PI * 2); g.fillStyle = COL.found; g.fill();
     }
+    drawRoute(g, extra.route, (px, pz) => { const [a, b] = proj.toMap(px, pz); return [a - u, b - v]; }, 4 / k);
     g.restore();
+    if (extra.pin) { // the pin, upright, on the map if it is within reach, else at the rim pointing its way
+      const [pu, pv] = proj.toMap(extra.pin.x, extra.pin.z), dx = (pu - u) * k, dy = (pv - v) * k;
+      const c = Math.cos(headingUp(yaw)), s2 = Math.sin(headingUp(yaw)), rx = dx * c - dy * s2, ry = dx * s2 + dy * c, rr = Math.hypot(rx, ry), lim = R * 0.84;
+      const f = rr > lim ? lim / rr : 1;
+      drawPin(g, R + rx * f, R + ry * f, R * 0.075);
+    }
     g.save(); g.translate(R, R); arrow(g, R * 0.13); g.restore();                                 // you, facing up
     g.beginPath(); g.arc(R, R, R - 1.5, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = 'rgb(43 38 34 / .55)'; g.stroke();
     const nx = R + Math.sin(yaw) * (R - R * 0.14), ny = R - Math.cos(yaw) * (R - R * 0.14);   // north on the rim
@@ -99,7 +120,7 @@ export function installMinimap({ data, quality = 'high', highlight = new Set(), 
   }
 
   /** The whole campus, north up, fitted to the canvas; places found are named, the rest marked. */
-  function drawBig(cv, x, z, yaw, places = [], found = new Set()) {
+  function drawBig(cv, x, z, yaw, places = [], found = new Set(), extra = {}) {
     const g = cv.getContext('2d'), W = cv.width, H = cv.height;
     const k = Math.min(W / proj.w, H / proj.h), ox = (W - proj.w * k) / 2, oy = (H - proj.h * k) / 2;
     const at = (px, pz) => { const [u, v] = proj.toMap(px, pz); return [ox + u * k, oy + v * k]; };
@@ -115,6 +136,16 @@ export function installMinimap({ data, quality = 'high', highlight = new Set(), 
       g.font = `600 ${Math.round(11 * dpr)}px Inter, system-ui, sans-serif`;
       g.lineWidth = 3 * dpr; g.strokeStyle = 'rgb(255 255 255 / .85)'; g.strokeText(p.short || p.name, u, v + 5 * dpr);
       g.fillStyle = COL.found; g.fillText(p.short || p.name, u, v + 5 * dpr);
+    }
+    drawRoute(g, extra.route, at, 3.5 * dpr);
+    if (extra.pin) {
+      const [pu, pv] = at(extra.pin.x, extra.pin.z);
+      drawPin(g, pu, pv, 8 * dpr);
+      if (extra.pin.label) {
+        g.font = `700 ${Math.round(12 * dpr)}px Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
+        g.lineWidth = 3 * dpr; g.strokeStyle = 'rgb(255 255 255 / .9)'; g.strokeText(extra.pin.label, pu, pv - 20 * dpr);
+        g.fillStyle = '#7a4a08'; g.fillText(extra.pin.label, pu, pv - 20 * dpr);
+      }
     }
     const [u, v] = at(x, z);
     g.beginPath(); g.arc(u, v, 16 * dpr, 0, Math.PI * 2); g.fillStyle = 'rgb(164 80 47 / .18)'; g.fill();

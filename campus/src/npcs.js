@@ -47,7 +47,7 @@ const LAYOUTS = {
       { name: 'Vikram', at: [2.2, -5.1], face: [4, -5.1], pose: 'sit', say: 'Been here since morning. One more chapter.' },
       { name: 'Fatima', f: 1, at: [2.2, -3.9], face: [4, -3.9], pose: 'sitTalk', say: 'Press B and you will see every place you have found.' },
       { name: 'Joseph', at: [2.2, 4.5], face: [4, 4.5], pose: 'sit', say: 'Shh, people are studying inside.' },
-      { name: 'Divya', f: 1, at: [4.4, 0.2], face: [4.4, 1.4], pose: 'talk', say: 'Buffalo Lake is lovely in the evening. Take a cycle, it is a long walk.' },
+      { name: 'Divya', f: 1, at: [4.4, 0.2], face: [4.4, 1.4], pose: 'talk', tip: 'buffalo_lake', say: 'Buffalo Lake is lovely in the evening. Take a cycle, it is a long walk.' },
       { name: 'Sameer', at: [4.4, 1.4], face: [4.4, 0.2], pose: 'talk', say: 'I am saving the IGM steps for the exam week crowd.' },
       { name: 'Lakshmi', f: 1, at: [1.5, -8], to: [1.5, 9], pose: 'walk', say: 'Late for class again!' },
     ],
@@ -58,7 +58,7 @@ const LAYOUTS = {
     booth: [1.8, 5],
     chairs: true,
     people: [
-      { name: 'Security', outfit: { shirt: '#2f4170', trousers: '#262a33', shoes: '#1d1a17' }, at: [0.4, 2.6], face: [-3, 2.6], pose: 'stand', say: 'Welcome to campus! Press M for the map if you lose your way.' },
+      { name: 'Security', outfit: { shirt: '#2f4170', trousers: '#262a33', shoes: '#1d1a17' }, at: [0.4, 2.6], face: [-3, 2.6], pose: 'stand', tip: 'admin', say: 'Welcome to campus! Press M for the map if you lose your way.' },
       { name: 'Security', outfit: { shirt: '#2f4170', trousers: '#262a33', shoes: '#1d1a17' }, at: [1.6, 8], face: [-3, 8], pose: 'sit', say: 'Walking or cycling? There is a bike stand just inside the gate.' },
     ],
   },
@@ -79,7 +79,7 @@ const LAYOUTS = {
 export const SPOTS = [
   { place: 'sukoon_canteen', kind: 'canteen' },
   { place: 'ugc_nrc_canteen', kind: 'canteen' },
-  { place: 'igm_library', kind: 'library' },
+  { place: 'igm_library', kind: 'library', toward: [0, -1] }, // on the lawn in front of the entrance (north)
   { marker: 'main_gate', kind: 'gate', place: 'main_gate' },
   { place: 'lecture_hall_complex', kind: 'lhc' },
 ];
@@ -107,16 +107,21 @@ export function spotFrames(data, { blocked = () => false } = {}) {
     const p = data.places.find(q => q.key === s.place);
     if (!p || !p.ring) return null;
     const ring = toPts(p.ring);
-    // the nearest road or path to the building's centre
+    // toward the nearest road or path from the building's centre (or the side given: a library's entrance)
     let best = null;
     for (const pts of paths) for (let i = 1; i < pts.length; i++) { const c = closest(p.x, p.z, ...pts[i - 1], ...pts[i]); if (!best || c[2] < best[2]) best = c; }
-    const dx = best[0] - p.x, dz = best[1] - p.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
-    // from the centre out to the building's edge, then on until the whole layout's ground is clear
-    let d = 0; while (d < L && inside([ring], p.x + ux * d, p.z + uz * d)) d += 0.5;
+    const dx = s.toward ? s.toward[0] * 100 : best[0] - p.x, dz = s.toward ? s.toward[1] * 100 : best[1] - p.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+    // from the building's edge that way (for a given side, the middle of its furthest part: the entrance block), out
+    // until the whole layout's ground is clear
+    let ox = p.x, oz = p.z, d = 0;
+    if (s.toward) {
+      const tip = ring.reduce((b, q) => (q[0] * ux + q[1] * uz > b[0] * ux + b[1] * uz ? q : b)), at = ring.filter(q => (tip[0] - q[0]) * ux + (tip[1] - q[1]) * uz < 1.5);
+      ox = at.reduce((n, q) => n + q[0], 0) / at.length; oz = at.reduce((n, q) => n + q[1], 0) / at.length;
+    } else while (d < L && inside([ring], p.x + ux * d, p.z + uz * d)) d += 0.5;
     const ok = (x, z) => !inside([ring], x, z) && !blocked(x, z);
     const v = [-uz, ux];
     for (let out = 1.5; out < 12; out += 0.5) {
-      const x = p.x + ux * (d + out), z = p.z + uz * (d + out);
+      const x = ox + ux * (d + out), z = oz + uz * (d + out);
       const corners = [[-1, -6], [-1, 6], [5, -6], [5, 6], [2, 0], [5, 0]].map(([a, b]) => [x + ux * a + v[0] * b, z + uz * a + v[1] * b]);
       if (corners.every(c => ok(...c))) return { ...s, x, z, u: [ux, uz], v };
     }
@@ -176,7 +181,8 @@ function props(layout, frame, heightAt) {
   return parts;
 }
 
-export function installNpcs({ data, heightAt, blocked, ui = null, quality = 'high' }) {
+// onSay(person | null): who is talking to the player now (main.js adds their tip); without it, ui.say shows the line
+export function installNpcs({ data, heightAt, blocked, ui = null, quality = 'high', onSay = null }) {
   const group = new THREE.Group(); group.name = 'npcs';
   const frames = spotFrames(data, { blocked });
   const far = palette.npcFar ?? (quality === 'low' ? 60 : 90);
@@ -282,7 +288,7 @@ export function installNpcs({ data, heightAt, blocked, ui = null, quality = 'hig
     }
     // the nearest person says their line while the player stands close, on foot
     const who = playing && onFoot && near && nd < TALK ? near : null;
-    if (who !== saying) { saying = who; ui?.say?.(who ? who.p.name : null, who ? who.p.say : ''); }
+    if (who !== saying) { saying = who; if (onSay) onSay(who?.p || null); else ui?.say?.(who ? who.p.name : null, who ? who.p.say : ''); }
   }
 
   // the ground each group uses (u -1.5..6, v -10..10 in its frame): plants and rocks keep off it
