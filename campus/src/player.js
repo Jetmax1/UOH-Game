@@ -34,7 +34,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
 
   // character: avatar.js (a simple figure, and the bicycle they can ride) until person.js's model has loaded and
   // setAvatar() swaps it in
-  const mat = solidMaterial();
+  const mat = solidMaterial({ shade: 'root' });
   let avatar = buildAvatar(mat);
   const rig = new THREE.Group(); rig.add(avatar.root);
 

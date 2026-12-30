@@ -14,6 +14,7 @@ import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometr
 import { palette, solidMaterial } from './look.js';
 import { part } from './trees.js';
 import { toPts, inside, rng, Grid } from './geom.js';
+import { poissonTile, eachPoint } from './poisson.js';
 
 const CELL = 250;
 const SMALL = 1.3;       // boulders smaller than this (largest radius, m) count as small and are only drawn near
@@ -205,23 +206,23 @@ export function buildRocks(data, heightAt, buildings, ground, { cliffs = [], lak
     }
   }
 
-  // scrub in the open: a sparse clustered scatter over the campus, denser where it is rocky
-  const sstep = palette.scrubStep ?? 16;
+  // scrub in the open: Poisson-disc over the campus (poisson.js), closer where it is rocky, none in the bare patches
+  const [near0, open0] = palette.scrubSpacing ?? [8, 26], scrubTile = poissonTile({ size: 320, rMin: near0, rMax: 60, seed: 19 });
   for (const rings of campus) {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const [x, z] of rings[0]) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
-    for (let gx = x0; gx < x1; gx += sstep) for (let gz = z0; gz < z1; gz += sstep) {
-      const x = gx + r() * sstep, z = gz + r() * sstep;
-      if (rocky(x, z) * 0.8 + Math.sin(x / 23 + ph[1]) * Math.sin(z / 19 + ph[2]) * 0.3 + r() * 0.4 < (palette.scrubKeep ?? 0.25)) continue;
-      if (!inside(rings, x, z) || !clear(x, z, 1.5) || occupied(x, z, 1.15)) continue;
+    eachPoint(scrubTile, x0, z0, x1, z1, (x, z, room) => {
+      const k = rocky(x, z) * 0.8 + Math.sin(x / 23 + ph[1]) * Math.sin(z / 19 + ph[2]) * 0.3;
+      if (room < open0 + (near0 - open0) * Math.min(1, Math.max(0, (k + 0.25) / 0.6))) return;
+      if (!inside(rings, x, z) || !clear(x, z, 1.5) || occupied(x, z, 1.15)) return;
       bushes.push([x, z]);
-    }
+    });
   }
 
   // ---- meshes: per 250 m cell, one InstancedMesh per kind. Big boulders have two levels of detail that share one
   // set of instances; small boulders and scrub are only drawn near (most of the count, little of the view).
   const far = [boulder(1, 1), boulder(2, 1), boulder(3, 1)], bush = scrub();
-  const material = solidMaterial({ far: ROCK_FAR }), smallMat = solidMaterial({ far: SMALL_FAR }), scrubMat = solidMaterial({ far: SCRUB_FAR });
+  const material = solidMaterial({ far: ROCK_FAR }), smallMat = solidMaterial({ far: SMALL_FAR }), scrubMat = solidMaterial({ far: SCRUB_FAR, near: 0, shade: 1.8 }); // near: set by nature.js, whose model bushes replace the scrub close up
   const group = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   const col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
   const pale = ['#d8d4ca', '#cdc8bd', '#e1ddd4', '#c6c0b3'].map(c => new THREE.Color(c)); // weathered, sun-bleached granite by the water
@@ -230,7 +231,8 @@ export function buildRocks(data, heightAt, buildings, ground, { cliffs = [], lak
   // kinds: 0-2 big boulders (by shape), 3-5 small boulders, 6 scrub
   const cellOf = (x, z) => { const k = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`; if (!cells.has(k)) cells.set(k, [[], [], [], [], [], [], []]); return cells.get(k); };
   boulders.forEach(b => cellOf(b.x, b.z)[b.shape + (Math.max(b.rx, b.rz) < SMALL ? 3 : 0)].push(b));
-  for (const [x, z] of bushes) cellOf(x, z)[6].push({ x, z });
+  const scrubs = bushes.map(([x, z]) => ({ x, z }));
+  for (const b of scrubs) cellOf(b.x, b.z)[6].push(b);
   let triangles = 0;
   const lods = [];
   for (const lists of cells.values()) lists.forEach((list, kind) => {
@@ -244,7 +246,8 @@ export function buildRocks(data, heightAt, buildings, ground, { cliffs = [], lak
         col.copy((b.pale ? pale : granite)[Math.floor(r() * (b.pale ? pale : granite).length)]).offsetHSL((r() - 0.5) * 0.02, (r() - 0.5) * 0.04, (r() - 0.5) * 0.06);
       } else {
         const s = 0.6 + r() * 0.9;
-        q.setFromAxisAngle(up, r() * Math.PI * 2);
+        b.s = s; b.a = r() * Math.PI * 2; // nature.js puts the model bush here with the same size and turn
+        q.setFromAxisAngle(up, b.a);
         m4.compose(v.set(b.x, heightAt(b.x, b.z) - 0.1, b.z), q, sc.set(s, s * (0.7 + r() * 0.5), s));
         col.copy(scrubCols[Math.floor(r() * scrubCols.length)]).offsetHSL((r() - 0.5) * 0.03, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
       }
@@ -270,5 +273,5 @@ export function buildRocks(data, heightAt, buildings, ground, { cliffs = [], lak
     }
   };
 
-  return { group, update, surfaceAt, occupied, boulders, lookouts, stats: { boulders: boulders.length, scrub: bushes.length, drawCalls: group.children.length, triangles } };
+  return { group, update, surfaceAt, occupied, boulders, lookouts, scrubs, scrubMaterial: scrubMat, stats: { boulders: boulders.length, scrub: bushes.length, drawCalls: group.children.length, triangles } };
 }

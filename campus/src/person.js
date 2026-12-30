@@ -15,7 +15,7 @@
 //   out, every frame after the mixer.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { U, LIGHT, FOG, palette } from './look.js';
+import { U, LIGHT, SHADE, FOG, palette } from './look.js';
 import { buildBike, BIKE, buildScooter, SCOOTER } from './avatar.js';
 
 const BASE = 'models/character/';
@@ -37,7 +37,8 @@ export function personMaterial(map, { alphaTest = 0, clothes = false, tint = nul
       #include <common>
       #include <skinning_pars_vertex>
       attribute float aRegion;
-      varying vec2 vUv; varying vec3 vN, vWorld; varying float vRegion;
+      varying vec2 vUv; varying vec3 vN, vWorld; varying float vRegion, vShade;
+      ${SHADE}
       void main() {
         #include <skinbase_vertex>
         #include <beginnormal_vertex>
@@ -46,12 +47,13 @@ export function personMaterial(map, { alphaTest = 0, clothes = false, tint = nul
         #include <skinning_vertex>
         vUv = uv; vRegion = aRegion;
         vec4 wp = modelMatrix * vec4(transformed, 1.0); vWorld = wp.xyz;
+        vShade = shade(modelMatrix[3].xyz + vec3(0.0, 1.0, 0.0), vec3(0.0)); // in or out of the shade as a whole: no self-shadow
         vN = normalize(mat3(modelMatrix) * objectNormal);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
-    fragmentShader: /* glsl */`${LIGHT}${FOG}
+    fragmentShader: /* glsl */`${LIGHT}${SHADE}${FOG}
       uniform sampler2D map; uniform float uAlphaTest, uClothes, uTinted; uniform vec3 uShirt, uPants, uShoes, uTint;
-      varying vec2 vUv; varying vec3 vN, vWorld; varying float vRegion;
+      varying vec2 vUv; varying vec3 vN, vWorld; varying float vRegion, vShade;
       void main() {
         vec4 t = texture2D(map, vUv);
         if (t.a < uAlphaTest) discard;
@@ -61,7 +63,7 @@ export function personMaterial(map, { alphaTest = 0, clothes = false, tint = nul
           float r = floor(vRegion + 0.5), fold = 0.9 + 0.25 * clamp(dot(t.rgb, vec3(0.33)) * 3.0 - 0.5, -0.5, 0.5);
           if (r == 1.0) col = uShirt * fold; else if (r == 2.0) col = uPants * fold; else if (r == 3.0) col = uShoes;
         }
-        gl_FragColor = vec4(fog(twoTone(col, normalize(vN), 1.0), vWorld), 1.0);
+        gl_FragColor = vec4(fog(twoTone(col, normalize(vN), vShade), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });

@@ -119,11 +119,13 @@ test('the modelled person and the close-up greenery load, and About credits them
   const r = await page.evaluate(async () => {
     const t = window.toolkit, person = await t.personReady, nature = await t.natureReady;
     t.go(560, -760); t.step(3); // by the Main Gate road: trees, grass and bushes all near
-    const N = t.layers().nature, drawn = N.children.reduce((a, m) => a + m.count, 0);
-    return { person, nature, isPerson: !!t.player.avatar.person, drawn, simpleNear: t.layers().trees.children[0].material.uniforms.uNear.value };
+    t.step(30); // the ground layer is planted a few cells a frame
+    const drawn = t.nature.drawn - t.nature.foliage.drawn, ground = t.nature.foliage.drawn;
+    return { person, nature, isPerson: !!t.player.avatar.person, drawn, ground, simpleNear: t.layers().trees.children[0].material.uniforms.uNear.value };
   });
   expect(r.person).toBe(true); expect(r.isPerson).toBe(true);
   expect(r.nature).toBe(true); expect(r.drawn).toBeGreaterThan(50);
+  expect(r.ground).toBeGreaterThan(100); // grass and undergrowth on the open ground (foliage.js)
   expect(r.simpleNear).toBeGreaterThan(0); // the simple trees hand over to the models near the player
   expect(errors).toEqual([]);
   await page.keyboard.press('Escape');

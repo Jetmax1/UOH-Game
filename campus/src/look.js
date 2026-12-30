@@ -9,7 +9,7 @@ import * as THREE from 'three';
 
 // Lighter settings for phones (main.js applies them when the device is touch-first or ?quality=low). Draw distances
 // only: what is near the player looks the same everywhere.
-export const LOW = { pavementFar: 160, treeFar: 650, treeLod: 150, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048, modelTreeNear: 50, coverFar: 40, bushFar: 80, signAtlasScale: 0.5,
+export const LOW = { pavementFar: 160, treeFar: 650, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048, modelTreeNear: 50, coverFar: 40, bushFar: 80, foliageFull: 7, foliageThin: 17, signAtlasScale: 0.5,
   fog: [0.0003, 0.00005, 1 / 40, 0.85] }; // trees stop at 650 m on phones: a little more haze
 
 export const palette = {
@@ -47,19 +47,20 @@ export const palette = {
   lawn: '#86a04f', lawnWidth: 7, lawnMinArea: 150, shore: '#7c9850', shoreWidth: 9,
   // big soft patches painted over the ground: laterite showing through, dry grass
   groundPatches: ['rgba(152, 80, 48, 0.20)', 'rgba(150, 82, 52, 0.14)', 'rgba(104, 118, 58, 0.14)', 'rgba(196, 176, 130, 0.10)'],
-  // trees: neem, rain tree, cluster fig. Crowns pick one of these, then jitter hue and value per tree
-  crowns: ['#5f7b3e', '#6f8946', '#7b9350'], conifer: '#4f6a3a', trunk: '#5c3b2b',
+  // (each kind of tree has its own greens and bark: species.js; crowns colours the bushes round the lawns)
+  crowns: ['#5f7b3e', '#6f8946', '#7b9350'],
   // UoH (polish): flowering crowns (gulmohar, amaltas, jacaranda, pink tabebuia), mostly along the avenues
-  blooms: ['#c9532f', '#d6ad38', '#9479b4', '#d77a96'], bloomShare: 0.16, avenueStep: 15,
+  blooms: ['#c9532f', '#d6ad38', '#9479b4', '#d77a96'], avenueStep: 15,
   lampStep: 36, lampFar: 320,
   // UoH (greenery, nature.js): model trees within this distance, then trees.js's simple ones; ground cover nearer still
-  modelTreeNear: 90, coverFar: 70, bushFar: 140,
+  modelTreeNear: 55, coverFar: 58, bushFar: 100,
   // granite tors and scrub (rocks.js): boulder colours (one per boulder, then jittered), scrub colours, placement
   granite: ['#a69d93', '#b0a497', '#9d9890', '#8f8a80'], scrub: ['#6e6f3f', '#7a7446', '#5f6a3a', '#857a52'],
-  rockStep: 45, rockKeep: 0.3, rockReliefWeight: 0.06, scrubStep: 16, scrubKeep: 0.25,
+  rockStep: 45, rockKeep: 0.3, rockReliefWeight: 0.06, scrubSpacing: [8, 26],
   rockNear: 160, rockFar: 1000, smallRockFar: 320, scrubFar: 260, // draw distances (m); see docs/style-guide.md, Cost
-  campusTreeStep: 13, campusTreeKeep: -0.1, // greenery: about twice as many as the polish pass (24, 0.0); UoH is mostly tree cover // sparse trees over the whole campus (OSM maps hardly any): grid step (m), threshold
-  treeFar: 750, treeLod: 220,                           // draw trees out to this distance (m); the toolkit's 1600 suits a 1-2 km map
+  treeSpacing: [6.2, 19], // trees over the whole campus (OSM maps hardly any): metres between trunks in a grove, in a clearing
+  foliageFull: 15, foliageThin: 28, // the ground layer: every plant within `full` m, then thinning over about `thin` m more
+  treeFar: 750,                                        // draw trees out to this distance (m); the toolkit's 1600 suits a 1-2 km map
   // the player (identity is step 5 of the plan)
   body: '#f0ebe2', accent: '#2f5d8a',
   shirt: '#2f7d78', trousers: '#36435c', shoes: '#efe9df', hair: '#2a1d16', // the player's clothes and hair (avatar.js, person.js)
@@ -86,11 +87,17 @@ export const U = {
   uBounce: { value: v3(palette.bounce) }, uHorizon: { value: lin(palette.horizon) }, uHorizonSun: { value: lin(palette.horizonSun) },
   uFog: { value: new THREE.Vector4(...palette.fog) }, uFogDesat: { value: palette.fogDesat },
   uSkyTop: { value: lin(palette.skyTop) }, uSkyMid: { value: lin(palette.skyMid) }, uSunColor: { value: lin(palette.sun) },
+  // cast shadows (shadows.js fills these in): maps and matrices for near, far and moving things; how far each reaches
+  uShOn: { value: 0 }, uShN: { value: null }, uShF: { value: null }, uShA: { value: null },
+  uShMN: { value: new THREE.Matrix4() }, uShMF: { value: new THREE.Matrix4() }, uShMA: { value: new THREE.Matrix4() },
+  uShFocus: { value: new THREE.Vector2() }, uShReach: { value: new THREE.Vector2(1, 2) },
+  // wind: the direction it blows to (x, z), its strength (0 = still) and the time (main.js advances it)
+  uWind: { value: new THREE.Vector4(0.83, 0.56, 1, 0) },
 };
 
 // Two-tone lighting. One sun; each fragment is lit or in shade with a tight terminator. Shade multiplies the
 // surface's own colour (it keeps its hue: red stays red, grass stays green) and never gets brighter than ~60% of lit.
-// There are no shadow maps in the starter; `shadow` is there so you can plug one in (0 = in cast shadow, 1 = lit).
+// `shadow` is the cast shadow (0 = in shadow, 1 = lit): sunlight() below.
 export const LIGHT = /* glsl */`
 uniform vec3 uSunDir, uSunTint, uShadeMul, uBounce;
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -106,6 +113,99 @@ vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
   sun *= mix(1.0, mix(0.82, 1.0, clamp(ndl, 0.0, 1.0)), wall); // two sunlit faces of a box still differ
   return mix(shade, sun, lit);
 }`;
+
+// Cast shadows (UoH, shadows.js). shade(p, n): sunlight on a surface from everything that stands still; sunlight(p, n)
+// adds the people and animals. 1 = lit, 0 = in shadow; both fade to lit at the end of their reach. n lifts the point
+// off its own surface, so that a wall does not shadow itself.
+export const SHADE = /* glsl */`
+uniform highp sampler2DShadow uShN, uShF, uShA; uniform mat4 uShMN, uShMF, uShMA; uniform vec2 uShFocus, uShReach; uniform float uShOn;
+bool within(vec3 c) { return all(lessThan(abs(c - 0.5), vec3(0.495))); }
+float soft(highp sampler2DShadow m, vec3 c, float t) { // 4 looks round the point, each already blended by the card
+  return 0.25 * (texture(m, c + vec3(-0.4, -0.95, 0.0) * t) + texture(m, c + vec3(0.95, -0.4, 0.0) * t) + texture(m, c + vec3(0.4, 0.95, 0.0) * t) + texture(m, c + vec3(-0.95, 0.4, 0.0) * t));
+}
+float shade(vec3 p, vec3 n) {
+  float d = distance(p.xz, uShFocus);
+  if (uShOn < 0.5 || d > uShReach.y) return 1.0;
+  float s = 1.0, w = 1.0 - smoothstep(uShReach.x * 0.8, uShReach.x, d);
+  vec3 c = (uShMN * vec4(p + n * 0.07, 1.0)).xyz;
+  if (!within(c)) w = 0.0;
+  if (w < 1.0) {
+    vec3 f = (uShMF * vec4(p + n * 0.45, 1.0)).xyz;
+    if (within(f)) s = mix(texture(uShF, f), 1.0, smoothstep(uShReach.y * 0.75, uShReach.y, d));
+  }
+  return w > 0.0 ? mix(s, soft(uShN, c, 1.0 / float(textureSize(uShN, 0).x)), w) : s;
+}
+float sunlight(vec3 p, vec3 n) {
+  float s = shade(p, n);
+  vec3 a = (uShMA * vec4(p + n * 0.03, 1.0)).xyz;
+  if (uShOn > 0.5 && s > 0.0 && within(a)) s = min(s, mix(1.0, soft(uShA, a, 1.0 / float(textureSize(uShA, 0).x)), smoothstep(0.5, 0.42, distance(a.xy, vec2(0.5)))));
+  return s;
+}`;
+
+// Wind (UoH): gusts are broad waves that travel over the ground, so a whole field leans together and then the next.
+// off: the vertex relative to its plant's root (m). PLANTS lean from the root; TREES bend slowly, only near the top;
+// flutter (0 or 1) adds the small quick movement of leaves.
+export const WIND = /* glsl */`
+uniform vec4 uWind;
+float gustAt(vec2 p) {
+  float a = dot(p, uWind.xy), b = dot(p, vec2(-uWind.y, uWind.x)), t = uWind.w;
+  float w = 0.5 + 0.5 * sin(a * 0.13 - t * 1.25 + 1.7 * sin(b * 0.05 + t * 0.13));
+  return w * (0.3 + 0.7 * (0.5 + 0.5 * sin(a * 0.031 - t * 0.33 + b * 0.022)));
+}
+vec3 leaves(vec3 off, float g, float ph) { return 0.03 * uWind.z * (0.4 + g) * sin(uWind.w * vec3(3.1, 3.7, 2.7) + off.yzx * 2.7 + ph); }
+vec3 swayPlant(vec3 off, vec2 root, float g, float flutter) {
+  float h = max(off.y, 0.0), ph = dot(root, vec2(1.7, 2.3));
+  float lean = uWind.z * h * h / (h + 0.25) * (0.06 + 0.62 * g + 0.10 * sin(uWind.w * 2.7 + ph));
+  off.xz += uWind.xy * lean; off.y -= 0.3 * lean * min(1.0, lean / (h + 0.01));
+  return off + flutter * min(h * 2.0, 1.0) * leaves(off, g, ph);
+}
+vec3 swayTree(vec3 off, vec2 root, float g, float flutter) {
+  float k = max(off.y, 0.0) / 7.0, ph = dot(root, vec2(0.7, 1.3)); k *= min(k, 1.0);
+  off.xz += uWind.z * k * (uWind.xy * (0.05 + 0.26 * g) + 0.05 * vec2(sin(uWind.w * 1.3 + ph), cos(uWind.w * 1.1 + ph)));
+  return off + flutter * leaves(off, g, ph);
+}`;
+
+// How a plant or a crowd of small things is shaded and moved, for the two materials below.
+// wind: 'plant' | 'tree' | null, leafy: its leaves flutter too.
+// shade: 'pixel' (each pixel looks up its own shadow), 'root' (one look at the foot of the plant, for grass) or a number:
+// each vertex looks that many metres nearer the sun, so a crown is not blacked out by its own shadow yet still darkens
+// away from the sun and under its neighbours.
+const plantDefines = ({ wind = null, leafy = false, shade = 'pixel' }) => ({
+  ...(wind ? { [wind === 'tree' ? 'WIND_TREE' : 'WIND_PLANT']: 1, FLUTTER: leafy ? '1.0' : '0.0' } : {}),
+  ...(shade === 'pixel' ? {} : { VSHADE: 1, ...(shade === 'root' ? { AT_ROOT: 1 } : { TO_SUN: shade.toFixed(2) }) }),
+});
+const PLANT_VERTEX = /* glsl */`
+  uniform vec3 uSunDir;
+  ${SHADE}${WIND}
+  varying float vShade, vGust;`;
+const PLANT_MOVE = /* glsl */`
+  vec3 root = m[3].xyz; vGust = 0.0;
+  #if defined(WIND_TREE) || defined(WIND_PLANT)
+  vGust = gustAt(root.xz);
+  #endif
+  #ifdef VSHADE
+    #ifdef AT_ROOT
+    vShade = shade(root + vec3(0.0, 0.3, 0.0), vec3(0.0));
+    #else
+    vShade = shade(wp.xyz + uSunDir * TO_SUN, vec3(0.0));
+    #endif
+  #endif
+  #ifdef WIND_TREE
+  wp.xyz = root + swayTree(wp.xyz - root, root.xz, vGust, FLUTTER);
+  #endif
+  #ifdef WIND_PLANT
+  wp.xyz = root + swayPlant(wp.xyz - root, root.xz, vGust, FLUTTER);
+  #endif
+  vWorld = wp.xyz;`;
+const PLANT_FRAGMENT = /* glsl */`
+  varying float vShade, vGust;
+  float lightOn(vec3 n) {
+    #ifdef VSHADE
+    return vShade;
+    #else
+    return sunlight(vWorld, n);
+    #endif
+  }`;
 
 // Fog to the horizon colour: exponential distance fog plus analytic height fog, capped so far silhouettes survive.
 // The fog colour is the sky's horizon colour in the view direction, so terrain melts into the sky dome (sky.js).
@@ -133,13 +233,14 @@ vec3 fog(vec3 col, vec3 wp) {
 // UoH (greenery): solidMaterial({ near }) does the opposite inside `near` metres: it dissolves IN over the same band
 // where nature.js's model trees dissolve OUT, with the same dither, so each pixel shows exactly one of the two.
 // near starts at 0 (off) and is set once the models have loaded (material.uniforms.uNear).
-export function solidMaterial({ far = 0, near = null } = {}) {
+export function solidMaterial({ far = 0, near = null, ...plant } = {}) {
   return new THREE.ShaderMaterial({
     uniforms: { ...U, uFar: { value: far }, uNear: { value: near ?? 0 } },
-    defines: { ...(far ? { FADE: 1 } : {}), ...(near !== null ? { FADEIN: 1 } : {}) },
+    defines: { ...(far ? { FADE: 1 } : {}), ...(near !== null ? { FADEIN: 1 } : {}), ...plantDefines(plant) },
     vertexColors: true,
     vertexShader: /* glsl */`
       varying vec3 vCol, vN, vWorld;
+      ${PLANT_VERTEX}
       #ifdef USE_INSTANCING_COLOR
       attribute float aTint; // how much the per-instance colour applies (trees: crown 1, trunk 0)
       #endif
@@ -152,12 +253,14 @@ export function solidMaterial({ far = 0, near = null } = {}) {
         #ifdef USE_INSTANCING_COLOR
         vCol *= mix(vec3(1.0), instanceColor, aTint);
         #endif
-        vec4 wp = m * vec4(position, 1.0); vWorld = wp.xyz;
+        vec4 wp = m * vec4(position, 1.0);
+        ${PLANT_MOVE}
         vN = normalize(mat3(m) * normal);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
-    fragmentShader: /* glsl */`${LIGHT}${FOG}
+    fragmentShader: /* glsl */`${LIGHT}${SHADE}${FOG}
       varying vec3 vCol, vN, vWorld;
+      ${PLANT_FRAGMENT}
       uniform float uFar, uNear;
       void main() {
         float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -168,7 +271,11 @@ export function solidMaterial({ far = 0, near = null } = {}) {
         #ifdef FADEIN
         if (uNear > 0.0 && dither >= smoothstep(uNear * 0.9, uNear, distance(vWorld, cameraPosition))) discard;
         #endif
-        gl_FragColor = vec4(fog(twoTone(vCol, normalize(vN), 1.0), vWorld), 1.0);
+        vec3 n = normalize(vN), col = vCol;
+        #ifdef WIND_PLANT
+        col *= 0.96 + 0.16 * vGust; // grass pales as a gust lays it over
+        #endif
+        gl_FragColor = vec4(fog(twoTone(col, n, lightOn(n)), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });
@@ -177,13 +284,17 @@ export function solidMaterial({ far = 0, near = null } = {}) {
 // UoH (greenery): the material for the Quaternius nature models (nature.js): a base-colour texture (leaves, grass,
 // flowers; alpha-tested cut-outs) or a flat colour (bark), per-instance tint, two-tone light, fog, and a dissolve out
 // over the band before `far` metres (FADE, the mirror of solidMaterial's FADEIN). Shares one program per kind.
-export function natureMaterial({ map = null, color = '#ffffff', far = 0, alphaTest = 0.5, recolor = false } = {}) {
+export function natureMaterial({ map = null, color = '#ffffff', far = 0, alphaTest = 0.5, recolor = false, vcol = false, ...plant } = {}) {
   return new THREE.ShaderMaterial({
     uniforms: { ...U, map: { value: map }, uColor: { value: new THREE.Color(color) }, uFar: { value: far }, uAlphaTest: { value: alphaTest } },
-    defines: { ...(map ? { USE_TEX: 1 } : {}), ...(far ? { FADE: 1 } : {}), ...(recolor ? { RECOLOR: 1 } : {}) },
-    side: THREE.DoubleSide,
+    defines: { ...(map ? { USE_TEX: 1 } : {}), ...(far ? { FADE: 1 } : {}), ...(recolor ? { RECOLOR: 1 } : {}), ...(vcol ? { VCOL: 1 } : {}), ...plantDefines(plant) },
+    side: THREE.DoubleSide, vertexColors: vcol, // vcol (species.js): shade or colour per vertex; aTint: how much of the tree's own colour applies
     vertexShader: /* glsl */`
       varying vec2 vUv; varying vec3 vN, vWorld, vTint;
+      #ifdef VCOL
+      attribute float aTint;
+      #endif
+      ${PLANT_VERTEX}
       void main() {
         mat4 m = modelMatrix;
         #ifdef USE_INSTANCING
@@ -193,14 +304,19 @@ export function natureMaterial({ map = null, color = '#ffffff', far = 0, alphaTe
         #ifdef USE_INSTANCING_COLOR
         vTint = instanceColor;
         #endif
+        #ifdef VCOL
+        vTint = color * mix(vec3(1.0), vTint, aTint);
+        #endif
         vUv = uv;
-        vec4 wp = m * vec4(position, 1.0); vWorld = wp.xyz;
+        vec4 wp = m * vec4(position, 1.0);
+        ${PLANT_MOVE}
         vN = normalize(mat3(m) * normal);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
-    fragmentShader: /* glsl */`${LIGHT}${FOG}
+    fragmentShader: /* glsl */`${LIGHT}${SHADE}${FOG}
       uniform sampler2D map; uniform vec3 uColor; uniform float uFar, uAlphaTest;
       varying vec2 vUv; varying vec3 vN, vWorld, vTint;
+      ${PLANT_FRAGMENT}
       void main() {
         #ifdef FADE
         float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -216,8 +332,11 @@ export function natureMaterial({ map = null, color = '#ffffff', far = 0, alphaTe
         col *= t.rgb;
         #endif
         #endif
-        vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
-        gl_FragColor = vec4(fog(twoTone(col * vTint, n, 1.0), vWorld), 1.0);
+        vec3 n = normalize(vN);
+        #ifndef VCOL
+        if (!gl_FrontFacing) n = -n;
+        #endif
+        gl_FragColor = vec4(fog(twoTone(col * vTint, n, lightOn(n)), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });

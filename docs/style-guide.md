@@ -58,15 +58,16 @@ The campus is mostly not lawn. It is dry scrub on red-brown laterite with granit
 
 ## Trees
 
-Neem, rain trees and cluster figs: broad, dense, olive-green crowns on dark red-brown trunks. No conifers grow here, so the toolkit's pine is replaced by a tall, narrow broadleaf (ashoka and the like), about one tree in eight.
+Eleven common trees of the Deccan, each with its own habit, grown in code (`campus/src/species.js`): neem, rain tree, gulmohar, amaltas, banyan, peepal, ashoka, eucalyptus, wild date palm, babul and mango. No conifers grow here. Which kind stands where is the game's guess, not a survey: each road is mostly planted with one kind, eucalyptus comes in plantations, babul and palms on dry ground, and the wide trees only where they have room.
 
-**Trees are everywhere.** OpenStreetMap maps almost none of the campus's trees, and without them the map reads as desert. So the whole campus outline gets a sparse, clustered scatter (a 24 m jittered grid thinned by low-frequency noise into groves and clearings), kept off roads, water and buildings: about 24,000 trees. They are drawn out to 1 km (the toolkit's 1,600 m suits a 1–2 km map); fog covers the rest. Real tree positions, where someone maps them, always win over the scatter.
+Close to the player every tree is a full model (up to about 3,000 triangles). Beyond that it is a card with a picture of the same model from the right side (`campus/src/impostors.js`), lit by the same sun, so groves keep their true shapes in the distance.
+
+**Trees are everywhere.** OpenStreetMap maps almost none of the campus's trees, and without them the map reads as desert. So the whole campus outline is planted by Poisson-disc sampling (`campus/src/poisson.js`): trunks 6.2 m apart in the groves, opening to lone trees 19 m apart in the clearings, never closer than 4.5 m and never in rows, kept off roads, water and buildings: about 50,000 trees. The scrub is sampled the same way. Near the player the ground itself is planted (`campus/src/foliage.js`): ferns, leafy plants and clover under the trees, grass in lush and dry patches with bare earth between, bushes at grove edges, flowers in drifts. They are drawn out to 1 km (the toolkit's 1,600 m suits a 1–2 km map); fog covers the rest. Real tree positions, where someone maps them, always win over the scatter.
 
 | Role | Colour |
 |---|---|
-| Crowns (per tree, one of) | `#5f7b3e`, `#6f8946`, `#7b9350` |
-| Narrow tall trees | `#4f6a3a` |
-| Trunks | `#5c3b2b` |
+| Crowns and bark | two or three greens and a bark colour for each kind: `KINDS` in `species.js` |
+| Blossom | `blooms` in `look.js`, on about half of the gulmohar and amaltas |
 
 ## Streets, lawns and colour (polish, 2026-12-15)
 
@@ -168,6 +169,12 @@ A clear winter morning, the default time of day. At 17.5° N in December the sun
 | Fog | distance 0.00012, height 0.00005, falloff 1/40 m, max 0.85; desaturation 0.12 |
 
 The fog is lighter than the toolkit's default because the map is about 5 km across, not 1–2 km. There should still be a soft haze by the far edge: Hyderabad's winter air is dusty.
+
+### Shadows and wind
+
+Everything casts a shadow from the one fixed sun (`campus/src/shadows.js`): trees with gaps in their crowns, so the shade beneath is dappled; buildings, walls, rocks and lamps; and the player, other people and the peacocks. Shadows are sharp near the player and fade out by 245 m (145 m on phones). Shade is never darker than about 60% of the lit colour.
+
+A light breeze blows toward the south-east in broad gusts that cross the ground (`WIND` in `campus/src/look.js`): grass leans and pales, leaves flutter, treetops sway a little. It is gentler for people who ask their device for reduced motion.
 
 ## Cost
 

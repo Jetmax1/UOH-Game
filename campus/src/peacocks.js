@@ -135,7 +135,7 @@ function fan() {
  * free(x, z): open ground inside the campus. groundAt(x, z): the height to stand on. audio: audio.js (optional).
  */
 export function buildPeacocks({ free, groundAt, audio = null, count = 24, far = 150, rand = Math.random }) {
-  const material = solidMaterial({ far });
+  const material = solidMaterial({ far, shade: 'root' });
   const kinds = {
     maleBody: maleBody(), maleHead: headParts({ neck: '#1f5fc0', head: '#1d4f9c', face: '#f2efe6' }),
     train: train(), fan: fan(),

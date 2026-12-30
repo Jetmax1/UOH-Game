@@ -1,22 +1,22 @@
 // nature.js: the campus's greenery up close (UoH), with Quaternius' CC0 "Stylized Nature MegaKit" models
 // (slimmed into campus/public/models/nature/ by tools/assets/prepare-models.mjs).
 //
-// - Model trees: every tree trees.js placed gets a detailed model near the player (palette.modelTreeNear), the same
-//   size and turn as its simple stand-in. The two cross-dissolve with the same dither over one band (natureMaterial's
-//   FADE out, solidMaterial's FADEIN in), so each pixel shows exactly one of them: no pop, no doubled tree. Leaves are
-//   recoloured with the tree's own crown colour (or its blossom), so near and far trees match.
-// - Ground cover, near the player only: grass tufts on the lawns round the buildings, flowers here and there in them,
-//   low plants along building walls, and bushes in a broken ring at the lawns' edge.
+// - Model trees: every tree trees.js placed gets its full model (species.js) near the player (palette.modelTreeNear),
+//   the same size and turn as its far picture (impostors.js). The two
+//   cross-dissolve with the same dither over one band, so each pixel shows exactly one of them: no pop, no doubled tree.
+// - Round the buildings: low plants along the walls and bushes in a broken ring at the lawns' edge.
+// - The scrub (rocks.js) up close: a leafy model bush in place of each faceted one, by the same dissolve.
+// - The ground layer everywhere else (foliage.js): grass, undergrowth beneath the trees, flowers, near the player only.
 // - UoH (lake shores): reeds standing in the shallows, pebbles and the odd rock at the water's edge, ferns and clover
 //   on the bank, now and then a dead tree (positions from water.js's lakes; placed by the game, not surveyed).
 // Everything is drawn from pools (one InstancedMesh per model part) holding only what is near the camera.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { palette, natureMaterial } from './look.js';
-import { toPts, inside, area, rng } from './geom.js';
+import { palette, natureMaterial, solidMaterial } from './look.js';
+import { toPts, inside, area, rng, closest, Grid } from './geom.js';
+import { buildFoliage, tuftGeometry } from './foliage.js';
 
 const BASE = 'models/nature/';
-const TREE_H = [6.8, 7.6]; // heights of trees.js's two simple prototypes (broadleaf, slim): the models match them
 
 async function loadParts(loader, name) {
   const g = await loader.loadAsync(BASE + name + '.gltf'), parts = [];
@@ -113,10 +113,10 @@ export function shoreCover({ lakes, heightAt, free, r, avoid = () => false }) {
   return out;
 }
 
-export async function loadNature({ data, heightAt, buildings, trees, free, lakes = null, avoid = () => false }) {
+export async function loadNature({ data, heightAt, buildings, trees, free, lakes = null, avoid = () => false, rocks = null, open = free, treeTextures }) {
   const loader = new GLTFLoader(), r = rng(91);
   // the lighter models only (3.2-4.1k triangles a tree): the heavier ones cost too much for the number drawn
-  const names = [...new Set(['CommonTree_3', 'CommonTree_4', 'CommonTree_5', 'Bush_Common', 'Bush_Common_Flowers', 'Grass_Common_Short', 'Flower_3_Group', 'Plant_1', 'Plant_7',
+  const names = [...new Set(['Bush_Common', 'Bush_Common_Flowers', 'Grass_Common_Short', 'Flower_3_Group', 'Plant_1', 'Plant_7', 'Grass_Wispy_Tall', 'Fern_1', 'Clover_1',
     ...(lakes?.lakes.length ? SHORE : [])])];
   const M = Object.fromEntries(await Promise.all(names.map(async n => [n, await loadParts(loader, n)])));
   const near = palette.modelTreeNear ?? 150, group = new THREE.Group(), pools = [];
@@ -125,38 +125,30 @@ export async function loadNature({ data, heightAt, buildings, trees, free, lakes
   // one material per kind of surface, shared by every instance (and so one shader program each)
   const mats = new Map();
   const mat = (key, opts) => { if (!mats.has(key)) mats.set(key, natureMaterial(opts)); return mats.get(key); };
-  const trunk = new THREE.Color(palette.trunk), white = new THREE.Color(1, 1, 1);
-  const isBark = p => !p.map || /bark/i.test(p.name);
+  const white = new THREE.Color(1, 1, 1);
   // recoloured leaves: the texture's light and shade under the instance's own colour (its crown or blossom colour)
-  const leafMat = (p, far) => mat(`leaf:${p.map?.uuid}:${far}`, { map: p.map, color: '#ffffff', far, alphaTest: 0.45, recolor: true });
+  // (how: 'plant' leans from the root in the wind, 'tree' sways from the top, 'bush' only flutters; see look.js)
+  const HOW = { plant: { wind: 'plant', leafy: true, shade: 'root' }, tree: { wind: 'tree', leafy: true, shade: 5 }, bush: { wind: 'tree', leafy: true, shade: 1.8 } };
+  const leafMat = (p, far, how = 'plant') => mat(`leaf:${p.map?.uuid}:${far}:${how}`, { map: p.map, color: '#ffffff', far, alphaTest: 0.45, recolor: true, ...HOW[how] });
   for (const m of Object.values(M)) for (const p of m.parts) if (p.map) p.map.colorSpace = THREE.SRGBColorSpace;
 
-  // ---- model trees, at trees.js's own points
-  const crowns = palette.crowns.map(c => new THREE.Color(c)), blooms = (palette.blooms || []).map(c => new THREE.Color(c)), slimCol = new THREE.Color(palette.conifer);
-  const broad = ['CommonTree_4', 'CommonTree_5'];
-  const byModel = new Map();
-  trees.points.forEach((p, i) => {
-    const [x, z, kind, bloom, s = 1, a = 0] = p, name = kind ? 'CommonTree_3' : broad[i % broad.length], m = M[name];
-    const k = (TREE_H[kind] / m.height) * s;
-    // leaves take the crown colour scaled so the (bright) texture lands near it; blossom trees take their blossom
-    const c = kind ? slimCol : bloom && blooms.length ? blooms[i % blooms.length] : crowns[i % crowns.length];
-    if (!byModel.has(name)) byModel.set(name, []);
-    byModel.get(name).push({ x, z, y: heightAt(x, z) - 0.15, s: k, a, c });
-  });
-  let draws = 0, treeCount = 0;
-  for (const [name, items] of byModel) {
-    treeCount += items.length;
-    draws += instance(group, M[name], items, {
-      far: near,
-      materialFor: p => isBark(p) ? mat(`bark:${near}`, { color: palette.trunk, far: near }) : leafMat(p, near),
-      colorFor: (p, it) => isBark(p) ? white : it.c,
+  // ---- model trees, at trees.js's own points: every kind of species.js, in the colour, size and turn of its far picture
+  let draws = 0; const treeCount = trees.points.length;
+  const byKind = trees.kinds.map(() => []);
+  trees.points.forEach((p, i) => byKind[p[2]].push({ x: p[0], z: p[1], y: heightAt(p[0], p[1]) - 0.12, s: p[4], a: p[5], c: trees.colors[i] }));
+  byKind.forEach((items, k) => {
+    const { bark, leaf } = trees.kinds[k];
+    draws += instance(group, { parts: [{ geo: bark, bark: true }, { geo: leaf }] }, items, {
+      far: near, colorFor: (p, it) => it.c,
+      materialFor: p => (p.bark ? mat('tree bark', { map: treeTextures.bark, far: near, alphaTest: 0, vcol: true, wind: 'tree', shade: 6 })
+        : mat('tree leaves', { map: treeTextures.leaves, far: near, alphaTest: 0.4, vcol: true, wind: 'tree', leafy: true, shade: 6 })),
     });
-  }
+  });
   trees.material.uniforms.uNear.value = near; // the simple trees now dissolve in only beyond the models
 
   // ---- ground cover around the buildings' lawns
-  const lawnCol = new THREE.Color(palette.lawn), bushCols = [...(palette.crowns || []), ...(palette.scrub || [])].map(c => new THREE.Color(c));
-  const grass = [], flowers = [], plants = [], bushes = [];
+  const bushCols = [...(palette.crowns || []), ...(palette.scrub || [])].map(c => new THREE.Color(c));
+  const plants = [], bushes = [], lawns = new Grid(16), LW = palette.lawnWidth ?? 7;
   const place = (list, x, z, s, extra = {}) => { if (free(x, z)) list.push({ x, z, y: heightAt(x, z) - 0.05, s, a: r() * Math.PI * 2, ...extra }); };
   for (const b of data.buildings) {
     const ring = toPts(b.rings[0]);
@@ -166,23 +158,50 @@ export async function loadNature({ data, heightAt, buildings, trees, free, lakes
       const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length], L = Math.hypot(bx - ax, bz - az);
       if (L < 1) continue;
       let nx = -(bz - az) / L, nz = (bx - ax) / L;
+      lawns.add([ax, az, bx, bz], Math.min(ax, bx) - LW, Math.min(az, bz) - LW, Math.max(ax, bx) + LW, Math.max(az, bz) + LW);
       const mx = (ax + bx) / 2, mz = (az + bz) / 2;
       if (inside(rings, mx + nx, mz + nz)) { nx = -nx; nz = -nz; } // point the normal out of the building
       for (let d = r() * 3; d < L; d += 2.2 + r() * 1.5) {
         const px = ax + (bx - ax) * d / L, pz = az + (bz - az) * d / L;
         if (r() < 0.55) place(plants, px + nx * (0.9 + r() * 0.4), pz + nz * (0.9 + r() * 0.4), 0.9 + r() * 0.5, { kind: r() < 0.5 ? 0 : 1 });
-        for (let k = 0; k < 2; k++) { const o = 2 + r() * ((palette.lawnWidth ?? 7) - 2.5); place(grass, px + nx * o + (r() - 0.5) * 2, pz + nz * o + (r() - 0.5) * 2, 0.7 + r() * 0.6, { kind: r() < 0.5 ? 0 : 1 }); }
-        if (r() < 0.07) place(flowers, px + nx * (2.5 + r() * 3), pz + nz * (2.5 + r() * 3), 0.6 + r() * 0.4, { kind: r() < 0.5 ? 0 : 1 });
         if (r() < 0.16) place(bushes, px + nx * ((palette.lawnWidth ?? 7) + 0.5 + r() * 2), pz + nz * ((palette.lawnWidth ?? 7) + 0.5 + r() * 2), 0.8 + r() * 0.7, { kind: r() < 0.75 ? 0 : 1 });
       }
     }
   }
   const coverFar = palette.coverFar ?? 90, bushFar = palette.bushFar ?? 160;
   const split = (list, a, b) => [list.filter(it => !it.kind), list.filter(it => it.kind)].map((l, i) => [i ? b : a, l]);
-  for (const [name, items] of split(grass, 'Grass_Common_Short', 'Grass_Common_Short')) draws += instance(group, M[name], items, { far: coverFar, materialFor: p => leafMat(p, coverFar), colorFor: () => lawnCol });
   for (const [name, items] of split(plants, 'Plant_1', 'Plant_7')) draws += instance(group, M[name], items, { far: coverFar, materialFor: p => leafMat(p, coverFar), colorFor: (p, it) => bushCols[Math.abs(Math.floor(it.x * 5 + it.z)) % bushCols.length] });
-  for (const [name, items] of split(flowers, 'Flower_3_Group', 'Flower_3_Group')) draws += instance(group, M[name], items, { far: coverFar, materialFor: p => mat(`flower:${p.map?.uuid}`, { map: p.map, far: coverFar, alphaTest: 0.45 }), colorFor: () => white });
-  for (const [name, items] of split(bushes, 'Bush_Common', 'Bush_Common_Flowers')) draws += instance(group, M[name], items, { far: bushFar, materialFor: p => leafMat(p, bushFar), colorFor: (p, it) => bushCols[Math.abs(Math.floor(it.x * 7 + it.z * 3)) % bushCols.length] });
+  for (const [name, items] of split(bushes, 'Bush_Common', 'Bush_Common_Flowers')) draws += instance(group, M[name], items, { far: bushFar, materialFor: p => leafMat(p, bushFar, 'bush'), colorFor: (p, it) => bushCols[Math.abs(Math.floor(it.x * 7 + it.z * 3)) % bushCols.length] });
+
+  // ---- the scrub up close: a model bush at each of rocks.js's bushes, swapped by the same dissolve as the trees
+  if (rocks?.scrubs?.length) {
+    const cols = (palette.scrub || ['#6e6f3f']).map(c => new THREE.Color(c).offsetHSL(0.02, 0.06, 0.02));
+    draws += instance(group, M.Bush_Common, rocks.scrubs.map(b => ({ x: b.x, z: b.z, y: heightAt(b.x, b.z) - 0.08, s: b.s * 0.85, sy: b.s * 0.7, a: b.a })),
+      { far: bushFar, materialFor: p => leafMat(p, bushFar, 'bush'), colorFor: (p, it) => cols[Math.abs(Math.floor(it.x * 7 + it.z * 3)) % cols.length] });
+    rocks.scrubMaterial.uniforms.uNear.value = bushFar;
+  }
+
+  // ---- the ground layer (foliage.js): grass, undergrowth, bushes and flowers on all the open ground near the player
+  const tones = (dry, green) => { const a = dry.map(c => new THREE.Color(c)), b = green.map(c => new THREE.Color(c)); return (t, u) => a[Math.floor(u * a.length)].clone().lerp(b[Math.floor(u * b.length)], Math.min(1, t)); };
+  const grassTone = tones(['#a19a5c', '#968f52', '#aaa066'], ['#7f9a49', '#728c42', '#89a352']), leafTone = tones(['#77794a', '#6c7142'], ['#5a7c3a', '#658a42', '#4f7036']);
+  const low = coverFar <= 50, kind = (name, cap, far, color, material = p => leafMat(p, far)) => ({ parts: M[name].parts.map(p => ({ geo: p.geo, material: material(p) })), cap: Math.round(cap * (low ? 0.4 : 1)), far, color, reach: 0.5 }); // the kit's plants have 50-1,400 triangles each, our grass tuft 48
+  const tuftMat = solidMaterial({ far: coverFar, wind: 'plant', shade: 'root' }); tuftMat.side = THREE.DoubleSide;
+  const foliage = buildFoliage({
+    heightAt, open, tallOk: (x, z) => free(x, z) && !avoid(x, z), treeDistance: trees.distanceTo, full: palette.foliageFull ?? 9, thin: palette.foliageThin ?? 30,
+    lawnAt: (x, z) => lawns.at(x, z).some(e => closest(x, z, ...e)[2] < LW * LW),
+    kinds: {
+      grass: { parts: [{ geo: tuftGeometry(low ? 10 : 16), material: tuftMat }], cap: low ? 4000 : 14000, far: coverFar, color: grassTone },
+      blades: kind('Grass_Common_Short', 1100, coverFar, grassTone),
+      tall: kind('Grass_Wispy_Tall', 600, coverFar, grassTone),
+      leafy: kind('Plant_1', 1300, coverFar, leafTone),
+      broad: kind('Plant_7', 1300, coverFar, leafTone),
+      fern: kind('Fern_1', 600, coverFar, leafTone),
+      clover: kind('Clover_1', 500, coverFar, leafTone),
+      bush: kind('Bush_Common', 360, coverFar, leafTone, p => leafMat(p, coverFar, 'bush')),
+      flower: kind('Flower_3_Group', 450, coverFar, () => white, p => mat(`flower:${p.map?.uuid}`, { map: p.map, far: coverFar, alphaTest: 0.45, ...HOW.plant })),
+    },
+  });
+  group.add(foliage.group);
 
   // ---- lake shores
   const shore = lakes?.lakes.length ? shoreCover({ lakes, heightAt, free, r, avoid }) : null;
@@ -202,7 +221,7 @@ export async function loadNature({ data, heightAt, buildings, trees, free, lakes
     }
   }
 
-  const update = cam => { for (const p of pools) p.update(cam); };
-  return { group, update, pools, stats: { modelTrees: treeCount, grass: grass.length, plants: plants.length, flowers: flowers.length, bushes: bushes.length, shore: shore ? Object.fromEntries(Object.entries(shore).map(([k, v]) => [k, v.length])) : null, meshes: draws },
-    get drawn() { return pools.reduce((a, p) => a + (p.drawn || 0), 0); } };
+  const update = cam => { for (const p of pools) p.update(cam); foliage.update(cam); };
+  return { group, update, pools, foliage, stats: { modelTrees: treeCount, plants: plants.length, bushes: bushes.length, shore: shore ? Object.fromEntries(Object.entries(shore).map(([k, v]) => [k, v.length])) : null, meshes: draws },
+    get drawn() { return pools.reduce((a, p) => a + (p.drawn || 0), 0) + foliage.drawn; } };
 }
