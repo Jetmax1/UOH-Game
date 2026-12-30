@@ -9,7 +9,7 @@
 //   (no textures, no extra geometry), and fades the detail out with distance before it can shimmer.
 // - Landmark ids (src/landmarks/) are skipped here; they still collide via their footprint.
 import * as THREE from 'three';
-import { U, LIGHT, FOG, palette } from './look.js';
+import { U, LIGHT, SHADE, FOG, palette } from './look.js';
 import { toPts, hash, area, Grid } from './geom.js';
 
 const CHUNK = 250;
@@ -194,7 +194,7 @@ function buildingMaterial() {
         vWorld = position; vN = normal; vCol = color; vFac = aFac; vStyle = aStyle; vAcc = aAccent;
         gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: /* glsl */`${LIGHT}${FOG}
+    fragmentShader: /* glsl */`${LIGHT}${SHADE}${FOG}
       uniform vec3 uTrim, uBase, uGlass, uSkyMid;
       varying vec3 vWorld, vN, vCol; varying vec4 vFac, vStyle, vAcc;
       void main() {
@@ -228,7 +228,7 @@ function buildingMaterial() {
             col = mix(far, near, detail);
           }
         }
-        gl_FragColor = vec4(fog(twoTone(col, n, 1.0), vWorld), 1.0);
+        gl_FragColor = vec4(fog(twoTone(col, n, dot(n, uSunDir) > -0.05 ? sunlight(vWorld, n) : 1.0), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });

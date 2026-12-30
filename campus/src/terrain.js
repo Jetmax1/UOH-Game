@@ -5,7 +5,7 @@
 // repeats exactly that: bilinear at the four lattice corners, then the triangle the point falls in. So the player,
 // trees and building pads sit on the drawn surface, never floating or sinking.
 import * as THREE from 'three';
-import { U, LIGHT, FOG, palette } from './look.js';
+import { U, LIGHT, SHADE, FOG, palette } from './look.js';
 
 // UoH (lakes): carve(x, z, h) may lower the ground (water.js digs the lake beds). It is applied at the lattice corners,
 // which are computed once, so the mesh and heightAt() still agree exactly.
@@ -76,7 +76,7 @@ export function buildTerrain(field, groundTex, near = null) {
     vertexShader: /* glsl */`
       varying vec3 vWorld, vN;
       void main() { vWorld = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */`${LIGHT}${FOG}
+    fragmentShader: /* glsl */`${LIGHT}${SHADE}${FOG}
       uniform sampler2D uMap, uNear; uniform vec4 uRect, uNearRect; uniform vec3 uEdge; uniform float uNearOn;
       uniform sampler2D uClass, uDA, uDP, uDS, uDG; uniform vec3 uAvgA, uAvgP, uAvgS, uAvgG; uniform float uDetailOn;
       // a detail texture's light and shade on the painted colour (divided by its average, so the palette still rules)
@@ -100,7 +100,7 @@ export function buildTerrain(field, groundTex, near = null) {
           else if (cls == 3.0) albedo *= detail(uDG, p, 2.0, uAvgG, 0.8 * k);
           else if (cls == 4.0) albedo *= detail(uDS, p, 2.0, uAvgS, 0.9 * k);
         }
-        gl_FragColor = vec4(fog(twoTone(albedo, normalize(vN), 1.0), vWorld), 1.0);
+        gl_FragColor = vec4(fog(twoTone(albedo, normalize(vN), sunlight(vWorld, normalize(vN))), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });

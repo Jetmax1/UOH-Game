@@ -17,6 +17,7 @@ import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildRocks } from './rocks.js';
 import { buildSky } from './sky.js';
+import { buildShadows, HIGH, PHONE } from './shadows.js';
 import { createPlayer } from './player.js';
 import { installTouch } from './touch.js';
 import { installUI, GAME } from './ui.js';
@@ -29,7 +30,7 @@ import { buildPeacocks } from './peacocks.js';
 import { planLakes, buildWater, steepestBank } from './water.js';
 import { startPoints, savedStart, saveStart } from './starts.js';
 import { buildPavements } from './pavements.js';
-import { installNpcs } from './npcs.js';
+import { installNpcs, spotFrames, frameAt } from './npcs.js';
 import { buildGraph, route, planGoals, turnsOf } from './routes.js';
 import { installTips, TIPS, NEXT } from './tips.js';
 import { buildWaySigns } from './waysigns.js';
@@ -107,6 +108,9 @@ async function main() {
   const starts = startPoints(data, { inBuilding: (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z)), wet: (x, z) => !!lakes.lakeAt(x, z), onRoad });
   // keep each start spot clear of boulders, scrub and trees, so the first view is the place, not a bush
   const startClear = (x, z) => starts.some(q => Math.hypot(x - q.x, z - q.z) < 9);
+  // and no tree between a start and the entrance or gate it frames, nor in the middle of a group of people (npcs.js)
+  const frames = spotFrames(data, { blocked: (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z)) || !!lakes.lakeAt(x, z) || onRoad(x, z) });
+  const treeClear = (x, z) => startClear(x, z) || frameAt(frames, x, z) || starts.some(q => { const e = q.edge || q.gate; return e && closest(x, z, q.x, q.z, ...e)[2] < 49; });
   // UoH: Buffalo Lake Cliff (the climbers' name), on the lake's steepest bank
   const buffalo = lakes.lakes.find(l => l.name === 'Buffalo Lake');
   const rocks = buildRocks(data, heightAt, buildings, ground, { avoid: (x, z) => landmarks.clearAt(x, z) || startClear(x, z), lakes, cliffs: buffalo ? [steepestBank(buffalo, heightAt)] : [] });
@@ -115,7 +119,8 @@ async function main() {
   bar(0.8, 'Trees and sky'); await tick();
   // UoH: bike stands first, so trees and lamps keep clear of them
   const bikes = buildBikeStands(data, heightAt, buildings); // bike stands with a ride prompt
-  const trees = buildTrees(data, heightAt, buildings, ground, (x, z) => rocks.occupied(x, z) || bikes.occupied(x, z) || landmarks.clearAt(x, z) || startClear(x, z));
+  const trees = buildTrees(data, heightAt, buildings, ground, (x, z) => rocks.occupied(x, z) || bikes.occupied(x, z) || landmarks.clearAt(x, z) || treeClear(x, z));
+  const treeTextures = trees.bake(renderer, quality === 'low' ? 112 : 176); // the pictures of the far trees
   const sky = buildSky();
   const streets = buildStreets(data, heightAt, buildings, bikes.occupied); // UoH (polish): street lamps
   // UoH: raised pavements with kerbs along the roads 6 m and wider
@@ -150,7 +155,9 @@ async function main() {
   // UoH: the modelled trees and ground cover (CC0, Quaternius) load in the background too
   let nature = null;
   const inBuildingAt = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
-  const natureReady = software && params.get('nature') !== '1' ? Promise.resolve(false) : loadNature({ data, heightAt, buildings, trees, lakes, avoid: (x, z) => viewClear(x, z),
+  const natureReady = software && params.get('nature') !== '1' ? Promise.resolve(false) : loadNature({ data, heightAt, buildings, trees, treeTextures, lakes, rocks, avoid: (x, z) => viewClear(x, z),
+    // low plants grow on any open campus ground, the start spots and the people's lawns included
+    open: (x, z) => !ground.blocked(x, z) && campusRings.some(r => inside(r, x, z)) && !inBuildingAt(x, z) && !landmarks.clearAt(x, z) && !rocks.occupied(x, z, 1.05) && !bikes.occupied(x, z),
     free: (x, z) => !ground.blocked(x, z) && !inBuildingAt(x, z) && !landmarks.clearAt(x, z) && !rocks.occupied(x, z) && !bikes.occupied(x, z) && !npcs?.clearAt(x, z) && !startClear(x, z) })
     .then(n => { nature = n; scene.add(n.group); info.nature = n.stats; return true; })
     .catch(e => { console.warn('nature models not loaded; keeping the simple trees', e); return false; });
@@ -166,7 +173,7 @@ async function main() {
   // UoH (first five minutes): the road and path network, where each tip's trip ends, and the tips themselves
   const graph = buildGraph(data);
   const igmStart = starts.find(s => s.key === 'igm');
-  const walkable = (x, z) => !inBuildingAt(x, z) && !rocks.occupied(x, z, 1.1) && !lakes.lakeAt(x, z);
+  const walkable = (x, z) => !inBuildingAt(x, z) && !rocks.occupied(x, z, 1.1) && !lakes.lakeAt(x, z) && !trees.trunkAt(x, z, 0.9);
   const goals = planGoals({ data, graph, lakes, heightAt, clear: walkable, ground: (x, z) => Math.max(heightAt(x, z), standOn(x, z)), lookouts: rocks.lookouts, from: igmStart ? [igmStart.x, igmStart.z] : [data.spawn.x, data.spawn.z] });
   // the lake's reveal: no reeds or bushes between the trip's goal and the water
   function viewClear(x, z) { const g = goals.buffalo_lake; return !!g && Math.hypot(x - (g.x + g.shore[0]) / 2, z - (g.z + g.shore[1]) / 2) < 11; }
@@ -256,10 +263,16 @@ async function main() {
   };
   addEventListener('resize', resize); resize();
 
+  // UoH: cast shadows (shadows.js), except when drawing in software; ?shadows=0 turns them off to compare
+  const shadows = software || params.get('shadows') === '0' ? null : buildShadows({ renderer, settings: quality === 'low' ? PHONE : HIGH, heightAt, trees,
+    solids: () => [buildings.group, landmarks.group, walls.group, rocks.group, streets.group, bikes.group], actors: () => [player.rig, npcs.group, peacocks.group] });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) U.uWind.value.z = 0.25; // a breath of wind only
+
   let orbit = 2.2;
   const frame = (dt, draw = true) => {
     player.update(dt);
     water.update(dt);
+    U.uWind.value.w += dt;
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     else if (!started) { // behind the title: circle the academic core and Buffalo Lake, slowly
@@ -278,7 +291,9 @@ async function main() {
     peacocks.update(dt, player.pos.x, player.pos.z, { playing, threat: st.vehicle === 'scooter' ? 12 : st.riding ? 9 : st.sprint ? 7 : 4.5 });
     audio.update(dt, { camera, player, mode: !started ? 'title' : playing ? 'play' : 'paused' });
     ui.tick(performance.now());
-    if (draw) renderer.render(scene, camera);
+    if (!draw) return;
+    shadows?.update(camera, player.pos);
+    renderer.render(scene, camera);
   };
   const info = { name, quality, software, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats, walls: walls.stats, peacocks: peacocks.stats, water: water.stats, pavements: pavements.stats };
   installDebug({ renderer, frame, player, heightAt, info });
@@ -297,8 +312,11 @@ async function main() {
   window.toolkit.peacocks = peacocks;
   window.toolkit.personReady = personReady;
   window.toolkit.natureReady = natureReady;
+  Object.defineProperty(window.toolkit, 'nature', { get: () => nature }); // toolkit.nature.foliage: the ground layer
   window.toolkit.groundDetailReady = groundDetailReady;
   window.toolkit.pavements = pavements;
+  window.toolkit.shadows = shadows;
+  window.toolkit.wind = U.uWind.value; // x, z direction, strength, time
   window.toolkit.npcs = npcs;
   window.toolkit.tips = tips;
   window.toolkit.goals = goals;

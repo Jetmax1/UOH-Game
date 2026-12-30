@@ -84,6 +84,9 @@ export const SPOTS = [
   { place: 'lecture_hall_complex', kind: 'lhc' },
 ];
 
+/** Is (x, z) on the ground one of the groups uses? */
+export const frameAt = (frames, x, z) => frames.some(s => { const dx = x - s.x, dz = z - s.z, a = dx * s.u[0] + dz * s.u[1], b = dx * s.v[0] + dz * s.v[1]; return a > -1.5 && a < 6 && b > -10 && b < 10; });
+
 /** Where each spot stands: { place, kind, x, z, u: [ux, uz] (out from the building), v: [vx, vz] }. */
 export function spotFrames(data, { blocked = () => false } = {}) {
   const paths = data.paths.map(p => toPts(p.p));
@@ -292,7 +295,7 @@ export function installNpcs({ data, heightAt, blocked, ui = null, quality = 'hig
   }
 
   // the ground each group uses (u -1.5..6, v -10..10 in its frame): plants and rocks keep off it
-  const clearAt = (x, z) => spots.some(s => { const dx = x - s.x, dz = z - s.z, a = dx * s.u[0] + dz * s.u[1], b = dx * s.v[0] + dz * s.v[1]; return a > -1.5 && a < 6 && b > -10 && b < 10; });
+  const clearAt = (x, z) => frameAt(spots, x, z);
   return { group, update, spots, clearAt, get ready() { return !!assets; }, load: () => loading || (loading = load()),
     stats: { spots: spots.length, people: spots.reduce((n, s) => n + s.layout.people.length, 0) } };
 }

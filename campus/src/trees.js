@@ -1,16 +1,18 @@
 // trees.js: instanced trees.
 //
-// Two low-poly prototypes (a round broadleaf and a conifer), each one merged geometry. Trees are grouped into 250 m
-// cells with one InstancedMesh per prototype per cell, so whole cells frustum-cull and far cells switch off. Each
-// tree gets its own scale, rotation, hue and value (instanceColor), so a grove never looks stamped.
+// This file decides where trees stand and of which kind; species.js grows the kinds, impostors.js draws them from afar
+// and nature.js up close. Trees are grouped into 250 m cells, one InstancedMesh each, so whole cells frustum-cull and
+// far cells switch off. Each tree gets its own scale, turn, hue and value, so a grove never looks stamped.
 //
-// Where they come from: OSM natural=tree points first. Woods are filled with clustered scatter (a jittered grid
-// thinned by low-frequency noise, so you get groves and clearings, never an even grid); parks get a sparser scatter.
+// Where they come from: OSM natural=tree points first, then the avenues along the bigger roads, then a Poisson-disc
+// scatter (poisson.js) over the woods, parks and the whole campus: groves, clearings and lone trees, never a grid.
 // Nothing lands on paths, roads, water, pitches, paving or inside buildings.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { palette, solidMaterial } from './look.js';
+import { palette } from './look.js';
+import { KINDS, named, allTrees, leafAtlas, barkTexture } from './species.js';
+import { bakeTrees, cardGeometry, impostorMaterial } from './impostors.js';
 import { toPts, inside, rng, Grid } from './geom.js';
+import { poissonTile, eachPoint, patches } from './poisson.js';
 
 const CELL = 250;
 
@@ -33,21 +35,19 @@ export function part(geo, color, tint, smoothFrom = null) {
   return geo;
 }
 
-function prototypes() {
-  const trunk = new THREE.Color(palette.trunk), white = new THREE.Color(1, 1, 1);
-  const stem = h => part(new THREE.CylinderGeometry(0.14, 0.22, h, 6).translate(0, h / 2, 0), trunk, 0);
-  const blob = (r, x, y, z) => part(new THREE.IcosahedronGeometry(r, 1).scale(1, 0.85, 1).translate(x, y, z), white, 1, new THREE.Vector3(0, 4.0, 0));
-  const broad = mergeGeometries([stem(3.2), blob(2.5, 0, 4.4, 0), blob(1.7, 1.3, 3.6, 0.6), blob(1.6, -1.1, 3.8, -0.7)]);
-  // UoH: no conifers grow on campus. The second type is a tall, narrow broadleaf (ashoka and the like): a slim
-  // stack of crowns, low-detail so the many scattered trees stay cheap
-  const slim = (r, y) => part(new THREE.IcosahedronGeometry(r, 0).scale(0.8, 1.25, 0.8).translate(0, y, 0), white, 1, new THREE.Vector3(0, 5.5, 0));
-  const conifer = mergeGeometries([stem(2.4), slim(1.3, 3.4), slim(1.1, 5.2), slim(0.8, 6.8)]);
-  // UoH (greenery): far versions, ~30 triangles each, drawn beyond palette.treeLod: one crown and a 4-sided trunk,
-  // the same size and colour as the near ones (the forest reads as massed crowns at that distance)
-  const stemLo = h => part(new THREE.CylinderGeometry(0.16, 0.24, h, 4).translate(0, h / 2, 0), trunk, 0);
-  const broadLo = mergeGeometries([stemLo(3.0), part(new THREE.IcosahedronGeometry(2.9, 0).scale(1.05, 0.85, 1.05).translate(0.1, 4.2, 0), white, 1, new THREE.Vector3(0, 4.0, 0))]);
-  const slimLo = mergeGeometries([stemLo(2.4), part(new THREE.IcosahedronGeometry(1.3, 0).scale(0.85, 2.6, 0.85).translate(0, 5.0, 0), white, 1, new THREE.Vector3(0, 5.5, 0))]);
-  return [broad, conifer, broadLo, slimLo];
+// Which kind stands where (UoH). room: metres to the next trunk; u, w: random numbers 0..1; stand, dry: slow noise over
+// the campus, so eucalyptus come in plantations and thorn trees on dry ground. Big trees only where they have room.
+const pick = (list, u) => { let t = u * list.reduce((s, [, w]) => s + w, 0); for (const [n, w] of list) if ((t -= w) < 0) return n; return list[0][0]; };
+const byName = new Map([...new Set(KINDS.map(k => k.name))].map(n => [n, named(n)]));
+export function kindFor({ room = 6, u, w, stand = 0, dry = 0, road = null }) {
+  let name;
+  if (road !== null) name = w < 0.72 ? ['rain tree', 'neem', 'gulmohar', 'peepal', 'ashoka', 'amaltas'][road % 6] : pick([['neem', 4], ['rain tree', 2], ['gulmohar', 2], ['amaltas', 2], ['mango', 1]], u);
+  else if (stand > 0.66 && w < 0.85) name = 'eucalyptus';
+  else if (room > 11) name = pick([['rain tree', 4], ['banyan', 3], ['peepal', 3], ['neem', 4], ['mango', 3], ['babul', dry > 0.5 ? 6 : 1]], u);
+  else if (room > 7) name = pick([['neem', 6], ['mango', 3], ['peepal', 1.5], ['gulmohar', 1.5], ['amaltas', 1.5], ['wild date palm', 1.5], ['babul', dry > 0.5 ? 7 : 1.5]], u);
+  else name = pick([['neem', 6], ['mango', 1.5], ['ashoka', 1.2], ['amaltas', 1.2], ['wild date palm', dry > 0.4 ? 2 : 0.8], ['eucalyptus', 1], ['babul', dry > 0.5 ? 6 : 2]], u);
+  const list = byName.get(name);
+  return list[Math.floor(((u * 53.7 + w * 7.3) % 1) * list.length)];
 }
 
 export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
@@ -55,34 +55,19 @@ export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
   // UoH: avoid(x, z) keeps trees off the granite outcrops (rocks.js)
   const free = (x, z) => !ground.blocked(x, z) && !avoid?.(x, z) && ![[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]].some(([a, b]) => inBuilding(x + a, z + b));
-  for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], r() < 0.15 ? 1 : 0]);
-
-  // clustered scatter: jittered grid, kept where a low-frequency noise field is high (groves) and the ground is free
-  const ph = [r() * 6.3, r() * 6.3, r() * 6.3];
-  const grove = (x, z) => (Math.sin(x / 37 + ph[0]) + Math.sin(z / 29 + ph[1]) + Math.sin((x + z) / 53 + ph[2])) / 3;
-  const scatter = (ring, step, keep, conifers) => {
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-    for (const [x, z] of ring[0]) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
-    for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) {
-      const px = x + r() * step, pz = z + r() * step;
-      if (grove(px, pz) + r() * 0.5 < keep || !inside(ring, px, pz) || !free(px, pz)) continue;
-      pts.push([px, pz, r() < conifers ? 1 : 0]);
-    }
-  };
-  for (const a of data.areas) {
-    if (a.k === 'wood') scatter(a.rings.map(toPts), 6, -0.35, 0.35);
-    else if (a.k === 'park' || (a.k === 'grass' && data.trees.length === 0)) scatter(a.rings.map(toPts), 13, 0.25, 0.1);
-    // UoH: OSM maps almost none of the campus's vegetation, yet trees stand nearly everywhere (docs/style-guide.md).
-    // A sparse clustered scatter over the whole campus outline; free() keeps it off roads, water and buildings.
-    else if (a.k === 'campus') scatter(a.rings.map(toPts), palette.campusTreeStep || 22, palette.campusTreeKeep ?? 0.05, 0.12);
-  }
+  for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], kindFor({ room: 8, u: r(), w: r() })]);
+  // a wide crown needs wall-free air: samples round the trunk at most of its reach
+  const roomy = (x, z, k) => { const d = (KINDS[k].rx ?? 2) * 0.85; return ![[d, 0], [-d, 0], [0, d], [0, -d]].some(([a, b]) => inBuilding(x + a, z + b)); };
+  const slim = [...named('ashoka'), ...named('wild date palm'), ...named('neem')];
+  const fit = (x, z, k) => (roomy(x, z, k) ? k : slim.find(s => roomy(x, z, s)) ?? slim[0]);
 
   // UoH (polish): avenues. Roads 6 m and wider are lined on both sides, just beyond the pavement, every ~15 m with
   // gaps, as the campus's main roads are; some of them flowering. A 6 m occupancy grid keeps junctions from crowding.
   const taken = new Set(), cellOf = (x, z) => `${Math.round(x / 6)},${Math.round(z / 6)}`;
-  let avenue = 0;
+  let avenue = 0, roadNo = 0;
   if (palette.avenueStep) for (const p of data.paths) {
     if (p.k !== 'road' || p.w < 6) continue;
+    roadNo++; // each road is mostly planted with one kind
     const line = toPts(p.p), off = p.w / 2 + (palette.pavementWidth ?? 0) + 2.8; // clear of the tree mask's road margin (~2.5 m pixels)
     for (let i = 1; i < line.length; i++) {
       const [ax, az] = line[i - 1], [bx, bz] = line[i], L = Math.hypot(bx - ax, bz - az);
@@ -94,57 +79,80 @@ export function buildTrees(data, heightAt, buildings, ground, avoid = null) {
         const c = cellOf(x, z);
         if (taken.has(c) || !free(x, z)) continue;
         taken.add(c); avenue++;
-        pts.push([x, z, 0, r() < (palette.bloomShare ?? 0) ? 1 : 0]); // [x, z, prototype, flowering]
+        const kind = fit(x, z, kindFor({ u: r(), w: r(), road: roadNo }));
+        pts.push([x, z, kind, KINDS[kind].flowers && r() < 0.55 ? 1 : 0]); // [x, z, kind, flowering, size, turn]
       }
     }
   }
 
-  // one InstancedMesh per prototype per cell
-  const FAR = palette.treeFar ?? 1600; // UoH: shorter on the 5 km campus map and on phones (main.js); trees dissolve before it
-  const protos = prototypes(), material = solidMaterial({ far: FAR, near: 0 }), cells = new Map(); // near: set by nature.js
-  for (const p of pts) {
-    const k = `${Math.floor(p[0] / CELL)},${Math.floor(p[1] / CELL)}`;
-    if (!cells.has(k)) cells.set(k, [[], []]);
-    cells.get(k)[p[2]].push(p);
-  }
-  const group = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
-  const crowns = palette.crowns.map(c => new THREE.Color(c)), conifer = new THREE.Color(palette.conifer);
-  const blooms = (palette.blooms || []).map(c => new THREE.Color(c));
-  let triangles = 0;
-  for (const lists of cells.values()) lists.forEach((list, kind) => {
-    if (!list.length) return;
-    const mesh = new THREE.InstancedMesh(protos[kind], material, list.length);
-    list.forEach((p, i) => {
-      const [x, z, , bloom] = p;
-      const s = 0.75 + r() * 0.55, a = r() * Math.PI * 2;
-      p[4] = s; p[5] = a; // nature.js gives the model tree at this point the same size and turn
-      q.setFromAxisAngle(up, a);
-      m4.compose(new THREE.Vector3(x, heightAt(x, z) - 0.15, z), q, new THREE.Vector3(s, s * (0.9 + r() * 0.25), s));
-      mesh.setMatrixAt(i, m4);
-      col.copy(kind ? conifer : bloom && blooms.length ? blooms[Math.floor(r() * blooms.length)] : crowns[Math.floor(r() * crowns.length)]).offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
-      mesh.setColorAt(i, col);
-    });
-    mesh.computeBoundingSphere();
-    triangles += list.length * protos[kind].attributes.position.count / 3;
-    group.add(mesh);
-    // the far version shares the instances (matrices and colours), like rocks.js's two boulder levels
-    const lo = new THREE.InstancedMesh(protos[kind + 2], material, list.length);
-    lo.instanceMatrix = mesh.instanceMatrix; lo.instanceColor = mesh.instanceColor; lo.boundingSphere = mesh.boundingSphere;
-    mesh.userData.lo = lo; lo.userData.isLo = true;
-    group.add(lo);
+  // ---- the scatter: Poisson-disc sampling (poisson.js) with a spacing that changes from place to place, so groves
+  // close up, clearings open and lone trees stand between, with no two trunks on top of each other and no rows. The
+  // mapped trees and the avenues above come first; the scatter keeps its distance from them.
+  const planted = new Grid(16);
+  const plantedAdd = p => planted.add(p, p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5);
+  pts.forEach(plantedAdd);
+  const crowded = (x, z, gap) => planted.at(x, z).some(p => Math.hypot(p[0] - x, p[1] - z) < gap);
+  const stand = patches(71, 130), dry = patches(83, 95);
+  const grove = patches(5, 85), tile = poissonTile({ size: 256, rMin: 5, rMax: 48, seed: 42 });
+  const areas = data.areas.map(a => {
+    const rings = a.rings.map(toPts); let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [x, z] of rings[0]) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+    return { k: a.k, rings, x0, z0, x1, z1 };
   });
+  const within = (a, x, z) => x >= a.x0 && x <= a.x1 && z >= a.z0 && z <= a.z1 && inside(a.rings, x, z);
+  const tended = areas.filter(a => a.k === 'wood' || a.k === 'park' || (a.k === 'grass' && data.trees.length === 0));
+  const campus = areas.filter(a => a.k === 'campus');
+  // UoH: OSM maps almost none of the campus's vegetation, yet trees stand nearly everywhere (docs/style-guide.md)
+  const spacingAt = (x, z) => {
+    const t = tended.find(a => within(a, x, z));
+    if (t) return t.k === 'wood' ? 5.4 : 10;
+    const g = grove(x, z), [dense, open] = palette.treeSpacing ?? [6.2, 24]; // metres between trunks: in a grove, in a clearing
+    return open + (dense - open) * Math.min(1, Math.max(0, (g - 0.24) / 0.34));
+  };
+  const zones = campus.length ? campus : tended;
+  for (const zone of zones) eachPoint(tile, zone.x0, zone.z0, zone.x1, zone.z1, (x, z, room, u) => {
+    const gap = spacingAt(x, z);
+    if (room < gap || crowded(x, z, 4.5) || !within(zone, x, z) || !free(x, z)) return;
+    // a tree with room to itself grows broad; one in a thicket stays slighter
+    const kind = fit(x, z, kindFor({ room, u: (u * 31.3) % 1, w: (u * 17.9) % 1, stand: stand(x, z), dry: dry(x, z) }));
+    pts.push([x, z, kind, KINDS[kind].flowers && (u * 11.1) % 1 < 0.45 ? 1 : 0, 0.72 + 0.4 * ((u * 9.7) % 1) + 0.22 * Math.min(1, Math.max(0, (room - 7) / 14))]);
+  });
+
+  // ---- drawing: one mesh per cell, all kinds together. Each tree is a card with the picture of its kind (impostors.js);
+  // near the player nature.js puts the full model there instead, with the same size, turn and colour.
+  const FAR = palette.treeFar ?? 1600; // UoH: shorter on the 5 km campus map and on phones (main.js); trees dissolve before it
+  const kinds = allTrees(), material = impostorMaterial(kinds, { far: FAR, near: 0 }), card = cardGeometry(), cells = new Map(); // near: set by nature.js
+  const group = new THREE.Group(), casters = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  const greens = kinds.map(k => k.spec.greens.map(c => new THREE.Color(c))), blooms = (palette.blooms || []).map(c => new THREE.Color(c));
+  const colors = pts.map(p => {
+    const [, , kind, bloom] = p, list = bloom && blooms.length ? blooms : greens[kind];
+    p[4] ??= 0.78 + r() * 0.42; p[5] = r() * Math.PI * 2;
+    return list[Math.floor(r() * list.length)].clone().offsetHSL((r() - 0.5) * 0.035, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
+  });
+  pts.forEach((p, i) => { const k = `${Math.floor(p[0] / CELL)},${Math.floor(p[1] / CELL)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); });
+  const at = p => m4.compose(new THREE.Vector3(p[0], heightAt(p[0], p[1]) - 0.12, p[1]), q.setFromAxisAngle(up, p[5]), new THREE.Vector3(p[4], p[4], p[4]));
+  for (const list of cells.values()) {
+    const geo = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(card.attributes)) geo.setAttribute(k, a); geo.boundingSphere = card.boundingSphere;
+    geo.setAttribute('aKind', new THREE.InstancedBufferAttribute(new Float32Array(list.map(i => pts[i][2])), 1));
+    const mesh = new THREE.InstancedMesh(geo, material, list.length);
+    list.forEach((i, n) => { mesh.setMatrixAt(n, at(pts[i])); mesh.setColorAt(n, colors[i]); });
+    mesh.computeBoundingSphere(); group.add(mesh);
+    // the shapes that cast their shadows (shadows.js), one mesh per kind; never drawn on screen
+    const per = new Map(); for (const i of list) { const k = pts[i][2]; if (!per.has(k)) per.set(k, []); per.get(k).push(i); }
+    for (const [k, own] of per) { const c = new THREE.InstancedMesh(kinds[k].solid, material, own.length); own.forEach((i, n) => c.setMatrixAt(n, at(pts[i]))); c.computeBoundingSphere(); casters.add(c); }
+  }
+  /** Photograph the kinds (needs the graphics card; call once before the first frame). */
+  const bake = (renderer, tile) => { const tex = { leaves: leafAtlas(tile < 140 ? 128 : 256), bark: barkTexture() }; material.uniforms.uAtlas.value = bakeTrees(renderer, kinds, tex.leaves, tex.bark, tile); return tex; };
   // UoH (greenery): trunks are solid. trunkAt(x, z, r) finds a trunk within r metres of (x, z) (the player walks
   // round them; the camera pulls in rather than sit inside one)
   const trunks = new Grid(8);
-  for (const p of pts) { const tr = 0.25 * (p[4] ?? 1); trunks.add([p[0], p[1], tr], p[0] - tr, p[1] - tr, p[0] + tr, p[1] + tr); }
+  for (const p of pts) { const tr = (KINDS[p[2]].r + 0.04) * p[4]; trunks.add([p[0], p[1], tr], p[0] - tr, p[1] - tr, p[0] + tr, p[1] + tr); }
+  // metres to the nearest trunk, looking up to 9 m (Infinity beyond): what grows under it depends on this (foliage.js)
+  const around = new Grid(9);
+  for (const p of pts) around.add(p, p[0] - 9, p[1] - 9, p[0] + 9, p[1] + 9);
+  const distanceTo = (x, z) => { let d = Infinity; for (const p of around.at(x, z)) d = Math.min(d, Math.hypot(p[0] - x, p[1] - z)); return d <= 9 ? d : Infinity; };
   const trunkAt = (x, z, r = 0) => { for (const t of trunks.at(x, z)) if (Math.hypot(x - t[0], z - t[1]) < t[2] + r) return t; return null; };
-  const LOD = palette.treeLod ?? 250;
-  const update = cam => {
-    for (const m of group.children) {
-      if (m.userData.isLo) continue;
-      const d = m.boundingSphere.center.distanceTo(cam) - m.boundingSphere.radius, far = d < FAR;
-      m.visible = far && d < LOD; m.userData.lo.visible = far && d >= LOD; // a cell is near or far as a whole
-    }
-  };
-  return { group, update, points: pts, material, trunkAt, stats: { trees: pts.length, avenue, drawCalls: group.children.length, triangles } };
+  const update = cam => { for (const m of group.children) m.visible = m.boundingSphere.center.distanceTo(cam) - m.boundingSphere.radius < FAR; };
+  const count = {}; for (const p of pts) { const n = kinds[p[2]].name; count[n] = (count[n] || 0) + 1; }
+  return { group, casters, bake, update, points: pts, colors, kinds, material, trunkAt, distanceTo, stats: { trees: pts.length, avenue, kinds: count, drawCalls: group.children.length, triangles: pts.length * 2 } };
 }
