@@ -135,13 +135,13 @@ export async function loadNature({ data, heightAt, buildings, trees, free, lakes
   // ---- model trees, at trees.js's own points: every kind of species.js, in the colour, size and turn of its far picture
   let draws = 0; const treeCount = trees.points.length;
   const byKind = trees.kinds.map(() => []);
-  trees.points.forEach((p, i) => byKind[p[2]].push({ x: p[0], z: p[1], y: heightAt(p[0], p[1]) - 0.12, s: p[4], a: p[5], c: trees.colors[i] }));
+  trees.points.forEach(p => byKind[p.k].push(p));
   byKind.forEach((items, k) => {
     const { bark, leaf } = trees.kinds[k];
     draws += instance(group, { parts: [{ geo: bark, bark: true }, { geo: leaf }] }, items, {
-      far: near, colorFor: (p, it) => it.c,
+      far: near, colorFor: (p, it) => trees.tintOf(it),
       materialFor: p => (p.bark ? mat('tree bark', { map: treeTextures.bark, far: near, alphaTest: 0, vcol: true, wind: 'tree', shade: 6 })
-        : mat('tree leaves', { map: treeTextures.leaves, far: near, alphaTest: 0.4, vcol: true, wind: 'tree', leafy: true, shade: 6 })),
+        : mat('tree leaves', { map: treeTextures.leaves, far: near, alphaTest: 0.4, vcol: true, clear: true, wind: 'tree', leafy: true, shade: 6 })),
     });
   });
   trees.material.uniforms.uNear.value = near; // the simple trees now dissolve in only beyond the models

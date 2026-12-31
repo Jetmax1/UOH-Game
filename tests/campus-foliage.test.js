@@ -7,6 +7,8 @@ import { plantAt, cutoff } from '../campus/src/foliage.js';
 import { makeHeightField } from '../campus/src/terrain.js';
 import { buildBuildings } from '../campus/src/buildings.js';
 import { buildTrees } from '../campus/src/trees.js';
+import { decodeTrees, encodeTrees } from '../campus/src/treemap.js';
+import { KINDS } from '../campus/src/species.js';
 import { inside, toPts, Grid } from '../campus/src/geom.js';
 
 const collect = (tile, x0, z0, x1, z1, keep) => { const out = []; eachPoint(tile, x0, z0, x1, z1, (x, z, r, u) => { if (keep(x, z, r, u)) out.push([x, z, r]); }); return out; };
@@ -44,29 +46,53 @@ describe('Poisson-disc sampling', () => {
 describe('trees over the campus', () => {
   const data = JSON.parse(readFileSync(new URL('../campus/public/data/uoh_campus.json', import.meta.url), 'utf8'));
   const { heightAt } = makeHeightField(data.terrain), buildings = buildBuildings(data, heightAt, new Set());
-  let trees;
-  beforeAll(() => { trees = buildTrees(data, heightAt, buildings, { blocked: () => false }); }, 60000);
+  const real = decodeTrees(readFileSync(new URL('../campus/public/data/uoh_trees.bin', import.meta.url)));
+  let trees, scatter;
+  beforeAll(() => {
+    trees = buildTrees(data, heightAt, buildings, { blocked: () => false }, null, real);
+    scatter = trees.points.filter(p => !KINDS[p.k].shrub).slice(-20000); // filled in between the real trees
+  }, 60000);
 
   it('plants tens of thousands, inside the campus and out of buildings', () => {
-    expect(trees.points.length).toBeGreaterThan(30000);
-    expect(trees.points.length).toBeLessThan(90000); // roads and rocks are not masked here: about 65,000 in the game
+    expect(trees.stats.trees).toBeGreaterThan(90000);
+    expect(trees.stats.trees).toBeLessThan(180000); // roads and rocks are not masked here: about 130,000 in the game
+    expect(trees.stats.thickets).toBeGreaterThan(20000); expect(trees.stats.thickets).toBeLessThan(80000);
     const campus = data.areas.filter(a => a.k === 'campus').map(a => a.rings.map(toPts));
     for (const p of trees.points.slice(-20000).filter((_, i) => i % 40 === 0)) {
-      expect(campus.some(r => inside(r, p[0], p[1]))).toBe(true);
-      expect(buildings.grid.at(p[0], p[1]).some(b => inside(b.rings, p[0], p[1]))).toBe(false);
+      expect(campus.some(r => inside(r, p.x, p.z))).toBe(true);
+      expect(buildings.grid.at(p.x, p.z).some(b => inside(b.rings, p.x, p.z))).toBe(false);
     }
   });
 
   it('keeps scattered trunks at least 4.5 m apart, from each other and from the avenues', () => {
-    const g = new Grid(5); for (const p of trees.points) g.add(p, p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5);
-    const first = trees.points.length - 20000; // the last ones are all scatter
-    for (const p of trees.points.slice(first).filter((_, i) => i % 11 === 0)) for (const q of g.at(p[0], p[1])) if (q !== p) expect(Math.hypot(p[0] - q[0], p[1] - q[1])).toBeGreaterThan(4.49);
+    const g = new Grid(5); for (const p of trees.points) g.add(p, p.x - 5, p.z - 5, p.x + 5, p.z + 5);
+    for (const p of scatter.filter((_, i) => i % 11 === 0)) for (const q of g.at(p.x, p.z)) if (q !== p && !KINDS[q.k].shrub) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(4.49);
+  });
+
+  it('stands most of the real trees where the map has them, near their real height', () => {
+    expect(real.count).toBeGreaterThan(80000); expect(trees.stats.mapped).toBeGreaterThan(real.count * 0.8);
+    const g = new Grid(4); for (const p of trees.points) if (p.real) g.add(p, p.x - 1, p.z - 1, p.x + 1, p.z + 1);
+    let n = 0, found = 0, off = 0;
+    for (let i = 0; i < real.count; i += 97) { const [x, z, h] = real.at(i), p = g.at(x, z).find(q => Math.hypot(q.x - x, q.z - z) < 0.7); n++; if (p) { found++; off += Math.abs(p.s * trees.kinds[p.k].H - h); } }
+    expect(found / n).toBeGreaterThan(0.8); expect(off / found).toBeLessThan(2.5);
+  });
+
+  it('still plants the campus when the map of real trees is missing', () => {
+    const plain = buildTrees(data, heightAt, buildings, { blocked: () => false });
+    expect(plain.stats.trees).toBeGreaterThan(30000); expect(plain.stats.thickets).toBe(0);
+  });
+
+  it('reads back the tree file as it was written, and refuses anything else', () => {
+    const trees = [[5, 900, 7.4], [-3, 2, 2.3], [6, 2, 25.5], [-3, 40, 3]], f = encodeTrees({ x0: -10, z0: 0, w: 1000, trees, cover: { cell: 16, nx: 2, nz: 1, data: new Uint8Array([255, 0]) } }), d = decodeTrees(f);
+    expect(Array.from({ length: d.count }, (_, i) => d.at(i))).toEqual([[-3, 2, 2.3], [6, 2, 25.5], [-3, 40, 3], [5, 900, 7.4]]);
+    expect(d.coverAt(-2, 8)).toBeCloseTo(1); expect(d.coverAt(6, 8)).toBeCloseTo(0.5); expect(d.coverAt(500, 500)).toBe(0);
+    expect(decodeTrees(new TextEncoder().encode('<!DOCTYPE html><html></html>'))).toBeNull(); expect(decodeTrees(f.slice(0, -4))).toBeNull();
   });
 
   it('knows how far the nearest trunk is', () => {
-    const p = trees.points.at(-1);
-    expect(trees.distanceTo(p[0], p[1])).toBe(0);
-    expect(trees.distanceTo(p[0] + 1, p[1])).toBeCloseTo(1, 5);
+    const p = scatter.at(-1);
+    expect(trees.distanceTo(p.x, p.z)).toBe(0);
+    expect(trees.distanceTo(p.x + 1, p.z)).toBeCloseTo(1, 5);
   });
 });
 

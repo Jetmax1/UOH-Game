@@ -108,7 +108,8 @@ export function buildBikeStands(data, heightAt, buildings) {
   });
   const update = cam => { for (const m of group.children) m.visible = m.position.distanceTo(cam) < far; };
   /** Is (x, z) within a stand's clear zone? Trees (with their crowns) and lamps keep out of it. */
-  const occupied = (x, z) => stands.some(s => Math.hypot(s.x - x, s.z - z) < 4.5);
+  const places = new Grid(10); for (const s of stands) places.add(s, s.x - 4.5, s.z - 4.5, s.x + 4.5, s.z + 4.5);
+  const occupied = (x, z) => places.at(x, z).some(s => Math.hypot(s.x - x, s.z - z) < 4.5);
   /** The stand the player is standing at, or null. */
   const near = (x, z) => stands.find(s => Math.hypot(s.x - x, s.z - z) < NEAR + 1.4) || null;
   return { group, stands, update, near, occupied, stats: { stands: stands.length, drawCalls: stands.length } };

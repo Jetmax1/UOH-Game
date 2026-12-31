@@ -33,11 +33,11 @@ describe('shipped models', () => {
     expect(g.animations.map((a) => a.name).sort()).toEqual([...NPC_CLIPS].sort());
   });
 
-  it('stays small: under 5 MB for the player (loaded at start), 5 MB more for the people (loaded near them), 3 MB for nature', () => {
+  it('stays small: under 1.6 MB for the player (loaded at start), 2 MB more for the people (loaded near them), 1.8 MB for nature', () => {
     const files = readdirSync(join(DIR, 'character')), sz = f => statSync(join(DIR, 'character', f)).size;
-    const player = ['Superhero_Male_FullBody.gltf', 'Superhero_Male_FullBody.bin', 'T_Superhero_Male_Dark.png', 'T_Eye_Brown.png', 'Hair_SimpleParted.gltf', 'Hair_SimpleParted.bin', 'T_Hair_1_BaseColor.png', 'anims.glb'];
-    expect(player.reduce((n, f) => n + sz(f), 0)).toBeLessThan(5e6);
-    expect(files.filter(f => !player.includes(f)).reduce((n, f) => n + sz(f), 0)).toBeLessThan(5e6);
-    expect(size(join(DIR, 'nature'))).toBeLessThan(3e6);
+    const player = ['Superhero_Male_FullBody.gltf', 'Superhero_Male_FullBody.bin', 'T_Superhero_Male_Dark.webp', 'T_Eye_Brown.webp', 'Hair_SimpleParted.gltf', 'Hair_SimpleParted.bin', 'T_Hair_1_BaseColor.webp', 'anims.glb'];
+    expect(player.reduce((n, f) => n + sz(f), 0)).toBeLessThan(1.6e6);
+    expect(files.filter(f => !player.includes(f)).reduce((n, f) => n + sz(f), 0)).toBeLessThan(2e6);
+    expect(size(join(DIR, 'nature'))).toBeLessThan(1.8e6);
   });
 });

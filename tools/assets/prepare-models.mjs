@@ -122,6 +122,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   extractClips(need('Unreal-Godot/UAL1_Standard.glb'), join(ch, 'npc-anims.glb'), NPC_CLIPS);
   for (const m of NATURE) await copyGltf(need(`glTF/${m}.gltf`), join(OUT, 'nature'), { max: 512, dropImages: ['Bark_', 'Rocks_Diffuse', 'PathRocks_Diffuse'] }); // bark and stone are coloured in our shader
   await browser?.close();
+  await (await import('./slim-models.mjs')).slim(); // WebP pictures, no unused vertex data, fewer animation keys
   const size = (d) => readdirSync(d).reduce((s, f) => s + statSync(join(d, f)).size, 0);
   console.log(`Wrote campus/public/models: character ${(size(ch) / 1e6).toFixed(1)} MB, nature ${(size(join(OUT, 'nature')) / 1e6).toFixed(1)} MB (CC0, Quaternius)`);
 }

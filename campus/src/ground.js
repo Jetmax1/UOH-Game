@@ -14,12 +14,48 @@ const NO_TREES = new Set(['pitch', 'paving', 'water']);
 
 // UoH (polish): everything paint() draws, converted to points once, each with a bounding box so the near ground's
 // repaints skip what is off its square.
-function prep(data) {
+function prep(data, dividers) {
   const box = pts => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of pts) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); } return [x0, z0, x1, z1]; };
   const areas = data.areas.map(a => { const rings = a.rings.map(toPts); return { k: a.k, rings, box: box(rings[0]) }; });
   const paths = data.paths.map(p => { const pts = toPts(p.p); return { k: p.k, w: p.w, pts, box: box(pts) }; });
   const lawns = (data.buildings || []).map(b => toPts(b.rings[0])).filter(r => Math.abs(area(r)) >= (palette.lawnMinArea ?? 150)).map(r => ({ pts: r, box: box(r) }));
-  return { areas, paths, lawns };
+  // UoH: the dual roads' middles (dividers.js), where feet cross them, and the wear of years: patches and cracks
+  const strip = (list, w) => list.map(run => { const pts = run.map(p => [p.x, p.z]); return { pts, w: w(run), box: box(pts) }; });
+  const bands = strip(dividers?.bands || [], run => 2 * run[run.length >> 1].hw), beds = strip(dividers?.runs || [], run => 2 * run[run.length >> 1].hw);
+  const zebras = [...(dividers?.zebras || []).flatMap(p => [[-p.l, -p.hw], [-p.hw, p.hw], [p.hw, p.r]].map(([a, b]) => ({ ...p, a, b }))), ...footCrossings(paths)];
+  return { areas, paths, lawns, bands, beds, zebras, wear: roadWear(paths) };
+}
+
+// Where a footpath crosses a road of 6 m or more: a zebra, unless another is near. The game's guess, not surveyed.
+function footCrossings(paths) {
+  const out = [], roads = paths.filter(p => p.k === 'road' && p.w >= 6 && p.w < 10);
+  for (const f of paths) if (f.k === 'path') for (let i = 1; i < f.pts.length; i++) for (const o of roads) {
+    const [ax, az] = f.pts[i - 1], [bx, bz] = f.pts[i];
+    if (Math.max(ax, bx) < o.box[0] || Math.min(ax, bx) > o.box[2] || Math.max(az, bz) < o.box[1] || Math.min(az, bz) > o.box[3]) continue;
+    for (let j = 1; j < o.pts.length; j++) {
+      const [px, pz] = o.pts[j - 1], [qx, qz] = o.pts[j], L = Math.hypot(qx - px, qz - pz) || 1, ux = (qx - px) / L, uz = (qz - pz) / L, M = Math.hypot(bx - ax, bz - az) || 1, vx = (bx - ax) / M, vz = (bz - az) / M;
+      const cross = vx * uz - vz * ux; if (Math.abs(cross) < 0.6) continue;
+      const t = ((px - ax) * uz - (pz - az) * ux) / cross, s = ((px - ax) * vz - (pz - az) * vx) / cross;
+      if (t < 0 || t > M || s < 6 || s > L - 6) continue; // not in a junction
+      const x = ax + vx * t, z = az + vz * t; if (out.some(q => Math.hypot(q.x - x, q.z - z) < 30)) continue;
+      out.push({ x, z, ux, uz, a: -o.w / 2, b: o.w / 2 });
+    }
+  }
+  return out;
+}
+
+// Years of repairs, steady from visit to visit: dark cut patches, and cracks that wander along the road.
+function roadWear(paths) {
+  const r = rng(909), out = [];
+  for (const p of paths) if (p.k === 'road' && p.w >= 4.5) for (let i = 1; i < p.pts.length; i++) {
+    const [ax, az] = p.pts[i - 1], [bx, bz] = p.pts[i], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+    for (let d = r() * 22; d < L; d += 12 + r() * 26) {
+      const o = (r() - 0.5) * (p.w - 2.4), x = ax + ux * d - uz * o, z = az + uz * d + ux * o;
+      if (r() < 0.45) out.push({ x, z, ux, uz, l: 0.8 + r() * 2.6, w: 0.6 + r() * 1.1, dark: r() < 0.7 });
+      else { const pts = [[x, z]]; let cx = x, cz = z; for (let k = 0, n = 4 + r() * 7; k < n; k++) { const j = (r() - 0.5) * 1.5; cx += ux * 0.8 - uz * j; cz += uz * 0.8 + ux * j; pts.push([cx, cz]); } out.push({ x, z, pts }); }
+    }
+  }
+  return out;
 }
 
 // Miter offset of an open polyline by d metres (left of travel is +d), for lane lines.
@@ -71,10 +107,10 @@ function paint(ctx, P, rect, s, mask) {
   }
   const roads = P.paths.filter(p => p.k === 'road' && on(p.box));
   if (!mask) { // UoH (polish): pavements on both sides of the bigger roads, then a light kerb line, then the asphalt
-    ctx.strokeStyle = palette.pavement || palette.paving;
+    ctx.strokeStyle = (s >= 2 && palette.pavers) || palette.pavement || palette.paving; // up close: the raised pavers' own colour
     for (const p of roads) if (pavementOf(p.w)) { ctx.lineWidth = (p.w + 2 * pavementOf(p.w)) * s; line(p.pts); }
     ctx.strokeStyle = palette.kerb || palette.paving;
-    for (const p of roads) { ctx.lineWidth = (p.w + 0.5) * s; line(p.pts); }
+    for (const p of roads) if (s < 2 || !pavementOf(p.w)) { ctx.lineWidth = (p.w + 0.5) * s; line(p.pts); } // up close the raised kerb is the line
   }
   for (const k of ['road', 'path', 'steps']) {
     ctx.strokeStyle = mask ? '#fff' : palette[k];
@@ -83,28 +119,40 @@ function paint(ctx, P, rect, s, mask) {
       line(p.pts);
     }
   }
+  // UoH: worn roads: red dust gathered along the edges, patches and cracks (near ground only)
+  if (!mask && s >= 2) {
+    const near = q => q.x > x0 - 12 && q.x < x0 + cw + 12 && q.z > z0 - 12 && q.z < z0 + ch + 12;
+    for (const p of roads) for (const d of [-1, 1]) for (const [o, w, a] of [[0.35, 0.7, 0.2], [0.18, 0.36, 0.28]]) { ctx.strokeStyle = `rgba(164, 118, 78, ${a})`; ctx.lineWidth = w * s; line(offsetLine(p.pts, d * (p.w / 2 - o))); }
+    ctx.strokeStyle = palette.road; for (const p of roads) { ctx.lineWidth = Math.max(0.5, p.w - 1.4) * s; line(p.pts); } // no dust line across a side road's mouth
+    for (const q of P.wear) if (near(q)) {
+      if (q.pts) { ctx.strokeStyle = 'rgba(30, 28, 26, 0.42)'; ctx.lineWidth = Math.max(1, 0.09 * s); line(q.pts); continue; }
+      ctx.setTransform(q.ux, q.uz, -q.uz, q.ux, X(q.x), Z(q.z)); ctx.fillStyle = q.dark ? 'rgba(32, 31, 30, 0.34)' : 'rgba(196, 186, 170, 0.22)'; ctx.fillRect(-q.l / 2 * s, -q.w / 2 * s, q.l * s, q.w * s);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+  }
   // UoH (polish): road markings, only where the ground is sharp enough to show them (the near ground, >= 2 px/m)
   if (!mask && s >= 2) {
     ctx.lineCap = 'butt';
     for (const p of roads) {
-      if (p.w >= 10) { // the widest roads: a planted median with kerbs, and white edge lines
-        ctx.strokeStyle = palette.kerb; ctx.lineWidth = 1.5 * s; line(p.pts);
-        ctx.strokeStyle = palette.median || palette.grass; ctx.lineWidth = 1.0 * s; line(p.pts);
-      } else if (p.w >= 7) { // a dashed white centre line
+      if (p.w >= 7) { // a dashed white centre line (between the lanes, on one half of a dual road)
         ctx.strokeStyle = palette.marking; ctx.lineWidth = 0.2 * s; ctx.setLineDash([3 * s, 4.5 * s]); line(p.pts); ctx.setLineDash([]);
       }
       if (p.w >= 8) { ctx.strokeStyle = palette.marking; ctx.lineWidth = 0.15 * s; for (const d of [-1, 1]) line(offsetLine(p.pts, d * (p.w / 2 - 0.45))); }
-      // UoH: yellow-and-black painted kerbs along the main roads and round the medians, as on the real campus
-      if (p.w >= 8 && palette.kerbStripe) {
-        const stripe = pts => { ctx.lineWidth = 0.32 * s; ctx.setLineDash([1.1 * s, 1.1 * s]);
-          ctx.strokeStyle = palette.kerbStripe[0]; ctx.lineDashOffset = 0; line(pts);
-          ctx.strokeStyle = palette.kerbStripe[1]; ctx.lineDashOffset = 1.1 * s; line(pts); ctx.setLineDash([]); ctx.lineDashOffset = 0; };
-        for (const d of [-1, 1]) stripe(offsetLine(p.pts, d * (p.w / 2 + 0.12)));
-        if (p.w >= 10) for (const d of [-1, 1]) stripe(offsetLine(p.pts, d * 0.62));
-      }
+      // (the yellow-and-black kerbs are real ones now: pavements.js, dividers.js)
     }
+    // the middle of a dual road: plain asphalt over the two halves' own edge lines, then what the dividers stand on
+    ctx.strokeStyle = palette.road;
+    for (const b of P.bands) if (on(b.box)) { ctx.lineWidth = (b.w + 1.7) * s; line(b.pts); }
+    // zebra crossings: white bars half a metre wide, 3 m long, right across
+    ctx.fillStyle = palette.marking; ctx.globalAlpha = 0.85;
+    for (const q of P.zebras) if (q.x > x0 - 20 && q.x < x0 + cw + 20 && q.z > z0 - 20 && q.z < z0 + ch + 20) {
+      ctx.setTransform(q.ux, q.uz, -q.uz, q.ux, X(q.x), Z(q.z));
+      for (let o = Math.ceil(q.a + 0.3); o + 0.5 < q.b; o++) ctx.fillRect(-1.5 * s, o * s, 3 * s, 0.5 * s);
+    }
+    ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.lineCap = 'round';
   }
+  if (!mask) { ctx.strokeStyle = palette.median || palette.grass; for (const b of P.beds) if (on(b.box)) { ctx.lineWidth = Math.max(0.6, b.w - 0.5) * s; ctx.lineCap = 'butt'; line(b.pts); } ctx.lineCap = 'round'; }
 }
 
 // UoH (ground detail): what kind of surface each pixel of the near ground is, for terrain.js's detail textures:
@@ -125,7 +173,7 @@ function paintClasses(ctx, P, rect, s) {
   for (const [k, cls] of [['road', CLASS.road], ['path', CLASS.path], ['steps', CLASS.pavement]]) {
     ctx.strokeStyle = c(cls);
     for (const p of P.paths) if (p.k === k && on(p.box)) { ctx.lineWidth = p.w * s; line(p.pts); }
-  }
+  }  ctx.strokeStyle = c(CLASS.road); for (const b of P.bands) if (on(b.box)) { ctx.lineWidth = (b.w + 1.7) * s; line(b.pts); } // the middle of a dual road
 }
 
 // Soft patches live in world metres (seeded once), so the coarse whole-map canvas and the sharp near canvas paint
@@ -164,8 +212,8 @@ function paintRect(ctx, P, dabs, rect, s, seed) {
   }
 }
 
-export function paintGround(data, field, renderer, { nearSize = 2048, nearScale = 4, max = 4096 } = {}) {
-  const dabs = worldDabs(field), P = prep(data);
+export function paintGround(data, field, renderer, { nearSize = 2048, nearScale = 4, max = 4096, dividers = null } = {}) {
+  const dabs = worldDabs(field), P = prep(data, dividers);
   const s = Math.min(2, max / Math.max(field.W, field.D)); // pixels per metre (UoH: ~0.8 over the 5 km campus; phones half)
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(field.W * s); canvas.height = Math.ceil(field.D * s);

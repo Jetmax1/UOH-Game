@@ -12,17 +12,20 @@ import * as THREE from 'three';
 import { rng } from './geom.js';
 
 // leaf sprays in the atlas (4 x 2 tiles)
+const YELLOW = new THREE.Color('#d4c031');
 const FINE = 0, BROAD = 1, HANG = 2, FEATHER = 3, FLOWER = 4, FROND = 5, FILL = 6;
 
 // trunk: clear height, r: its radius. Crown outline: centre height cy, half-width rx, half-height ry, cut off below
 // `low` (-1 = a whole ball, 0 = a dome). clumps x clump (radius); leaf: spray, card: its size (m), fill: cards a clump.
-// room: metres of space it wants. greens: leaf colours. flowers: may stand in blossom.
+// room: metres of space it wants. greens: leaf colours. sprigs: the share of sprays that are yellow flower spikes.
+// The game is set on a winter morning: gulmohar and amaltas flower in early summer, so here they are plain green.
 export const KINDS = [
   { name: 'neem', trunk: 2.4, r: 0.23, cy: 5.7, rx: 3.3, ry: 2.7, low: -0.55, clumps: 21, clump: 1.3, leaf: FINE, card: 1.25, fill: 21, limbs: 5, bark: '#6b5a4a', greens: ['#64803f', '#6f8a45', '#5c763b'] },
   { name: 'neem', trunk: 2.9, r: 0.21, cy: 6.7, rx: 2.8, ry: 3.4, low: -0.6, clumps: 19, clump: 1.25, leaf: FINE, card: 1.2, fill: 20, limbs: 4, bark: '#6b5a4a', greens: ['#6c8842', '#77924b', '#617c3e'] },
   { name: 'rain tree', trunk: 2.7, r: 0.42, cy: 6.0, rx: 6.0, ry: 2.6, low: -0.12, clumps: 27, clump: 1.7, leaf: FEATHER, card: 1.75, fill: 19, limbs: 6, big: true, bark: '#5d5046', greens: ['#5a7639', '#64803f'] },
-  { name: 'gulmohar', trunk: 2.2, r: 0.25, cy: 4.9, rx: 4.2, ry: 1.9, low: -0.1, clumps: 19, clump: 1.2, leaf: FEATHER, card: 1.4, fill: 17, limbs: 5, flowers: true, bark: '#7d7266', greens: ['#7b9a48', '#6f8f43'] },
-  { name: 'amaltas', trunk: 2.3, r: 0.17, cy: 5.3, rx: 2.6, ry: 2.3, low: -0.5, clumps: 14, clump: 1.05, leaf: FEATHER, card: 1.15, fill: 16, limbs: 4, flowers: true, bark: '#85796a', greens: ['#7c9a4a', '#87a355'] },
+  { name: 'gulmohar', trunk: 2.2, r: 0.25, cy: 4.9, rx: 4.2, ry: 1.9, low: -0.1, clumps: 19, clump: 1.2, leaf: FEATHER, card: 1.4, fill: 17, limbs: 5, bark: '#7d7266', greens: ['#7b9a48', '#6f8f43'] },
+  { name: 'copper pod', trunk: 3.1, r: 0.27, cy: 6.6, rx: 4.6, ry: 2.7, low: -0.25, clumps: 23, clump: 1.35, leaf: FEATHER, card: 1.4, fill: 18, limbs: 5, sprigs: 0.045, bark: '#85807a', greens: ['#5f7c44', '#678356', '#56733d'] },
+  { name: 'amaltas', trunk: 2.3, r: 0.17, cy: 5.3, rx: 2.6, ry: 2.3, low: -0.5, clumps: 14, clump: 1.05, leaf: FEATHER, card: 1.15, fill: 16, limbs: 4, bark: '#85796a', greens: ['#7c9a4a', '#87a355'] },
   { name: 'banyan', trunk: 1.9, r: 0.7, cy: 5.9, rx: 5.7, ry: 3.5, low: -0.4, clumps: 33, clump: 1.75, leaf: BROAD, card: 1.45, fill: 18, limbs: 7, roots: 12, big: true, bark: '#76695b', greens: ['#51713a', '#5a793f'] },
   { name: 'peepal', trunk: 2.8, r: 0.42, cy: 7.2, rx: 4.1, ry: 4.2, low: -0.6, clumps: 27, clump: 1.5, leaf: BROAD, card: 1.3, fill: 18, limbs: 6, big: true, bark: '#83776a', greens: ['#71904a', '#7d9b52'] },
   { name: 'ashoka', trunk: 1.0, r: 0.15, column: 9.6, rx: 1.15, clumps: 15, clump: 0.95, leaf: HANG, card: 1.25, fill: 15, bark: '#5f5348', greens: ['#53753b', '#5d7e42'] },
@@ -32,6 +35,8 @@ export const KINDS = [
   { name: 'babul', trunk: 1.1, r: 0.13, cy: 3.5, rx: 2.9, ry: 1.1, low: -0.2, clumps: 13, clump: 0.85, leaf: FINE, card: 0.95, fill: 13, limbs: 5, thin: true, bark: '#4c4036', greens: ['#7d8850', '#87905a', '#737f49'] },
   { name: 'babul', trunk: 1.5, r: 0.15, cy: 4.5, rx: 2.3, ry: 1.7, low: -0.5, clumps: 13, clump: 0.85, leaf: FINE, card: 0.95, fill: 13, limbs: 4, thin: true, bark: '#4c4036', greens: ['#78854c', '#828d55'] },
   { name: 'mango', trunk: 1.8, r: 0.32, cy: 4.7, rx: 3.5, ry: 3.0, low: -0.5, clumps: 25, clump: 1.4, leaf: BROAD, card: 1.2, fill: 18, limbs: 5, bark: '#5b4f44', greens: ['#517340', '#5b7d42', '#638142'] },
+  // the lower storey of the forest: thickets as tall as a person or two, light enough to stand by the hundred
+  { name: 'lantana', shrub: true, trunk: 0.35, r: 0.05, cy: 1.55, rx: 1.75, ry: 1.35, low: -0.85, clumps: 7, clump: 0.8, leaf: BROAD, card: 1.0, fill: 11, limbs: 4, sprigs: 0.05, bark: '#5d5142', greens: ['#56753a', '#637f42', '#4d6a36'] },
 ];
 export const named = n => KINDS.map((k, i) => [k, i]).filter(([k]) => k.name === n).map(([, i]) => i);
 
@@ -67,7 +72,7 @@ const uvOf = (tile, u, v) => [(tile % 4 + 0.02 + 0.96 * u) / 4, 1 - ((Math.floor
 /** Grow one kind: { bark, leaf, solid } geometries, its half-width R and height H (m) and the trunk's radius. */
 export function growTree(spec, seed = 1) {
   const r = rng(seed * 101 + 7), wood = new Mesh3(), leaf = new Mesh3(), blobs = [], bark = new THREE.Color(spec.bark), dark = bark.clone().multiplyScalar(0.8);
-  const green = new THREE.Color(spec.greens[0]), rnd = (a, b) => a + (b - a) * r();
+  const rnd = (a, b) => a + (b - a) * r();
   const lean = rnd(-0.35, 0.35), turn = r() * 6.28, trunkTop = spec.leader ?? spec.column ?? spec.trunk + 0.5;
   const axis = y => V(Math.cos(turn) * lean * (y / trunkTop) ** 1.5 + 0.07 * Math.sin(y * 1.3), y, Math.sin(turn) * lean * (y / trunkTop) ** 1.5 + 0.07 * Math.cos(y * 1.1) - 0.07);
   const N = Math.max(5, Math.round(trunkTop / 1.1)), ys = Array.from({ length: N + 1 }, (_, i) => trunkTop * (i / N) ** 1.25);
@@ -80,13 +85,13 @@ export function growTree(spec, seed = 1) {
   const tone = (p, deep) => (0.74 + 0.4 * Math.min(1, Math.max(0, (p.y - botY) / (topY - botY)))) * deep * rnd(0.93, 1.07);
   const n = V(0, 0, 0), c = new THREE.Color();
   const shadeNormal = (p, d) => n.copy(p).sub(centre).normalize().multiplyScalar(0.75).addScaledVector(d, 0.6).addScaledVector(UP, 0.2).normalize();
-  function card(p, facing, size, tile, deep, spin = r() * 6.28) {
+  function card(p, facing, size, tile, deep, spin = r() * 6.28, spike = false) {
     const a = V(facing.z, 0, -facing.x); if (a.lengthSq() < 1e-4) a.set(1, 0, 0); a.normalize();
     const b = facing.clone().cross(a).normalize(), ca = Math.cos(spin), sa = Math.sin(spin), right = a.clone().multiplyScalar(ca).addScaledVector(b, sa), up = b.multiplyScalar(ca).addScaledVector(a, -sa);
-    const k = tone(p, deep), own = spec.flowers && r() < 0.28; // some sprays stay green when the tree flowers
-    if (own) c.copy(green).multiplyScalar(k); else c.setRGB(k, k, k);
+    const k = tone(p, deep);
+    if (spike) c.copy(YELLOW).multiplyScalar(k); else c.setRGB(k, k, k); // a flower spike keeps its own colour
     const at = (u, v) => p.clone().addScaledVector(right, (u - 0.5) * size).addScaledVector(up, (v - 0.5) * size);
-    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const q = at(u, v); leaf.vert(q, shadeNormal(q, facing), ...uvOf(tile, u, v), c, own ? 0 : 1); }
+    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const q = at(u, v); leaf.vert(q, shadeNormal(q, facing), ...uvOf(tile, u, v), c, spike ? 0 : 1); }
   }
   function clump(p, R, squash = 0.8) {
     if (!spec.thin) { // the dark leafy core: no sky through the middle of a dense crown
@@ -102,7 +107,8 @@ export function growTree(spec, seed = 1) {
       const q = p.clone().add(V(d.x * R, d.y * R * squash, d.z * R).multiplyScalar(rnd(0.62, 0.98)));
       const f = d.clone().add(V(rnd(-0.6, 0.6), rnd(-0.3, 0.6), rnd(-0.6, 0.6))).normalize();
       const hang = spec.leaf === HANG; if (hang) { f.y *= 0.25; f.normalize(); }
-      card(q, f, spec.card * rnd(0.8, 1.2), spec.flowers && r() < 0.35 ? FLOWER : spec.leaf, i % 5 === 4 ? 0.85 : 1, hang ? rnd(-0.35, 0.35) : undefined);
+      const spike = !!spec.sprigs && d.y > 0 && r() < spec.sprigs * 2; // on the upper side only
+      card(q, f, spec.card * rnd(0.8, 1.2) * (spike ? 0.5 : 1), spike ? FLOWER : spec.leaf, i % 5 === 4 ? 0.85 : 1, hang ? rnd(-0.35, 0.35) : undefined, spike);
     }
   }
 
