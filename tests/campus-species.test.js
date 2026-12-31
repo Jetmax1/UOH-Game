@@ -8,7 +8,7 @@ describe('the kinds of tree', () => {
       for (const g of [t.bark, t.leaf, t.solid]) for (const k of ['position', 'normal', 'uv', 'color', 'aTint']) expect(g.attributes[k].array.every(Number.isFinite), `${t.name} ${k}`).toBe(true);
       expect((t.bark.attributes.position.count + t.leaf.attributes.position.count) / 3, t.name).toBeLessThan(3200);
       t.bark.computeBoundingBox(); expect(t.bark.boundingBox.min.y).toBeLessThan(-0.2);
-      expect(t.H).toBeGreaterThan(4); expect(t.H).toBeLessThan(18);
+      expect(t.H).toBeGreaterThan(t.spec.shrub ? 2 : 4); expect(t.H).toBeLessThan(18);
     }
   });
   it('grows a kind the same every time, and different kinds to different shapes', () => {

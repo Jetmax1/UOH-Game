@@ -93,12 +93,13 @@ export function buildTerrain(field, groundTex, near = null) {
         // UoH (ground detail): asphalt on roads, pavers on paved areas, pavement slabs, gravel on paths, close up only
         if (uDetailOn > 0.0 && w > 0.0 && !off) {
           float k = w * (1.0 - smoothstep(25.0, 70.0, distance(vWorld, cameraPosition)));
-          float cls = floor(texture2D(uClass, vec2(nv.x, 1.0 - nv.y)).r * 255.0 / 50.0 + 0.5);
+          float mark = texture2D(uClass, vec2(nv.x, 1.0 - nv.y)).r * 255.0 / 50.0, cls = floor(mark + 0.5);
+          if (abs(mark - cls) > 0.05) cls = 0.0; // a softened edge between two kinds, not a kind of its own
           vec2 p = vWorld.xz;
-          if (cls == 1.0) albedo *= detail(uDA, p, 3.0, uAvgA, 0.9 * k);
+          if (cls == 1.0) albedo *= detail(uDA, p, 4.0, uAvgA, 0.9 * k);
           else if (cls == 2.0) albedo *= detail(uDP, p, 1.6, uAvgP, 0.95 * k);
           else if (cls == 3.0) albedo *= detail(uDG, p, 2.0, uAvgG, 0.8 * k);
-          else if (cls == 4.0) albedo *= detail(uDS, p, 2.0, uAvgS, 0.9 * k);
+          else if (cls == 4.0) albedo *= detail(uDS, p, 1.5, uAvgS, 0.9 * k);
         }
         gl_FragColor = vec4(fog(twoTone(albedo, normalize(vN), sunlight(vWorld, normalize(vN))), vWorld), 1.0);
         #include <colorspace_fragment>
@@ -118,8 +119,7 @@ export function buildTerrain(field, groundTex, near = null) {
   return group;
 }
 
-// UoH (ground detail): loads the four detail textures (campus/public/textures/ground/, from Harvard Simulator with its
-// author's permission) and switches the detail on. Each texture's average colour is measured once, so it only adds
+// UoH (ground detail): loads the four detail textures (campus/public/textures/ground/, see its README) and switches the detail on. Each texture's average colour is measured once, so it only adds
 // light and shade to the painted ground and never changes its colour.
 export async function loadGroundDetail(terrain, renderer, base = 'textures/ground/') {
   const u = terrain.userData.material.uniforms, loader = new THREE.TextureLoader();
@@ -128,10 +128,11 @@ export async function loadGroundDetail(terrain, renderer, base = 'textures/groun
     const t = await loader.loadAsync(base + n + '.webp');
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const c = document.createElement('canvas'); c.width = c.height = 1;
-    const ctx = c.getContext('2d'); ctx.drawImage(t.image, 0, 0, 1, 1);
-    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-    u[avg[k]].value = new THREE.Color(`rgb(${r},${g},${b})`); // linear, like the sampled texture
+    const c = document.createElement('canvas'); c.width = c.height = 64; // (shrunk to one pixel it would pick a few points, maybe all in the dark joints)
+    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(t.image, 0, 0, 64, 64);
+    const px = ctx.getImageData(0, 0, 64, 64).data, mean = new THREE.Color(0, 0, 0), one = new THREE.Color();
+    for (let i = 0; i < px.length; i += 4) mean.add(one.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255, THREE.SRGBColorSpace)); // linear, like the sampled texture
+    u[avg[k]].value = mean.multiplyScalar(4 / px.length);
     u[k].value = t;
   }));
   u.uDetailOn.value = 1;

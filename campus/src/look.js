@@ -9,7 +9,7 @@ import * as THREE from 'three';
 
 // Lighter settings for phones (main.js applies them when the device is touch-first or ?quality=low). Draw distances
 // only: what is near the player looks the same everywhere.
-export const LOW = { pavementFar: 160, treeFar: 650, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048, modelTreeNear: 50, coverFar: 40, bushFar: 80, foliageFull: 7, foliageThin: 17, signAtlasScale: 0.5,
+export const LOW = { dividerFar: 260, treeFill: [6.6, 13], thicketGap: 7.5, pavementFar: 160, treeFar: 650, rockFar: 650, rockNear: 100, smallRockFar: 200, scrubFar: 170, maxPixelRatio: 1.5, nearSize: 1024, nearScale: 3, groundMax: 2048, modelTreeNear: 50, coverFar: 40, bushFar: 80, foliageFull: 7, foliageThin: 17, signAtlasScale: 0.5,
   fog: [0.0003, 0.00005, 1 / 40, 0.85] }; // trees stop at 650 m on phones: a little more haze
 
 export const palette = {
@@ -43,14 +43,14 @@ export const palette = {
   // UoH (lakes): the ground under the lakes is wet mud now; the water itself is water.js's surface
   water: '#6e6c4c', path: '#b07a58', road: '#6f6c68', steps: '#c5bba9', paving: '#c6bba8',
   // UoH (polish): streets and lawns. Pavements line roads 6 m and wider; markings show on the near ground only
-  pavement: '#bdb3a1', pavementWidth: 1.8, kerb: '#dcd6ca', kerbStripe: ['#e4b42a', '#2a2a2a'], signFar: 260, marking: '#f1eee6', median: '#7f9450',
+  pavement: '#bdb3a1', pavers: '#a68a7c', pavementWidth: 1.8, kerb: '#dcd6ca', kerbStripe: ['#e4b42a', '#2a2a2a'], signFar: 260, marking: '#f1eee6', median: '#7f9450',
   lawn: '#86a04f', lawnWidth: 7, lawnMinArea: 150, shore: '#7c9850', shoreWidth: 9,
   // big soft patches painted over the ground: laterite showing through, dry grass
   groundPatches: ['rgba(152, 80, 48, 0.20)', 'rgba(150, 82, 52, 0.14)', 'rgba(104, 118, 58, 0.14)', 'rgba(196, 176, 130, 0.10)'],
   // (each kind of tree has its own greens and bark: species.js; crowns colours the bushes round the lawns)
   crowns: ['#5f7b3e', '#6f8946', '#7b9350'],
-  // UoH (polish): flowering crowns (gulmohar, amaltas, jacaranda, pink tabebuia), mostly along the avenues
-  blooms: ['#c9532f', '#d6ad38', '#9479b4', '#d77a96'], avenueStep: 15,
+  avenueStep: 15, // metres between the trees along a road
+  dividerFar: 420, // dividers.js
   lampStep: 36, lampFar: 320,
   // UoH (greenery, nature.js): model trees within this distance, then trees.js's simple ones; ground cover nearer still
   modelTreeNear: 55, coverFar: 58, bushFar: 100,
@@ -58,6 +58,7 @@ export const palette = {
   granite: ['#a69d93', '#b0a497', '#9d9890', '#8f8a80'], scrub: ['#6e6f3f', '#7a7446', '#5f6a3a', '#857a52'],
   rockStep: 45, rockKeep: 0.3, rockReliefWeight: 0.06, scrubSpacing: [8, 26],
   rockNear: 160, rockFar: 1000, smallRockFar: 320, scrubFar: 260, // draw distances (m); see docs/style-guide.md, Cost
+  treeFill: [5, 9], thicketGap: 5, // metres between trunks where the real trees (treemap.js) leave gaps: in the forest, on open ground
   treeSpacing: [6.2, 19], // trees over the whole campus (OSM maps hardly any): metres between trunks in a grove, in a clearing
   foliageFull: 15, foliageThin: 28, // the ground layer: every plant within `full` m, then thinning over about `thin` m more
   treeFar: 750,                                        // draw trees out to this distance (m); the toolkit's 1600 suits a 1-2 km map
@@ -93,6 +94,7 @@ export const U = {
   uShFocus: { value: new THREE.Vector2() }, uShReach: { value: new THREE.Vector2(1, 2) },
   // wind: the direction it blows to (x, z), its strength (0 = still) and the time (main.js advances it)
   uWind: { value: new THREE.Vector4(0.83, 0.56, 1, 0) },
+  uClear: { value: 0 }, // metres from the camera to the player (player.js): leaves nearer than that thin out in front of them
 };
 
 // Two-tone lighting. One sun; each fragment is lit or in shade with a tight terminator. Shade multiplies the
@@ -284,10 +286,10 @@ export function solidMaterial({ far = 0, near = null, ...plant } = {}) {
 // UoH (greenery): the material for the Quaternius nature models (nature.js): a base-colour texture (leaves, grass,
 // flowers; alpha-tested cut-outs) or a flat colour (bark), per-instance tint, two-tone light, fog, and a dissolve out
 // over the band before `far` metres (FADE, the mirror of solidMaterial's FADEIN). Shares one program per kind.
-export function natureMaterial({ map = null, color = '#ffffff', far = 0, alphaTest = 0.5, recolor = false, vcol = false, ...plant } = {}) {
+export function natureMaterial({ map = null, color = '#ffffff', far = 0, alphaTest = 0.5, recolor = false, vcol = false, clear = false, ...plant } = {}) {
   return new THREE.ShaderMaterial({
     uniforms: { ...U, map: { value: map }, uColor: { value: new THREE.Color(color) }, uFar: { value: far }, uAlphaTest: { value: alphaTest } },
-    defines: { ...(map ? { USE_TEX: 1 } : {}), ...(far ? { FADE: 1 } : {}), ...(recolor ? { RECOLOR: 1 } : {}), ...(vcol ? { VCOL: 1 } : {}), ...plantDefines(plant) },
+    defines: { ...(map ? { USE_TEX: 1 } : {}), ...(far ? { FADE: 1 } : {}), ...(recolor ? { RECOLOR: 1 } : {}), ...(vcol ? { VCOL: 1 } : {}), ...(clear ? { CLEAR: 1 } : {}), ...plantDefines(plant) },
     side: THREE.DoubleSide, vertexColors: vcol, // vcol (species.js): shade or colour per vertex; aTint: how much of the tree's own colour applies
     vertexShader: /* glsl */`
       varying vec2 vUv; varying vec3 vN, vWorld, vTint;
@@ -314,13 +316,18 @@ export function natureMaterial({ map = null, color = '#ffffff', far = 0, alphaTe
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: /* glsl */`${LIGHT}${SHADE}${FOG}
-      uniform sampler2D map; uniform vec3 uColor; uniform float uFar, uAlphaTest;
+      uniform sampler2D map; uniform vec3 uColor; uniform float uFar, uAlphaTest, uClear;
       varying vec2 vUv; varying vec3 vN, vWorld, vTint;
       ${PLANT_FRAGMENT}
       void main() {
         #ifdef FADE
         float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
         if (dither < smoothstep(uFar * 0.9, uFar, distance(vWorld, cameraPosition))) discard;
+        #endif
+        #ifdef CLEAR
+        // leaves between the camera and the player thin out round the line of sight, so a thicket never hides them
+        vec3 eye = (viewMatrix * vec4(vWorld, 1.0)).xyz; float reach = uClear + eye.z;
+        if (reach > 0.0 && dither > smoothstep(0.7, 1.7, length(eye.xy * uClear / max(0.1, -eye.z) + vec2(0.0, 0.6))) + 1.0 - smoothstep(0.0, 0.5, reach)) discard;
         #endif
         vec3 col = uColor;
         #ifdef USE_TEX

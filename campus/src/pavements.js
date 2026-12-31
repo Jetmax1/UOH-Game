@@ -5,17 +5,17 @@
 //
 // - The strips follow the terrain (sampled every STEP metres) and stop where they would cross another road (so
 //   junctions stay open), a building or a lake; each run gets end caps.
-// - The tops carry the sidewalk detail texture (from Harvard Simulator, with its author's permission), recoloured to
-//   our pavement colour; the kerbs and sides are plain vertex colours. Two meshes per 400 m tile, drawn only within
+// - The tops carry zigzag pavers in faded red and grey (tools/assets/road-textures.mjs), laid along the road; striped
+//   kerbs share the dividers' texture (dividers.js), the rest is plain vertex colours. Up to three meshes per 400 m tile, drawn only within
 //   palette.pavementFar of the camera.
 // - surfaceAt(x, z) gives the pavement top, so the player (and the peacocks) step up onto it.
 import * as THREE from 'three';
 import { palette, solidMaterial, natureMaterial } from './look.js';
 import { toPts, inside, closest, Grid } from './geom.js';
 
-const RAISE = 0.2, STEP = 4, TILE = 400;
+const RAISE = 0.2, STEP = 4, TILE = 400, PAVER = 1.5;
 
-export function buildPavements(data, heightAt, buildings, { wet = () => false } = {}) {
+export function buildPavements(data, heightAt, buildings, { wet = () => false, dividers = null, stripes = null } = {}) {
   const group = new THREE.Group(); group.name = 'pavements';
   const pw = palette.pavementWidth ?? 0;
   if (!pw) return { group, update() {}, surfaceAt: () => -Infinity, stats: { pieces: 0, drawCalls: 0 } };
@@ -28,11 +28,10 @@ export function buildPavements(data, heightAt, buildings, { wet = () => false } 
     segs.add([ax, az, bx, bz, m, r.id], Math.min(ax, bx) - m, Math.min(az, bz) - m, Math.max(ax, bx) + m, Math.max(az, bz) + m);
   }
   const onOtherRoad = (x, z, id) => segs.at(x, z).some(([ax, az, bx, bz, m, rid]) => rid !== id && closest(x, z, ax, az, bx, bz)[2] < m * m);
-  const bad = (x, z, id) => onOtherRoad(x, z, id) || inBuilding(x, z) || wet(x, z);
+  const bad = (x, z, id) => onOtherRoad(x, z, id) || inBuilding(x, z) || wet(x, z) || !!dividers?.inBand(x, z); // (no pavement in the middle of a dual road)
 
   const tiles = new Map(), pieces = new Grid(10);
-  const tile = (x, z) => { const k = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`; if (!tiles.has(k)) tiles.set(k, { top: [], uv: [], side: [], col: [] }); return tiles.get(k); };
-  const kerbCols = [new THREE.Color(palette.kerbStripe?.[0] || '#e4b42a'), new THREE.Color(palette.kerbStripe?.[1] || '#2a2a2a')];
+  const tile = (x, z) => { const k = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`; if (!tiles.has(k)) tiles.set(k, { top: [], uv: [], side: [], col: [], kerb: [], kuv: [] }); return tiles.get(k); };
   const kerbPlain = new THREE.Color('#9d998f'), sideCol = new THREE.Color('#a39d90'); // weathered concrete kerb stones
   const pushQuad = (t, a, b, c, d, col) => { // a-b along the top edge, c-d below them; wound to face away from the strip
     for (const p of [a, c, b, b, c, d]) { t.side.push(...p); t.col.push(col.r, col.g, col.b); }
@@ -50,7 +49,7 @@ export function buildPavements(data, heightAt, buildings, { wet = () => false } 
       for (let k = (i === 1 ? 0 : 1); k <= n; k++) samples.push({ x: ax + ux * L * k / n, z: az + uz * L * k / n, ux, uz, s: 0 });
     }
     for (let i = 1; i < samples.length; i++) samples[i].s = samples[i - 1].s + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].z - samples[i - 1].z);
-    const stripes = r.w >= 8;
+    const striped = stripes && r.w >= 8;
     for (const side of [-1, 1]) {
       // each sample's inner (kerb) and outer edge points, kept only where the whole width is clear
       const edge = samples.map(q => {
@@ -64,14 +63,15 @@ export function buildPavements(data, heightAt, buildings, { wet = () => false } 
         const a = edge[i - 1], b = edge[i];
         if (!a.ok || !b.ok) continue;
         const t = tile((a.inner[0] + b.outer[0]) / 2, (a.inner[1] + b.outer[1]) / 2);
-        // top (textured): two triangles, uvs in world metres / 2
+        // top (textured): two triangles; the pavers run along the road, one repeat every PAVER metres
         const A = [a.inner[0], a.top, a.inner[1]], B = [b.inner[0], b.top, b.inner[1]], C = [a.outer[0], a.top, a.outer[1]], D = [b.outer[0], b.top, b.outer[1]];
         const tri = side > 0 ? [A, B, C, B, D, C] : [A, C, B, B, C, D];
-        for (const p of tri) { t.top.push(...p); t.uv.push(p[0] / 2, p[2] / 2); }
+        for (const p of tri) { t.top.push(...p); t.uv.push((p === A || p === C ? a.s : b.s) / PAVER, (p === A || p === B ? 0 : pw) / PAVER); }
         // the kerb face toward the road (striped on the main roads) and the small face on the outer side
-        const stripe = stripes ? kerbCols[Math.floor(a.s / 1.1) % 2] : kerbPlain;
-        if (side > 0) pushQuad(t, B, A, [b.inner[0], b.gi - 0.05, b.inner[1]], [a.inner[0], a.gi - 0.05, a.inner[1]], stripe);
-        else pushQuad(t, A, B, [a.inner[0], a.gi - 0.05, a.inner[1]], [b.inner[0], b.gi - 0.05, b.inner[1]], stripe);
+        const Ag = [a.inner[0], a.gi - 0.05, a.inner[1]], Bg = [b.inner[0], b.gi - 0.05, b.inner[1]];
+        if (striped) for (const p of side > 0 ? [B, Bg, A, A, Bg, Ag] : [A, Ag, B, B, Ag, Bg]) { t.kerb.push(...p); t.kuv.push(p === A || p === Ag ? a.s : b.s, 0.5); }
+        else if (side > 0) pushQuad(t, B, A, [b.inner[0], b.gi - 0.05, b.inner[1]], [a.inner[0], a.gi - 0.05, a.inner[1]], kerbPlain);
+        else pushQuad(t, A, B, [a.inner[0], a.gi - 0.05, a.inner[1]], [b.inner[0], b.gi - 0.05, b.inner[1]], kerbPlain);
         if (side > 0) pushQuad(t, C, D, [a.outer[0], a.go - 0.05, a.outer[1]], [b.outer[0], b.go - 0.05, b.outer[1]], sideCol);
         else pushQuad(t, D, C, [b.outer[0], b.go - 0.05, b.outer[1]], [a.outer[0], a.go - 0.05, a.outer[1]], sideCol);
         // end caps where a run starts or stops
@@ -91,7 +91,7 @@ export function buildPavements(data, heightAt, buildings, { wet = () => false } 
 
   // ---- meshes: per tile, the textured tops and the coloured kerbs
   const far = palette.pavementFar ?? 260;
-  const topMat = natureMaterial({ color: palette.pavement || '#bdb3a1', far }), sideMat = solidMaterial({ far });
+  const topMat = natureMaterial({ color: palette.pavement || '#bdb3a1', far }), sideMat = solidMaterial({ far }), kerbMat = stripes && natureMaterial({ map: stripes, far, alphaTest: 0 });
   let triangles = 0;
   for (const t of tiles.values()) {
     const g = new THREE.BufferGeometry();
@@ -108,7 +108,12 @@ export function buildPavements(data, heightAt, buildings, { wet = () => false } 
     // once a tile's buffers are on the GPU, drop the CPU copies (bounds are already computed): ~14 MB on a phone
     for (const geo of [g, s]) for (const attr of Object.values(geo.attributes)) attr.onUpload(function () { this.array = null; });
     group.add(top, side);
-    triangles += (t.top.length + t.side.length) / 9;
+    if (t.kerb.length) {
+      const k = new THREE.BufferGeometry(); k.setAttribute('position', new THREE.Float32BufferAttribute(t.kerb, 3)); k.setAttribute('uv', new THREE.Float32BufferAttribute(t.kuv, 2)); k.computeVertexNormals(); k.computeBoundingSphere();
+      for (const attr of Object.values(k.attributes)) attr.onUpload(function () { this.array = null; });
+      const kerbs = new THREE.Mesh(k, kerbMat); kerbs.name = 'pavements:striped'; group.add(kerbs);
+    }
+    triangles += (t.top.length + t.side.length + t.kerb.length) / 9;
   }
   const tileCount = tiles.size;
   tiles.clear(); // the build lists (plain number arrays, tens of MB) are in the GPU buffers now: let them go
@@ -116,7 +121,8 @@ export function buildPavements(data, heightAt, buildings, { wet = () => false } 
 
   // the sidewalk detail on the tops, once loaded (the strips show plain pavement colour until then)
   const setTexture = tex => {
-    topMat.uniforms.map.value = tex; topMat.defines.USE_TEX = 1; topMat.defines.RECOLOR = 1; topMat.needsUpdate = true;
+    topMat.uniforms.map.value = tex; topMat.defines.USE_TEX = 1; topMat.uniforms.uColor.value.set('#ffffff'); // the pavers bring their own faded red and grey
+    topMat.needsUpdate = true;
   };
   const surfaceAt = (x, z) => {
     let h = -Infinity;

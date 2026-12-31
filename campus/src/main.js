@@ -15,6 +15,7 @@ import { buildSigns, buildingNames, nearestBuilding } from './signs.js';
 import { buildWalls } from './walls.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
+import { decodeTrees } from './treemap.js';
 import { buildRocks } from './rocks.js';
 import { buildSky } from './sky.js';
 import { buildShadows, HIGH, PHONE } from './shadows.js';
@@ -30,6 +31,7 @@ import { buildPeacocks } from './peacocks.js';
 import { planLakes, buildWater, steepestBank } from './water.js';
 import { startPoints, savedStart, saveStart } from './starts.js';
 import { buildPavements } from './pavements.js';
+import { planDividers, buildDividers } from './dividers.js';
 import { installNpcs, spotFrames, frameAt } from './npcs.js';
 import { buildGraph, route, planGoals, turnsOf } from './routes.js';
 import { installTips, TIPS, NEXT } from './tips.js';
@@ -69,6 +71,8 @@ async function main() {
   if (software) palette.maxPixelRatio = 0.6;
   if (quality === 'low') { Object.assign(palette, LOW); U.uFog.value.set(...palette.fog); } // U was built before LOW
   bar(0.02, `Loading ${name}`);
+  // UoH: the real trees, fetched alongside; without them (?trees=0) the scatter alone plants the campus
+  const realTrees = name === 'uoh_campus' && params.get('trees') !== '0' ? fetch('data/uoh_trees.bin').then(async res => (res.ok ? decodeTrees(await res.arrayBuffer()) : null)).catch(() => null) : null;
   const data = await load(name);
   const credits = data.credits || [];
   const full = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
@@ -86,7 +90,8 @@ async function main() {
   // UoH: the lakes are dug into the ground first (water.js), so everything else stands on the dug terrain
   const lakes = planLakes(data, makeHeightField(data.terrain).heightAt);
   const field = makeHeightField(data.terrain, lakes.carve), { heightAt } = field;
-  const ground = paintGround(data, field, renderer, { nearSize: palette.nearSize ?? 2048, nearScale: palette.nearScale ?? 4, max: palette.groundMax ?? 4096 });
+  const dividerPlan = planDividers(data); // UoH: the middles of the dual roads, their gaps, zebra crossings and speed breakers
+  const ground = paintGround(data, field, renderer, { dividers: dividerPlan, nearSize: palette.nearSize ?? 2048, nearScale: palette.nearScale ?? 4, max: palette.groundMax ?? 4096 });
   const terrain = buildTerrain(field, ground.texture, ground.near);
   scene.add(terrain);
   // UoH: close-up ground detail (asphalt, pavers, pavement, gravel); the game runs fine without it if it fails
@@ -119,17 +124,18 @@ async function main() {
   bar(0.8, 'Trees and sky'); await tick();
   // UoH: bike stands first, so trees and lamps keep clear of them
   const bikes = buildBikeStands(data, heightAt, buildings); // bike stands with a ride prompt
-  const trees = buildTrees(data, heightAt, buildings, ground, (x, z) => rocks.occupied(x, z) || bikes.occupied(x, z) || landmarks.clearAt(x, z) || treeClear(x, z));
-  const treeTextures = trees.bake(renderer, quality === 'low' ? 112 : 176); // the pictures of the far trees
+  const dividers = buildDividers(dividerPlan, heightAt);
+  const trees = buildTrees(data, heightAt, buildings, ground, (x, z) => rocks.occupied(x, z) || bikes.occupied(x, z) || landmarks.clearAt(x, z) || treeClear(x, z), await realTrees, dividers.shrubs);
+  const treeTextures = trees.bake(renderer, quality === 'low' ? 98 : 176); // the pictures of the far trees
   const sky = buildSky();
-  const streets = buildStreets(data, heightAt, buildings, bikes.occupied); // UoH (polish): street lamps
+  const streets = buildStreets(data, heightAt, buildings, bikes.occupied, dividerPlan.inBand); // UoH (polish): street lamps
   // UoH: raised pavements with kerbs along the roads 6 m and wider
-  const pavements = buildPavements(data, heightAt, buildings, { wet: (x, z) => !!lakes.lakeAt(x, z) });
-  scene.add(trees.group, sky.mesh, streets.group, bikes.group, pavements.group);
+  const pavements = buildPavements(data, heightAt, buildings, { wet: (x, z) => !!lakes.lakeAt(x, z), dividers: dividerPlan, stripes: dividers.stripes });
+  scene.add(dividers.group, trees.group, sky.mesh, streets.group, bikes.group, pavements.group);
 
   // ground you can stand on above the terrain: boulders, and landmarks you can climb (the amphitheatre's seats)
-  const standOn = (x, z) => Math.max(rocks.surfaceAt(x, z), landmarks.surfaceAt(x, z), pavements.surfaceAt(x, z));
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, surfaceAt: standOn, trunkAt: trees.trunkAt, wallAt: walls.blocked, deepAt: water.deepAt });
+  const standOn = (x, z) => Math.max(rocks.surfaceAt(x, z), landmarks.surfaceAt(x, z), pavements.surfaceAt(x, z), dividers.surfaceAt(x, z));
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, surfaceAt: standOn, trunkAt: trees.trunkAt, wallAt: walls.blocked, deepAt: water.deepAt, kerbAt: dividers.kerbAt });
   scene.add(player.rig);
   // spawn at data.spawn (UoH: just inside the Main Gate) or the origin, at the nearest point outside every
   // building (spiral search)
@@ -273,6 +279,7 @@ async function main() {
     player.update(dt);
     water.update(dt);
     U.uWind.value.w += dt;
+    U.uClear.value = started && !window.toolkit?.freeCam ? player.state.camDist - 0.4 : 0;
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     else if (!started) { // behind the title: circle the academic core and Buffalo Lake, slowly
@@ -280,7 +287,7 @@ async function main() {
       const x = 40 + Math.cos(orbit) * 420, z = 20 + Math.sin(orbit) * 420;
       camera.position.set(x, heightAt(x, z) + 150, z); camera.lookAt(40, heightAt(40, 20) + 10, 20);
     }
-    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); streets.update(camera.position); pavements.update(camera.position); bikes.update(camera.position); walls.update(camera.position); nature?.update(camera.position); terrain.userData.update(camera.position);
+    sky.update(camera.position); trees.update(camera.position); rocks.update(camera.position); streets.update(camera.position); pavements.update(camera.position); dividers.update(camera.position); bikes.update(camera.position); walls.update(camera.position); nature?.update(camera.position); terrain.userData.update(camera.position);
     place(performance.now());
     prompt(performance.now());
     if (started && ui.state === 'play') discovery.update(performance.now());
@@ -295,7 +302,7 @@ async function main() {
     shadows?.update(camera, player.pos);
     renderer.render(scene, camera);
   };
-  const info = { name, quality, software, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats, walls: walls.stats, peacocks: peacocks.stats, water: water.stats, pavements: pavements.stats };
+  const info = { name, quality, software, ground: ground.near, buildings: buildings.stats, landmarks: landmarks.stats, rocks: rocks.stats, trees: trees.stats, streets: streets.stats, bikes: bikes.stats, walls: walls.stats, peacocks: peacocks.stats, water: water.stats, pavements: pavements.stats, dividers: dividers.stats };
   installDebug({ renderer, frame, player, heightAt, info });
   window.toolkit.rocks = rocks; // UoH: rocks.surfaceAt / occupied, for checks from the console
   window.toolkit.standOn = standOn; // UoH: everything above the terrain you can stand on (rocks, the amphitheatre)
@@ -315,6 +322,7 @@ async function main() {
   Object.defineProperty(window.toolkit, 'nature', { get: () => nature }); // toolkit.nature.foliage: the ground layer
   window.toolkit.groundDetailReady = groundDetailReady;
   window.toolkit.pavements = pavements;
+  window.toolkit.dividers = Object.assign(dividers, { plan: dividerPlan });
   window.toolkit.shadows = shadows;
   window.toolkit.wind = U.uWind.value; // x, z direction, strength, time
   window.toolkit.npcs = npcs;

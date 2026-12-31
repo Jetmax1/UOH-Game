@@ -8,7 +8,7 @@
 // mesh stands in its place. See README.md in this folder for the workflow and the budget.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { inside } from '../geom.js';
+import { inside, Grid } from '../geom.js';
 import { palette, paint, solidMaterial } from '../look.js';
 import exampleTower from './example.js';
 import igmLibrary from './igm-library.js';
@@ -78,5 +78,7 @@ export function buildLandmarks(records, heightAt, markers = {}) {
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
   const surfaceAt = (x, z) => { let h = -Infinity; for (const f of surfaces) h = Math.max(h, f(x, z)); return h; };
-  return { group, clearAt: (x, z) => clear.some(r => inside([r], x, z)), surfaceAt, stats: { landmarks: built, drawCalls, triangles } };
+  const near = new Grid(24); // the cleared outlines by place: asked for every tree, plant and rock
+  for (const r of clear) { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of r) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); } near.add([r], x0, z0, x1, z1); }
+  return { group, clearAt: (x, z) => near.at(x, z).some(r => inside(r, x, z)), surfaceAt, stats: { landmarks: built, drawCalls, triangles } };
 }

@@ -10,6 +10,7 @@ npm run campus:data                   # offline; rebakes campus/public/data/uoh_
 node tools/map3d/build.mjs            # offline; rebuilds src/data/map3d/north_core.json
 node tools/map3d/fetch-footprints.mjs [--area campus|north_core] # online; outlines, land cover, trees (occasional)
 node tools/map3d/fetch-dem.mjs        [--area campus|north_core] # online; ground heights (rarely needed)
+node tools/map3d/fetch-canopy.mjs     # online the first time (2.6 MB); real tree positions and heights, campus/public/data/uoh_trees.bin
 tools/map3d/.venv/Scripts/python tools/map3d/extract-campus.py [file.osm.pbf]  # offline; campus outlines from a downloaded OSM extract
 ```
 

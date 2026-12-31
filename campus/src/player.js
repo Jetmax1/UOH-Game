@@ -26,7 +26,7 @@ const SCOOT = 15, SCOOT_FAST = 22, SCOOT_DIST = 6.4; // UoH: the motor scooter (
 
 // UoH (lakes): deepAt(x, z) is how much deeper than wading depth the water is there (water.js, 0 where it is
 // shallow or dry): the player can't walk deeper into it, but can always walk out.
-export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = null, trunkAt = null, wallAt = null, deepAt = null }) {
+export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = null, trunkAt = null, wallAt = null, deepAt = null, kerbAt = null }) {
   const groundAt = surfaceAt ? (x, z) => Math.max(heightAt(x, z), surfaceAt(x, z)) : heightAt;
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
   const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false, stick: [0, 0], run: false, paused: false, riding: false, vehicle: null, speed: 0, t: 0 };
@@ -132,7 +132,8 @@ export function createPlayer({ camera, dom, heightAt, buildings, surfaceAt = nul
     // too steep to walk onto (a rise of more than STEP + CLIMB x the distance moved): slide along it, keeping
     // whichever axis still fits, else stay put
     if (surfaceAt) {
-      const ok = (x, z) => groundAt(x, z) <= pos.y + STEP + CLIMB * Math.hypot(x - x0, z - z0);
+      // (kerbAt: a road divider's kerb is a step, however fast one comes: a jump clears it, a bicycle goes round)
+      const ok = (x, z) => { const g = groundAt(x, z); return g <= pos.y + STEP + (kerbAt?.(x, z) ? 0 : CLIMB * Math.hypot(x - x0, z - z0)); };
       if (!ok(pos.x, pos.z)) {
         if (ok(pos.x, z0)) pos.z = z0;
         else if (ok(x0, pos.z)) pos.x = x0;

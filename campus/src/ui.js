@@ -99,8 +99,9 @@ export function installUI({ player, credits = [], discovery = null, minimap = nu
         <li>3D engine: three.js (MIT licence). Fonts: Space Grotesk and Inter (SIL Open Font Licence).</li>
         <li>The player and the people on campus, their animations, and the close-up trees, bushes, grass, flowers, and the reeds, ferns, pebbles and stones by the lakes: Quaternius (Universal Base Characters, Universal Animation Library, Stylized Nature MegaKit), CC0 public domain, <a href="https://quaternius.com" target="_blank" rel="noopener noreferrer">quaternius.com</a>. Thank you.</li>
         <li>Buildings, landmarks, rocks, the lakes' water and lily pads, the peacocks, the bicycle and the distant trees are our own models, and every sound is made by the game's own code (no recordings). Reference photos: Wikimedia Commons contributors (looked at, never copied into the game).</li>
-        <li>Close-up ground textures (asphalt, pavers, pavement, gravel): from Harvard Simulator, used with its author's permission.</li>
-        <li>Rocks, trees and scrub are placed by the game, not surveyed: they show the kind of land, not where each boulder really is.</li>
+        <li>Close-up road, paving and pavement textures: made from Asphalt 04 (Jenelle van Heerden, Sergej Majboroda), Concrete Pavers and Square Concrete Pavers (Amal Kumar), Poly Haven, CC0 public domain. Gravel: from Harvard Simulator, used with its author's permission.</li>
+        <li>Tree positions and heights: High Resolution Canopy Height Maps v2, Meta and World Resources Institute, CC BY 4.0 (<a href="https://registry.opendata.aws/dataforgood-fb-forests" target="_blank" rel="noopener noreferrer">source</a>). Tree tops were picked out for this game. The map is made by a computer model from satellite pictures, so a tree can be a few metres off.</li>
+        <li>The kinds of tree, the extra trees and thickets between the mapped ones, the rocks and the scrub are placed by the game, not surveyed.</li>
       </ul>
       <div class="actions"><button type="button" class="primary" data-act="close-about">Close</button></div>
     </section>`;

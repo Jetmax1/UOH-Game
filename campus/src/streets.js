@@ -22,7 +22,7 @@ function lamp() {
   return mergeGeometries(parts);
 }
 
-export function buildStreets(data, heightAt, buildings, avoid = null) {
+export function buildStreets(data, heightAt, buildings, avoid = null, middle = null) {
   const group = new THREE.Group(), step = palette.lampStep;
   if (!step) return { group, update() {}, stats: { lamps: 0, drawCalls: 0 } };
   const r = rng(77), cells = new Map(), off = palette.pavementWidth ? 0.7 : 0.5;
@@ -49,7 +49,8 @@ export function buildStreets(data, heightAt, buildings, avoid = null) {
       const ux = (bx - ax) / L, uz = (bz - az) / L;
       for (let d = carry; d < L; d += step) {
         side = -side;
-        const o = p.w / 2 + off, x = ax + ux * d - uz * o * side, z = az + uz * d + ux * o * side;
+        const o = p.w / 2 + off; if (middle?.(ax + ux * d - uz * o * side, az + uz * d + ux * o * side)) side = -side; // on a dual road: the outer side
+        const x = ax + ux * d - uz * o * side, z = az + uz * d + ux * o * side;
         const key = `${Math.round(x / 12)},${Math.round(z / 12)}`; // no two lamps within ~12 m (junctions)
         if (taken.has(key) || inBuilding(x, z) || onRoad(x, z) || avoid?.(x, z)) continue;
         taken.add(key);

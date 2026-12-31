@@ -17,9 +17,26 @@ export function rng(seed) {
 }
 
 // Even-odd point in polygon over all rings (holes count as outside).
+// Long outlines (the campus boundary) are asked about hundreds of thousands of times while the campus is built, so
+// their edges are sorted once into bands of z and only the point's own band is looked at. Rings must not change after
+// the first question.
+const BANDED = 24, bandsOf = new WeakMap();
+function bands(r) {
+  let z0 = Infinity, z1 = -Infinity; for (const p of r) { if (p[1] < z0) z0 = p[1]; if (p[1] > z1) z1 = p[1]; }
+  const n = Math.min(512, r.length), k = n / (z1 - z0 || 1), lists = Array.from({ length: n + 1 }, () => []);
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, zi] = r[i], [xj, zj] = r[j]; if (zi === zj) continue; // a level edge is never crossed
+    for (let b = Math.floor((Math.min(zi, zj) - z0) * k), e = Math.floor((Math.max(zi, zj) - z0) * k); b <= e && b <= n; b++) lists[b].push(xi, zi, xj, zj);
+  }
+  const out = { z0, z1, k, lists }; bandsOf.set(r, out); return out;
+}
 export function inside(rings, x, z) {
   let c = false;
-  for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+  for (const r of rings) if (r.length >= BANDED) {
+    const b = bandsOf.get(r) || bands(r); if (!(z >= b.z0 && z <= b.z1)) continue;
+    const e = b.lists[Math.floor((z - b.z0) * b.k)];
+    for (let i = 0; i < e.length; i += 4) if ((e[i + 1] > z) !== (e[i + 3] > z) && x < (e[i + 2] - e[i]) * (z - e[i + 1]) / (e[i + 3] - e[i + 1]) + e[i]) c = !c;
+  } else for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
     const [xi, zi] = r[i], [xj, zj] = r[j];
     if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
   }
